@@ -142,10 +142,10 @@ function defaultItems() {
     L("YouTube", "https://www.youtube.com/"),
     { type: "folder", id: uid(), title: "Магазины", items: [
       L("М.Видео", "https://www.mvideo.ru/"),
-      L("Избранное — OZON", "https://www.ozon.ru/my/favorites"),
-      L("Wildberries", "https://www.wildberries.ru/"),
+      L("Избранное — OZON", "https://www.ozon.ru/my/favorites", { label: "hide" }),
+      L("Wildberries", "https://www.wildberries.ru/", { label: "hide" }),
       L("Megamarket", "https://megamarket.ru/"),
-      L("Маркет", "https://market.yandex.ru/"),
+      L("Я. Маркет", "https://market.yandex.ru/", { label: "hide" }),
       L("AliExpress", "https://aliexpress.ru/"),
       L("lamoda", "https://www.lamoda.ru/"),
       L("DNS", "https://www.dns-shop.ru/"),
@@ -181,6 +181,7 @@ const DEFAULTS = {
   tiles:  { width: 230, height: 145, gap: 10, radius: 14, marginTop: 50, align: "center",
             labelSize: 14, perRow: 4, folderOpacity: 0.15, folderCols: 4 },
   wallpaper: { custom: false, dim: 7, blur: 0 },
+  anim: { type: "zoom", duration: 420, stagger: true },
   items: null,
 };
 
@@ -676,6 +677,67 @@ function renderFolderGrid() {
   foGrid.style.setProperty("--fo-cols", cols);
 }
 
+/* ---------- анимация папки ---------- */
+
+const FOLDER_ANIMS = [
+  ["zoom", "Из плитки (как в Яндексе)"],
+  ["pop", "Пружина из центра"],
+  ["fade", "Растворение"],
+  ["slide", "Выезд снизу"],
+  ["drop", "Падение сверху"],
+  ["flip", "3D-поворот"],
+  ["blur", "Из размытия"],
+  ["none", "Без анимации"],
+];
+
+function tileTransform(tr, pr) {
+  return `translate(${tr.left - pr.left}px,${tr.top - pr.top}px) scale(${tr.width / pr.width},${tr.height / pr.height})`;
+}
+
+// кадры «спрятано → видно»; при закрытии проигрываются в обратную сторону
+function panelFrames(type, tr, pr) {
+  const r0 = S.tiles.radius + "px";
+  switch (type) {
+    case "zoom":
+      if (!tr) return panelFrames("pop");
+      return [
+        { transformOrigin: "0 0", borderRadius: r0, transform: tileTransform(tr, pr), opacity: 0 },
+        { transformOrigin: "0 0", opacity: 1, offset: 0.25 },
+        { transformOrigin: "0 0", borderRadius: "26px", transform: "none", opacity: 1 },
+      ];
+    case "pop":
+      return [
+        { transform: "scale(.4)", opacity: 0 },
+        { transform: "scale(1.04)", opacity: 1, offset: 0.65 },
+        { transform: "scale(.99)", offset: 0.85 },
+        { transform: "none", opacity: 1 },
+      ];
+    case "fade":
+      return [{ transform: "scale(.97)", opacity: 0 }, { transform: "none", opacity: 1 }];
+    case "slide":
+      return [{ transform: "translateY(90px)", opacity: 0 }, { transform: "none", opacity: 1 }];
+    case "drop":
+      return [
+        { transform: "translateY(-120px)", opacity: 0 },
+        { transform: "translateY(8px)", opacity: 1, offset: 0.7 },
+        { transform: "none", opacity: 1 },
+      ];
+    case "flip":
+      return [
+        { transformOrigin: "50% 0", transform: "perspective(1400px) rotateX(-75deg)", opacity: 0 },
+        { transformOrigin: "50% 0", transform: "perspective(1400px) rotateX(0deg)", opacity: 1 },
+      ];
+    case "blur":
+      return [
+        { transform: "scale(1.08)", filter: "blur(24px)", opacity: 0 },
+        { transform: "none", filter: "blur(0)", opacity: 1 },
+      ];
+  }
+  return null;
+}
+
+const OPEN_EASE = { zoom: "cubic-bezier(.2,.9,.25,1.03)", pop: "cubic-bezier(.3,.7,.4,1)", drop: "cubic-bezier(.3,.7,.4,1)" };
+
 function openFolder(id) {
   if (foAnimating || openFolderId) return;
   const f = locate(id)?.item;
@@ -685,58 +747,61 @@ function openFolder(id) {
   renderFolderGrid();
   fo.classList.add("open");
 
+  const A = S.anim;
+  const dur = A.duration;
   const tile = $(`#links [data-id="${id}"]`);
-  const pr = foPanel.getBoundingClientRect();
-  const backdrop = $(".fo-backdrop", fo);
-  backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
+  if (tile) tile.style.opacity = "0";
+  if (A.type === "none" || dur <= 0) return;
 
-  if (tile) {
-    const tr = tile.getBoundingClientRect();
-    tile.style.opacity = "0";
-    foAnimating = true;
-    const a = foPanel.animate([
-      { transformOrigin: "0 0", borderRadius: S.tiles.radius + "px",
-        transform: `translate(${tr.left - pr.left}px,${tr.top - pr.top}px) scale(${tr.width / pr.width},${tr.height / pr.height})` },
-      { transformOrigin: "0 0", borderRadius: "26px", transform: "none" },
-    ], { duration: 420, easing: "cubic-bezier(.2,.9,.25,1.04)" });
-    onDone(a, 460, () => { foAnimating = false; });
+  const pr = foPanel.getBoundingClientRect();
+  const tr = tile ? tile.getBoundingClientRect() : null;
+  $(".fo-backdrop", fo).animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur * 0.8, easing: "ease-out" });
+  const frames = panelFrames(A.type, tr, pr);
+  foAnimating = true;
+  const a = foPanel.animate(frames, { duration: dur, easing: OPEN_EASE[A.type] || "cubic-bezier(.2,.8,.3,1)" });
+  onDone(a, dur + 80, () => { foAnimating = false; });
+
+  if (A.stagger) {
+    $(".fo-head", fo).animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur * 0.7, delay: dur * 0.3, fill: "backwards" });
+    [...foGrid.children].forEach((c, i) => {
+      c.animate([
+        { opacity: 0, transform: "translateY(14px) scale(.9)" },
+        { opacity: 1, transform: "none" },
+      ], { duration: dur * 0.8, delay: dur * 0.3 + i * dur * 0.06, easing: "cubic-bezier(.2,.9,.3,1.2)", fill: "backwards" });
+    });
   }
-  $(".fo-head", fo).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 120, fill: "backwards" });
-  [...foGrid.children].forEach((c, i) => {
-    c.animate([
-      { opacity: 0, transform: "translateY(14px) scale(.9)" },
-      { opacity: 1, transform: "none" },
-    ], { duration: 340, delay: 120 + i * 28, easing: "cubic-bezier(.2,.9,.3,1.2)", fill: "backwards" });
-  });
 }
 
 function closeFolder(instant = false) {
   if (!openFolderId || foAnimating) return;
   const id = openFolderId;
   const tile = $(`#links [data-id="${id}"]`);
+  const A = S.anim;
+  const dur = Math.round(A.duration * 0.85);
   const finish = () => {
+    fo.getAnimations({ subtree: true }).forEach(x => x.cancel());
     fo.classList.remove("open");
     openFolderId = null;
     foAnimating = false;
     if (tile) tile.style.opacity = "";
-    renderMain();
   };
-  if (instant || !tile) { finish(); return; }
+  if (instant || A.type === "none" || dur <= 0) { finish(); return; }
+
   foAnimating = true;
   const pr = foPanel.getBoundingClientRect();
-  const tr = tile.getBoundingClientRect();
-  [...foGrid.children, $(".fo-head", fo)].forEach(c =>
-    c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" }));
-  $(".fo-backdrop", fo).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: "forwards" });
-  const a = foPanel.animate([
-    { transformOrigin: "0 0", borderRadius: "26px", transform: "none", opacity: 1 },
-    { transformOrigin: "0 0", borderRadius: S.tiles.radius + "px", opacity: .6,
-      transform: `translate(${tr.left - pr.left}px,${tr.top - pr.top}px) scale(${tr.width / pr.width},${tr.height / pr.height})` },
-  ], { duration: 320, easing: "cubic-bezier(.4,0,.2,1)" });
-  onDone(a, 360, () => {
-    fo.getAnimations({ subtree: true }).forEach(x => x.cancel());
-    finish();
-  });
+  const tr = tile ? tile.getBoundingClientRect() : null;
+  const frames = panelFrames(A.type, tr, pr).slice().reverse()
+    .map(k => ("offset" in k ? { ...k, offset: 1 - k.offset } : k));
+  // содержимое остаётся видимым и уменьшается вместе с папкой
+  $(".fo-backdrop", fo).animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, easing: "ease-in", fill: "forwards" });
+  const a = foPanel.animate(frames, { duration: dur, easing: "cubic-bezier(.4,0,.25,1)", fill: "forwards" });
+  // плитка папки проявляется, пока панель в неё «садится»
+  if (tile) {
+    tile.style.opacity = "";
+    tile.animate([{ opacity: 0 }, { opacity: 0, offset: A.type === "zoom" ? 0.55 : 0.3 }, { opacity: 1 }],
+      { duration: dur, easing: "ease-out" });
+  }
+  onDone(a, dur + 80, finish);
 }
 
 $(".fo-backdrop", fo).addEventListener("click", () => closeFolder());
@@ -1180,6 +1245,24 @@ const TABS = {
     out[out.length - 1].style.cssText = "color:#999;font-size:12px;margin-top:6px;line-height:1.5";
     out[out.length - 1].textContent = "Плитки можно перетаскивать мышью прямо на странице. Перетащите сайт на середину папки — он попадёт внутрь; из открытой папки — за её пределы, чтобы вынуть. Правый клик по плитке — редактирование.";
     return out;
+  },
+  "Анимация": () => {
+    const test = el("button", "btn primary", "Посмотреть на первой папке");
+    test.onclick = () => {
+      const f = folders()[0];
+      if (!f) return alert("Нет ни одной папки");
+      closeSettings();
+      setTimeout(() => openFolder(f.id), 380);
+    };
+    const r = el("div", "btn-row"); r.appendChild(test);
+    return [
+      section("Открытие и закрытие папки"),
+      cSelect("Тип", "anim.type", FOLDER_ANIMS),
+      cRange("Длительность", "anim.duration", 0, 1500, 10, "мс"),
+      (() => { const d = el("div"); d.style.cssText = "color:#999;font-size:12px;margin:-2px 0 6px 130px"; d.textContent = "меньше — быстрее; закрытие чуть быстрее открытия"; return d; })(),
+      cSwitch("Плитки по очереди", "anim.stagger"),
+      r,
+    ];
   },
   "Обои": () => {
     const pv = el("div", "wp-preview");
