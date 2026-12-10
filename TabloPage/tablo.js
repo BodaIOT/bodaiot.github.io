@@ -1416,14 +1416,24 @@ const input = $("#search");
 const suggestions = $("#suggestions");
 let sugActive = -1;
 
+// после перехода строка поиска должна быть пустой
+function clearSearch() {
+  input.value = "";
+  sugActive = -1;
+  suggestions.style.display = "none";
+  suggestions.innerHTML = "";
+}
+// при возврате кнопкой «Назад» браузер может восстановить старый текст
+window.addEventListener("pageshow", clearSearch);
+
 function go(q) {
   q = q.trim();
   if (!q) return;
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(q) || /^(localhost(:\d+)?|[\w-]+(\.[\w-]+)*\.[a-zа-яё]{2,}(:\d+)?)(\/\S*)?$/i.test(q)) {
-    location.href = normUrl(q);
-  } else {
-    location.href = (ENGINES[S.search.engine] || ENGINES.yandex) + encodeURIComponent(q);
-  }
+  const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(q) || /^(localhost(:\d+)?|[\w-]+(\.[\w-]+)*\.[a-zа-яё]{2,}(:\d+)?)(\/\S*)?$/i.test(q)
+    ? normUrl(q)
+    : (ENGINES[S.search.engine] || ENGINES.yandex) + encodeURIComponent(q);
+  clearSearch();
+  location.href = url;
 }
 
 /* ---------- кнопки в строке поиска ---------- */
@@ -1452,11 +1462,12 @@ function runButton(b, newTab) {
   const q = input.value.trim();
   if (b.builtin) {
     if (!q) { input.focus(); return; }
-    if (newTab) window.open((ENGINES[S.search.engine] || ENGINES.yandex) + encodeURIComponent(q), "_blank");
+    if (newTab) { window.open((ENGINES[S.search.engine] || ENGINES.yandex) + encodeURIComponent(q), "_blank"); clearSearch(); }
     else go(q);
     return;
   }
   const url = buttonUrl(b, q);
+  clearSearch();
   if (newTab) window.open(url, "_blank"); else location.href = url;
 }
 
