@@ -74,8 +74,12 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .sbtn{
   position:relative;border:none;border-radius:50%;background:transparent;cursor:pointer;
   display:flex;align-items:center;justify-content:center;padding:0;
-  transition:background .15s,transform .15s;
+  width:var(--s);height:var(--s);flex:none;
+  transition:background .15s,transform .15s,width .2s,opacity .2s,visibility .2s;
 }
+/* кнопки сервисов видны только когда строка поиска в фокусе */
+.sbtn.ext{width:0;opacity:0;visibility:hidden;overflow:hidden}
+.search-container:focus-within .sbtn.ext{width:var(--s);opacity:1;visibility:visible;overflow:visible}
 .sbtn:hover{background:rgba(0,0,0,.08);transform:scale(1.08)}
 .sbtn img{width:58%;height:58%;object-fit:contain;pointer-events:none}
 .sbtn .sbtn-svg{display:flex;opacity:.65}

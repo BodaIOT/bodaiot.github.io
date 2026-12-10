@@ -1468,11 +1468,11 @@ function renderSearchButtons() {
   const size = Math.round(s.height * 0.72);
   const list = (s.buttons || []).filter(b => b.on);
   list.forEach(b => {
-    const btn = el("button", "sbtn");
+    const btn = el("button", b.builtin ? "sbtn" : "sbtn ext");
     btn.type = "button";
     btn.dataset.tip = b.hint || b.name || "";
     btn.setAttribute("aria-label", b.hint || b.name || "");
-    btn.style.width = btn.style.height = size + "px";
+    btn.style.setProperty("--s", size + "px");
     btn.style.color = s.color;
     btn.appendChild(buttonIcon(b));
     btn.addEventListener("mousedown", e => e.preventDefault());
