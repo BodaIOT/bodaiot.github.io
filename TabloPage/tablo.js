@@ -181,7 +181,7 @@ const DEFAULTS = {
   tiles:  { width: 230, height: 145, gap: 10, radius: 14, marginTop: 50, align: "center",
             labelSize: 14, perRow: 4, folderOpacity: 0.15, folderCols: 4 },
   wallpaper: { custom: false, dim: 7, blur: 0 },
-  anim: { type: "zoom", duration: 420, stagger: true },
+  anim: { type: "fade", duration: 140, stagger: true },
   items: null,
 };
 
