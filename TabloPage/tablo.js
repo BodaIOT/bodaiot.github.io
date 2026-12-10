@@ -187,6 +187,9 @@ const FONTS = [
   { name: "Trebuchet MS" }, { name: "Georgia" }, { name: "Times New Roman" },
   { name: "Consolas" }, { name: "Courier New" }, { name: "Bahnschrift" }, { name: "Impact" },
   { name: "Inter", g: "wght@100..900" }, { name: "Roboto", g: "wght@100..900" },
+  { name: "Roboto Thin", family: "Roboto", w: 100, g: "wght@100..900" },
+  { name: "Roboto Light", family: "Roboto", w: 300, g: "wght@100..900" },
+  { name: "Roboto Bold", family: "Roboto", w: 700, g: "wght@100..900" },
   { name: "Montserrat", g: "wght@100..900" }, { name: "Rubik", g: "wght@300..900" },
   { name: "Oswald", g: "wght@200..700" }, { name: "Comfortaa", g: "wght@300..700" },
   { name: "Unbounded", g: "wght@200..900" }, { name: "Playfair Display", g: "wght@400..900" },
@@ -196,7 +199,9 @@ const FONTS = [
 const loadedFonts = new Set();
 function ensureFont(name) {
   const f = FONTS.find(x => x.name === name);
-  if (!f || f.g === undefined || loadedFonts.has(name)) return;
+  if (!f || f.g === undefined) return;
+  name = f.family || f.name;
+  if (loadedFonts.has(name)) return;
   loadedFonts.add(name);
   const l = document.createElement("link");
   l.rel = "stylesheet";
@@ -204,7 +209,10 @@ function ensureFont(name) {
            (f.g ? ":" + f.g : "") + "&display=swap";
   document.head.appendChild(l);
 }
-const fontStack = n => `"${n}","Segoe UI",Arial,sans-serif`;
+const fontInfo = n => FONTS.find(f => f.name === n) || { name: n };
+const fontStack = n => `"${fontInfo(n).family || n}","Segoe UI",Arial,sans-serif`;
+// у начертаний вроде «Roboto Thin» толщина задана самим шрифтом
+const fontWeight = (n, w) => fontInfo(n).w || w;
 
 /* =========================================================
    ПРИМЕНЕНИЕ НАСТРОЕК
@@ -230,12 +238,12 @@ function applySettings() {
   const time = $("#time"), date = $("#date"), cw = $("#clockwrap");
   Object.assign(time.style, {
     display: c.show ? "" : "none",
-    fontFamily: fontStack(c.font), fontWeight: c.weight, fontSize: c.size + "px",
+    fontFamily: fontStack(c.font), fontWeight: fontWeight(c.font, c.weight), fontSize: c.size + "px",
     color: c.color, letterSpacing: c.spacing + "px", textShadow: shadowCss(c),
   });
   Object.assign(date.style, {
     display: d.show ? "" : "none",
-    fontFamily: fontStack(d.font), fontWeight: d.weight, fontSize: d.size + "px",
+    fontFamily: fontStack(d.font), fontWeight: fontWeight(d.font, d.weight), fontSize: d.size + "px",
     color: d.color, opacity: d.opacity, textShadow: shadowCss(d),
     margin: "0",
   });
