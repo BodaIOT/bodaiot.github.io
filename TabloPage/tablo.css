@@ -62,7 +62,38 @@ button,input,select{font-family:inherit}
   transition:box-shadow .25s,transform .25s;
 }
 .search-box.shadow:focus{box-shadow:0 8px 30px rgba(0,0,0,.4)}
-.search-box:focus{transform:scale(1.015)}
+.search-container{transition:transform .25s}
+.search-container:focus-within{transform:scale(1.015)}
+
+/* кнопки справа в строке поиска */
+.sbtns{position:absolute;top:0;bottom:0;display:flex;align-items:center;gap:2px;z-index:2}
+.sbtn{
+  position:relative;border:none;border-radius:50%;background:transparent;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0;
+  transition:background .15s,transform .15s;
+}
+.sbtn:hover{background:rgba(0,0,0,.08);transform:scale(1.08)}
+.sbtn img{width:58%;height:58%;object-fit:contain;pointer-events:none}
+.sbtn .sbtn-svg{display:flex;opacity:.65}
+.sbtn:hover .sbtn-svg{opacity:1}
+.sbtn::after{
+  content:attr(data-tip);
+  position:absolute;top:calc(100% + 8px);left:50%;
+  transform:translate(-50%,-4px);opacity:0;pointer-events:none;
+  background:rgba(25,25,30,.92);color:#fff;font-size:12px;white-space:nowrap;
+  padding:6px 10px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.35);
+  transition:opacity .15s,transform .15s;z-index:10;
+}
+.sbtn:hover::after{opacity:1;transform:translate(-50%,0);transition-delay:.25s}
+.sbtn[data-tip=""]::after{display:none}
+
+.sb-sw{display:flex;align-items:center;justify-content:center;background:#fff;color:#222;border-radius:50%}
+.sb-sw img,.sb-sw .fav{width:70%;height:70%;object-fit:contain}
+.sbtn .fav{width:58%;height:58%}
+.sb-sw .letter,.sbtn .letter{width:70%;height:70%;font-size:11px}
+.sb-sw .sbtn-svg svg{width:15px;height:15px}
+.sb-prev{width:30px;height:30px;flex:none}
+.bm-item .switch{transform:scale(.8)}
 
 .suggestions{
   position:absolute;top:calc(100% + 6px);width:100%;

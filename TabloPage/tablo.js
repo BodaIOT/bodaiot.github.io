@@ -85,27 +85,49 @@ const idb = {
    БРЕНДЫ: цвет плитки и логотип подставляются по адресу
 ========================================================= */
 
+// re — проверяется по домену, rp — по «домен/путь» (для сервисов Яндекса на одном домене).
+// bg может быть градиентом, тогда bgc — его основной цвет для редактора.
+const YA = "(?:yandex\\.(?:ru|com|by|kz)|ya\\.ru)";
 const BRANDS = [
-  { re: /(^|\.)(vk\.com|vk\.ru|vkontakte\.ru)$/, bg: "#0077FF", fg: "#ffffff", logo: "logo-vk.png", logoH: 38 },
-  { re: /(^|\.)(youtube\.com|youtu\.be)$/, bg: "#FF0000", fg: "#ffffff", logo: "logo-youtube.png", logoH: 36 },
+  { re: /(^|\.)(vk\.com|vk\.ru|vkontakte\.ru)$/, bg: "#1263BF", fg: "#ffffff", logo: "logo-vk.png", logoH: 38 },
+  { re: /(^|\.)(youtube\.com|youtu\.be)$/, bg: "#C91313", fg: "#ffffff", logo: "logo-youtube.png", logoH: 36 },
   { re: /(^|\.)mvideo\.ru$/, bg: "#E31235", fg: "#ffffff", label: false,
     word: [["М.ВИДЕО"]], wf: "'Arial Black',Arial,sans-serif", ww: 900, ws: 21, wi: true },
-  { re: /(^|\.)ozon\.(ru|com)$/, bg: "#ffffff", fg: "#222222",
-    word: [["OZON", "#005BFF"]], wf: "Arial,sans-serif", ww: 800, ws: 24, ls: "0.06em" },
-  { re: /(^|\.)(wildberries\.ru|wb\.ru)$/, bg: "#ffffff", fg: "#222222", label: false,
-    word: [["WILD", "#A73AFD"], ["BERRIES", "#333333"]], wf: "Arial,sans-serif", ww: 400, ws: 11, ls: "0.08em" },
+  { re: /(^|\.)ozon\.(ru|com)$/, bg: "#005BFF", fg: "#ffffff",
+    word: [["OZON"]], wf: "Arial,sans-serif", ww: 800, ws: 24, ls: "0.06em" },
+  { re: /(^|\.)(wildberries\.ru|wb\.ru)$/, bg: "linear-gradient(135deg,#CB11AB,#7A1DB8)", bgc: "#CB11AB", fg: "#ffffff",
+    logo: "icons/wb.png", logoH: 34 },
   { re: /(^|\.)megamarket\.ru$/, bg: "#8654CC", fg: "#ffffff", label: false,
     word: [["Megamarket"]], wf: "'Segoe UI',Arial,sans-serif", ww: 700, ws: 15 },
   { re: /(^|\.)aliexpress\.(ru|com|us)$/, bg: "#E43225", fg: "#ffffff", label: false,
     word: [["AliExpress"]], wf: "'Segoe UI',Arial,sans-serif", ww: 400, ws: 25 },
-  { re: /(^|\.)lamoda\.ru$/, bg: "#ffffff", fg: "#222222", label: false,
-    word: [["lamoda", "#000000"]], wf: "'Segoe UI',Arial,sans-serif", ww: 500, ws: 25 },
+  { re: /(^|\.)lamoda\.ru$/, bg: "#111111", fg: "#ffffff", label: false,
+    word: [["lamoda"]], wf: "'Segoe UI',Arial,sans-serif", ww: 500, ws: 25 },
   { re: /(^|\.)dns-shop\.ru$/, bg: "#FC8507", fg: "#ffffff", label: false,
     word: [["DNS"]], wf: "'Arial Black',Arial,sans-serif", ww: 900, ws: 26, ls: "0.12em" },
+  // сервисы Яндекса
+  { rp: new RegExp(`^(market\\.${YA}|${YA}/market)`), bg: "#FF5226", fg: "#ffffff", logo: "icons/market.png", logoH: 42 },
+  { rp: new RegExp(`^(images\\.${YA}|${YA}/images)`), bg: "linear-gradient(160deg,#FF8A73,#FFD3C9)", bgc: "#FFB3A3", fg: "#3A1A14",
+    logo: "icons/images.png", logoH: 46 },
+  { rp: new RegExp(`^(maps\\.${YA}|${YA}/maps)`), bg: "#FC3F1D", fg: "#ffffff", logo: "icons/maps.png", logoH: 44 },
+  { rp: new RegExp(`^(pogoda\\.${YA}|${YA}/pogoda)`), bg: "linear-gradient(160deg,#C9E5FF,#A9CCFF)", bgc: "#BAD7FF", fg: "#1D2B44",
+    logo: "icons/pogoda.png", logoH: 46 },
+  { rp: new RegExp(`^(translate\\.${YA}|${YA}/translate)`), bg: "linear-gradient(115deg,#FF3B30 50%,#232323 50%)", bgc: "#FF3B30",
+    fg: "#ffffff", logo: "icons/translate.png", logoH: 42 },
+  { rp: new RegExp(`^mail\\.${YA}`), bg: "linear-gradient(160deg,#FFE9A8,#FFD36B)", bgc: "#FFE08A", fg: "#3D2A00",
+    logo: "icons/mail.png", logoH: 38 },
+  { rp: new RegExp(`^(disk\\.${YA}|disk\\.360\\.yandex)`), bg: "#89A7FF", fg: "#ffffff", logo: "icons/disk.png", logoH: 36 },
+  { rp: new RegExp(`^(taxi\\.${YA}|go\\.${YA})`), bg: "#000000", fg: "#ffffff", logo: "icons/taxi.png", logoH: 38 },
+  { re: /(^|\.)auto\.ru$/, bg: "#FF1700", fg: "#ffffff", logo: "icons/autoru.png", logoH: 30 },
+  { rp: new RegExp(`^music\\.${YA}`), bg: "#000000", fg: "#ffffff", logo: "icons/music.png", logoH: 44 },
+  { rp: new RegExp(`^eda\\.${YA}`), bg: "#FFE100", fg: "#000000", logo: "icons/eda.png", logoH: 42 },
+  { rp: new RegExp(`^${YA}/?$`), bg: "#F8604A", fg: "#ffffff", logo: "icons/ya.png", logoH: 40 },
 ];
 function brandFor(url) {
-  const h = hostOf(url);
-  return BRANDS.find(b => b.re.test(h)) || null;
+  let host = "", path = "";
+  try { const u = new URL(normUrl(url)); host = u.hostname.replace(/^www\./, ""); path = u.pathname; } catch { return null; }
+  const hp = host + path;
+  return BRANDS.find(b => b.re ? b.re.test(host) : b.rp.test(hp)) || null;
 }
 
 /* =========================================================
@@ -146,28 +168,40 @@ function defaultItems() {
 }
 
 const DEFAULTS = {
-  clock: { show: true, font: "Segoe UI", weight: 300, size: 107, color: "#ffffff", spacing: 3,
-           seconds: false, shadowColor: "#000000", shadowOpacity: 1, shadowX: 4, shadowY: 3, shadowBlur: 4 },
-  date:  { show: true, font: "Segoe UI", weight: 400, size: 22, color: "#ffffff", opacity: 0.9,
-           shadowColor: "#000000", shadowOpacity: 1, shadowX: 3, shadowY: 2, shadowBlur: 2,
-           position: "below", gap: 6, format: "long" },
-  layout: { anchor: "flow", align: "center", top: 150, offsetX: 0, offsetY: 0 },
-  backing: { enabled: false, color: "#000000", opacity: 0.25, blur: 10, radius: 24, padX: 40, padY: 14 },
-  search: { show: true, width: 1000, height: 56, radius: 30, marginTop: 40, fontSize: 18,
-            bg: "#ffffff", bgOpacity: 1, color: "#000000", blur: 0, shadow: true, engine: "yandex" },
-  tiles:  { width: 242, height: 145, gap: 10, radius: 14, marginTop: 50, align: "center",
-            labelSize: 14, perRow: 4, folderOpacity: 0.35, folderCols: 4 },
-  wallpaper: { custom: false, dim: 15, blur: 0 },
+  clock: { show: true, font: "Roboto", weight: 200, size: 111, color: "#ffffff", spacing: -2,
+           seconds: false, shadowColor: "#000000", shadowOpacity: 0.8, shadowX: 4, shadowY: 5, shadowBlur: 4 },
+  date:  { show: true, font: "Roboto", weight: 300, size: 23, color: "#ffffff", opacity: 0.9,
+           shadowColor: "#000000", shadowOpacity: 0.6, shadowX: 3, shadowY: 2, shadowBlur: 2,
+           position: "below", gap: -1, format: "long" },
+  layout: { anchor: "flow", align: "center", top: 200, offsetX: 0, offsetY: -79 },
+  backing: { enabled: false, color: "#000000", opacity: 0.2, blur: 0, radius: 24, padX: 40, padY: 14 },
+  search: { show: true, width: 1060, height: 48, radius: 30, marginTop: 40, fontSize: 18,
+            bg: "#f5f5f5", bgOpacity: 1, color: "#000000", blur: 0, shadow: true, engine: "google",
+            buttons: null },
+  tiles:  { width: 230, height: 145, gap: 10, radius: 14, marginTop: 50, align: "center",
+            labelSize: 14, perRow: 4, folderOpacity: 0.15, folderCols: 4 },
+  wallpaper: { custom: false, dim: 7, blur: 0 },
   items: null,
 };
 
 const LS_KEY = "tablo.settings.v2";
 let S;
+// кнопки справа в строке поиска; {q} в адресе заменяется на запрос
+function defaultButtons() {
+  return [
+    { id: "search", builtin: true, on: true, name: "Поиск", hint: "Найти", icon: "search" },
+    { id: "claude", on: true, name: "Claude", hint: "Спросить у Claude", url: "https://claude.ai/new?q={q}", icon: "icons/btn-claude.png" },
+    { id: "chatgpt", on: true, name: "ChatGPT", hint: "Спросить ChatGPT", url: "https://chatgpt.com/?prompt={q}", icon: "icons/btn-chatgpt.png" },
+    { id: "youtube", on: true, name: "YouTube", hint: "Поиск на YouTube", url: "https://www.youtube.com/results?search_query={q}", icon: "icons/btn-ytsearch.png" },
+  ];
+}
+
 function loadSettings() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch {}
   S = deepMerge(clone(DEFAULTS), saved || {});
   if (!Array.isArray(S.items)) S.items = defaultItems();
+  if (!Array.isArray(S.search.buttons)) S.search.buttons = defaultButtons();
 }
 let saveTimer;
 function save() {
@@ -303,6 +337,7 @@ function applySettings() {
   sb.classList.toggle("shadow", !!s.shadow);
   sb.style.boxShadow = s.shadow ? "0 4px 18px rgba(0,0,0,.18)" : "none";
   placeholderStyle.textContent = `.search-box::placeholder{color:${hexToRgba(s.color, .5)}}`;
+  renderSearchButtons();
 
   // плитки
   root.setProperty("--tile-w", t.width + "px");
@@ -367,9 +402,10 @@ function updateClock() {
 function linkView(item) {
   const b = brandFor(item.url) || {};
   const bg = item.bg || b.bg || "#ffffff";
-  const fg = item.fg || b.fg || (isLight(bg) ? "#222222" : "#ffffff");
+  const bgc = item.bg || b.bgc || (bg.startsWith("#") ? bg : "#ffffff");
+  const fg = item.fg || b.fg || (isLight(bgc) ? "#222222" : "#ffffff");
   const label = item.label === "show" ? true : item.label === "hide" ? false : b.label !== false;
-  return { b, bg, fg, label };
+  return { b, bg, bgc, fg, label };
 }
 
 function faceEl(item, mini = false) {
@@ -873,7 +909,7 @@ function openLinkDialog(id, folderId) {
     const upBtn = el("button", "btn", "Загрузить…");
     const fIcon = textInput(it.iconUrl, "URL иконки (необязательно)");
     const fLogoH = rangeInput(it.logoH || 50, 15, 90, 1, "%");
-    const autoBg = switchInput(!it.bg), fBg = colorInput(it.bg || linkView(it).bg);
+    const autoBg = switchInput(!it.bg), fBg = colorInput(it.bg || linkView(it).bgc);
     const autoFg = switchInput(!it.fg), fFg = colorInput(it.fg || linkView(it).fg);
     const fLabel = selectInput([["auto", "Авто"], ["show", "Показывать"], ["hide", "Скрыть"]], it.label || "auto");
 
@@ -894,7 +930,7 @@ function openLinkDialog(id, folderId) {
       it.label = fLabel.value === "auto" ? undefined : fLabel.value;
       fBg.disabled = autoBg.input.checked;
       fFg.disabled = autoFg.input.checked;
-      if (autoBg.input.checked) fBg.value = linkView(it).bg;
+      if (autoBg.input.checked) fBg.value = linkView(it).bgc;
       if (autoFg.input.checked) fFg.value = linkView(it).fg;
       upBtn.style.display = it.logoMode === "custom" ? "" : "none";
       fLogoH.closest(".st-row").style.display = it.logoMode === "custom" ? "" : "none";
@@ -1091,6 +1127,23 @@ const TABS = {
     cRange("Размытие фона", "search.blur", 0, 40, 1, "px"),
     cColor("Цвет текста", "search.color"),
     cSwitch("Тень", "search.shadow"),
+    section("Кнопки справа в строке поиска"),
+    el("div", "sb-list"),
+    (() => {
+      const r = el("div", "btn-row");
+      const b = el("button", "btn primary", "+ Своя кнопка");
+      b.onclick = () => openButtonDialog(null);
+      const rs = el("button", "btn", "Стандартные кнопки");
+      rs.onclick = () => { S.search.buttons = defaultButtons(); save(); applySettings(); renderButtonList(); };
+      r.append(b, rs);
+      return r;
+    })(),
+    (() => {
+      const d = el("div");
+      d.style.cssText = "color:#999;font-size:12px;line-height:1.5;margin-top:4px";
+      d.textContent = "В адресе своей кнопки {q} заменяется на запрос, например https://www.google.com/search?q={q}. Ctrl+клик по кнопке открывает в новой вкладке.";
+      return d;
+    })(),
   ],
   "Закладки": () => {
     const out = [
@@ -1184,6 +1237,8 @@ const TABS = {
           const wp = data.wallpaperData;
           delete data.wallpaperData;
           S = deepMerge(clone(DEFAULTS), data);
+          if (!Array.isArray(S.items)) S.items = defaultItems();
+          if (!Array.isArray(S.search.buttons)) S.search.buttons = defaultButtons();
           if (wp) {
             await idb.set("wallpaper", await (await fetch(wp)).blob());
             S.wallpaper.custom = true;
@@ -1228,6 +1283,7 @@ function renderTab() {
   body.innerHTML = "";
   TABS[curTab]().forEach(n => body.appendChild(n));
   renderBookmarkList();
+  renderButtonList();
   body.scrollTop = 0;
 }
 
@@ -1285,6 +1341,131 @@ function go(q) {
   } else {
     location.href = (ENGINES[S.search.engine] || ENGINES.yandex) + encodeURIComponent(q);
   }
+}
+
+/* ---------- кнопки в строке поиска ---------- */
+
+const SEARCH_SVG = '<svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M10 2a8 8 0 0 1 6.32 12.9l5.39 5.4-1.41 1.41-5.4-5.39A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>';
+
+function buttonIcon(b) {
+  if (b.icon === "search") {
+    const sp = el("span", "sbtn-svg");
+    sp.innerHTML = SEARCH_SVG;
+    return sp;
+  }
+  if (b.icon) {
+    const img = el("img"); img.src = b.icon; img.alt = ""; return img;
+  }
+  // своя кнопка без картинки — иконка сайта
+  return favEl({ url: (b.url || "").replace("{q}", ""), title: b.name || "?" });
+}
+
+function buttonUrl(b, q) {
+  const enc = encodeURIComponent(q);
+  return b.url.includes("{q}") ? b.url.split("{q}").join(enc) : b.url + enc;
+}
+
+function runButton(b, newTab) {
+  const q = input.value.trim();
+  if (b.builtin) {
+    if (!q) { input.focus(); return; }
+    if (newTab) window.open((ENGINES[S.search.engine] || ENGINES.yandex) + encodeURIComponent(q), "_blank");
+    else go(q);
+    return;
+  }
+  const url = buttonUrl(b, q);
+  if (newTab) window.open(url, "_blank"); else location.href = url;
+}
+
+function renderSearchButtons() {
+  const box = $("#searchButtons");
+  if (!box) return;
+  box.innerHTML = "";
+  const s = S.search;
+  const size = Math.round(s.height * 0.72);
+  const list = (s.buttons || []).filter(b => b.on);
+  list.forEach(b => {
+    const btn = el("button", "sbtn");
+    btn.type = "button";
+    btn.dataset.tip = b.hint || b.name || "";
+    btn.setAttribute("aria-label", b.hint || b.name || "");
+    btn.style.width = btn.style.height = size + "px";
+    btn.style.color = s.color;
+    btn.appendChild(buttonIcon(b));
+    btn.addEventListener("mousedown", e => e.preventDefault());
+    btn.addEventListener("click", e => runButton(b, e.ctrlKey || e.metaKey));
+    btn.addEventListener("auxclick", e => { if (e.button === 1) runButton(b, true); });
+    box.appendChild(btn);
+  });
+  box.style.right = Math.round((s.height - size) / 2 + 4) + "px";
+  $("#search").style.paddingRight = (list.length ? list.length * (size + 2) + 24 : 24) + "px";
+}
+
+function renderButtonList() {
+  const box = $(".sb-list", settingsEl);
+  if (!box) return;
+  box.innerHTML = "";
+  const list = S.search.buttons;
+  const commit = () => { save(); applySettings(); renderButtonList(); };
+  list.forEach((b, i) => {
+    const r = el("div", "bm-item");
+    const sw = el("div", "sw sb-sw");
+    sw.appendChild(buttonIcon(b));
+    r.appendChild(sw);
+    r.appendChild(el("div", "nm", (b.hint || b.name) + (b.builtin ? " (поисковик)" : "")));
+    const tg = switchInput(b.on);
+    tg.title = "Показывать";
+    tg.input.onchange = () => { b.on = tg.input.checked; commit(); };
+    r.appendChild(tg);
+    const btn = (txt, title, fn, dis) => {
+      const x = el("button", null, txt); x.title = title; x.disabled = !!dis; x.onclick = fn; r.appendChild(x);
+    };
+    btn("↑", "Левее", () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; commit(); }, i === 0);
+    btn("↓", "Правее", () => { [list[i + 1], list[i]] = [list[i], list[i + 1]]; commit(); }, i === list.length - 1);
+    btn("✎", "Изменить", () => openButtonDialog(b.id));
+    btn("✕", "Удалить", () => { list.splice(i, 1); commit(); }, b.builtin);
+    box.appendChild(r);
+  });
+}
+
+function openButtonDialog(id) {
+  const orig = id ? S.search.buttons.find(b => b.id === id) : null;
+  const b = orig ? clone(orig) : { id: uid(), on: true, name: "", hint: "", url: "" };
+  openDialog(box => {
+    box.appendChild(el("h3", null, orig ? "Кнопка поиска" : "Новая кнопка поиска"));
+    const fName = textInput(b.name, "Название");
+    const fHint = textInput(b.hint, "Подсказка при наведении");
+    const fUrl = textInput(b.url, "https://site.com/search?q={q}");
+    const prev = el("div", "sw sb-sw sb-prev");
+    const up = el("button", "btn", "Своя картинка…");
+    const auto = el("button", "btn", "Иконка сайта");
+    const redraw = () => { prev.innerHTML = ""; prev.appendChild(buttonIcon({ ...b, url: fUrl.value })); };
+    up.onclick = async () => { const d = await readImageFile(128); if (d) { b.icon = d; redraw(); } };
+    auto.onclick = () => { b.icon = undefined; redraw(); };
+    fUrl.addEventListener("change", redraw);
+    box.append(row("Название", fName), row("Подсказка", fHint));
+    if (!b.builtin) box.append(row("Адрес", fUrl), row("Иконка", prev, up, auto));
+    redraw();
+    const foot = el("div", "dlg-footer");
+    foot.appendChild(el("div", "sp"));
+    const cancel = el("button", "btn", "Отмена"); cancel.onclick = closeDialog;
+    const ok = el("button", "btn primary", "Сохранить");
+    ok.onclick = () => {
+      b.name = fName.value.trim();
+      b.hint = fHint.value.trim();
+      if (!b.builtin) {
+        if (!fUrl.value.trim()) { fUrl.focus(); fUrl.style.borderColor = "#ff6b6b"; return; }
+        b.url = normUrl(fUrl.value);
+        if (!b.name) b.name = hostOf(b.url);
+      }
+      if (!b.hint) b.hint = b.name;
+      if (orig) Object.assign(orig, b); else S.search.buttons.push(b);
+      closeDialog(); save(); applySettings(); renderButtonList();
+    };
+    foot.append(cancel, ok);
+    box.appendChild(foot);
+    box.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") ok.click(); });
+  });
 }
 
 input.addEventListener("keydown", e => {
