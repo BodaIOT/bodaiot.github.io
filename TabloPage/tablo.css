@@ -21,6 +21,10 @@ body{
 
 button,input,select{font-family:inherit}
 
+/* выделять можно только текст в полях ввода */
+body{-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+
 /* ---------- обои ---------- */
 
 #bg{
