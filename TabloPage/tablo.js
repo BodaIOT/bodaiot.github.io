@@ -156,7 +156,7 @@ const DEFAULTS = {
   search: { show: true, width: 1000, height: 56, radius: 30, marginTop: 40, fontSize: 18,
             bg: "#ffffff", bgOpacity: 1, color: "#000000", blur: 0, shadow: true, engine: "yandex" },
   tiles:  { width: 242, height: 145, gap: 10, radius: 14, marginTop: 50, align: "center",
-            labelSize: 14, showAdd: true, folderOpacity: 0.35, folderCols: 4 },
+            labelSize: 14, perRow: 4, folderOpacity: 0.35, folderCols: 4 },
   wallpaper: { custom: false, dim: 15, blur: 0 },
   items: null,
 };
@@ -313,7 +313,9 @@ function applySettings() {
   root.setProperty("--fo-cols", t.folderCols);
   const links = $("#links");
   links.style.marginTop = t.marginTop + "px";
-  links.style.width = Math.max(s.show ? s.width : 0, t.width) + "px";
+  // ширина ряда считается только из плиток, поиск на неё не влияет
+  links.style.width = `min(${t.perRow * t.width + (t.perRow - 1) * t.gap}px, calc(100vw - 32px))`;
+  links.style.alignSelf = alignMap[t.align];
   links.style.justifyContent = alignMap[t.align];
 }
 const placeholderStyle = document.head.appendChild(document.createElement("style"));
@@ -489,23 +491,10 @@ function editBtn(fn) {
   return b;
 }
 
-function addTile(onClick) {
-  const d = el("button", "tile add", "+");
-  d.title = "Добавить";
-  d.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); onClick(e); });
-  return d;
-}
-
 function renderMain() {
   const box = $("#links");
   box.innerHTML = "";
   for (const it of S.items) box.appendChild(it.type === "folder" ? folderTile(it) : linkTile(it));
-  if (S.tiles.showAdd) {
-    box.appendChild(addTile(e => showPopover(e.currentTarget, [
-      ["Добавить сайт", () => openLinkDialog(null, null)],
-      ["Добавить папку", () => openFolderDialog(null)],
-    ])));
-  }
   if (openFolderId) {
     const t = box.querySelector(`[data-id="${openFolderId}"]`);
     if (t) t.style.opacity = "0";
@@ -647,8 +636,7 @@ function renderFolderGrid() {
   if (!f) { closeFolder(true); return; }
   foGrid.innerHTML = "";
   f.items.forEach(it => foGrid.appendChild(linkTile(it)));
-  foGrid.appendChild(addTile(() => openLinkDialog(null, f.id)));
-  const cols = Math.max(1, Math.min(S.tiles.folderCols, f.items.length + 1));
+  const cols = Math.max(1, Math.min(S.tiles.folderCols, f.items.length));
   foGrid.style.setProperty("--fo-cols", cols);
 }
 
@@ -744,7 +732,6 @@ function showFolderMenu(id, anchor) {
   showPopover(anchor, [
     ["Открыть", () => openFolder(id), !!openFolderId],
     ["Переименовать / настроить", () => openFolderDialog(id)],
-    ["Добавить сайт", () => openLinkDialog(null, id)],
     ["Расформировать папку", () => ungroupFolder(id)],
     ["Удалить папку", () => deleteFolder(id), false, "danger"],
   ].filter(x => !x[2]));
@@ -1003,7 +990,6 @@ const settingsEl = $("#settings");
 const gear = $("#gear");
 function openSettings() { settingsEl.classList.add("open"); gear.classList.add("active"); }
 function closeSettings() { settingsEl.classList.remove("open"); gear.classList.remove("active"); }
-gear.addEventListener("mouseenter", openSettings);
 gear.addEventListener("click", () => settingsEl.classList.contains("open") ? closeSettings() : openSettings());
 $(".st-close", settingsEl).addEventListener("click", closeSettings);
 document.addEventListener("mousedown", e => {
@@ -1119,7 +1105,7 @@ const TABS = {
       cSelect("Выравнивание", "tiles.align", [["left", "Слева"], ["center", "По центру"], ["right", "Справа"]]),
       cRange("Фон папок", "tiles.folderOpacity", 0, 1, 0.05),
       cRange("Колонок в папке", "tiles.folderCols", 1, 8, 1),
-      cSwitch("Кнопка «+»", "tiles.showAdd"),
+      cRange("Плиток в ряду", "tiles.perRow", 1, 10, 1),
       section("Список (порядок, папки)"),
       el("div", "bm-list"),
       el("div", "btn-row"),
@@ -1170,21 +1156,40 @@ const TABS = {
     ];
   },
   "Ещё": () => {
-    const ex = el("button", "btn", "Экспорт настроек");
-    ex.onclick = () => {
+    const ex = el("button", "btn", "Экспорт всех настроек");
+    ex.onclick = async () => {
+      const out = clone(S);
+      if (S.wallpaper.custom) {
+        try {
+          const blob = await idb.get("wallpaper");
+          if (blob) out.wallpaperData = await new Promise((res, rej) => {
+            const fr = new FileReader();
+            fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error);
+            fr.readAsDataURL(blob);
+          });
+        } catch (e) { console.warn(e); }
+      }
       const a = el("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: "application/json" }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
       a.download = "tablo-settings.json"; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
-    const im = el("button", "btn", "Импорт настроек");
+    const im = el("button", "btn", "Импорт всех настроек");
     im.onclick = () => {
       const fi = el("input"); fi.type = "file"; fi.accept = "application/json,.json";
       fi.onchange = async () => {
         try {
           const data = JSON.parse(await fi.files[0].text());
           if (openFolderId) closeFolder(true);
+          const wp = data.wallpaperData;
+          delete data.wallpaperData;
           S = deepMerge(clone(DEFAULTS), data);
+          if (wp) {
+            await idb.set("wallpaper", await (await fetch(wp)).blob());
+            S.wallpaper.custom = true;
+          } else if (S.wallpaper.custom) {
+            S.wallpaper.custom = !!(await idb.get("wallpaper"));
+          }
           if (!Array.isArray(S.items)) S.items = defaultItems();
           save(); applySettings(); updateClock(); renderMain(); loadWallpaper(); renderTab();
         } catch (e) { alert("Неверный файл: " + e.message); }
@@ -1203,7 +1208,7 @@ const TABS = {
     const r2 = el("div", "btn-row"); r2.append(rs);
     const note = el("div");
     note.style.cssText = "color:#999;font-size:12px;margin-top:10px;line-height:1.5";
-    note.textContent = "Все настройки хранятся локально в этом браузере (localStorage, обои — в IndexedDB). В экспорт обои не попадают.";
+    note.textContent = "Все настройки хранятся локально в этом браузере (localStorage, обои — в IndexedDB). Экспорт сохраняет всё: оформление, закладки, папки и свои обои.";
     return [section("Резервная копия"), r, section("Сброс"), r2, note];
   },
 };
