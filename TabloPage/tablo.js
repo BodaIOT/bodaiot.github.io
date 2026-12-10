@@ -168,11 +168,11 @@ function defaultItems() {
 }
 
 const DEFAULTS = {
-  clock: { show: true, font: "Roboto", weight: 200, size: 111, color: "#ffffff", spacing: -2,
-           seconds: false, shadowColor: "#000000", shadowOpacity: 0.8, shadowX: 4, shadowY: 5, shadowBlur: 4 },
-  date:  { show: true, font: "Roboto", weight: 300, size: 23, color: "#ffffff", opacity: 0.9,
+  clock: { show: true, font: "Roboto", weight: 200, size: 98, color: "#ffffff", spacing: -2,
+           seconds: false, shadowColor: "#000000", shadowOpacity: 0.5, shadowX: 4, shadowY: 5, shadowBlur: 4 },
+  date:  { show: true, font: "Roboto", weight: 300, size: 20, color: "#ffffff", opacity: 0.85,
            shadowColor: "#000000", shadowOpacity: 0.6, shadowX: 3, shadowY: 2, shadowBlur: 2,
-           position: "below", gap: -1, format: "long" },
+           position: "below", gap: -9, format: "long" },
   layout: { anchor: "flow", align: "center", top: 200, offsetX: 0, offsetY: -79 },
   backing: { enabled: false, color: "#000000", opacity: 0.2, blur: 0, radius: 24, padX: 40, padY: 14 },
   search: { show: true, width: 1060, height: 48, radius: 30, marginTop: 40, fontSize: 18,
@@ -181,7 +181,7 @@ const DEFAULTS = {
   tiles:  { width: 230, height: 145, gap: 10, radius: 14, marginTop: 50, align: "center",
             labelSize: 14, perRow: 4, folderOpacity: 0.15, folderCols: 4 },
   wallpaper: { custom: false, dim: 7, blur: 0 },
-  anim: { type: "fade", duration: 140, stagger: true },
+  anim: { type: "zoom", duration: 420, stagger: true },
   items: null,
 };
 
