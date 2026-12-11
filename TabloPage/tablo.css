@@ -183,19 +183,6 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .mini{position:relative;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .mini .face{border-radius:8px}
 
-/* кнопка редактирования на плитке */
-
-.tile-edit{
-  position:absolute;top:6px;right:6px;z-index:2;
-  width:26px;height:26px;border-radius:50%;border:none;
-  background:rgba(0,0,0,.45);color:#fff;font-size:16px;line-height:1;
-  cursor:pointer;opacity:0;transform:scale(.8);
-  transition:opacity .15s,transform .15s;
-  display:flex;align-items:center;justify-content:center;
-  backdrop-filter:blur(6px);
-}
-.tile:hover .tile-edit{opacity:1;transform:none}
-.tile-edit:hover{background:rgba(0,0,0,.7)}
 
 
 /* ---------- оверлей папки ---------- */

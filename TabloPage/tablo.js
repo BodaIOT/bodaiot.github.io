@@ -492,8 +492,13 @@ function linkTile(item) {
   a.dataset.id = item.id;
   a.title = item.title + "\n" + item.url;
   a.appendChild(faceEl(item));
-  a.appendChild(editBtn(() => openLinkDialog(item.id)));
-  a.addEventListener("contextmenu", e => { e.preventDefault(); openLinkDialog(item.id); });
+  a.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    showPopover(e, [
+      ["Открыть в новой вкладке", () => window.open(a.href, "_blank", "noopener")],
+      ["Изменить", () => openLinkDialog(item.id)],
+    ]);
+  });
   bindDrag(a, item.id);
   return a;
 }
@@ -511,21 +516,11 @@ function folderTile(f) {
     g.appendChild(m);
   });
   d.appendChild(g);
-  d.appendChild(editBtn(e => showFolderMenu(f.id, e.currentTarget)));
   d.addEventListener("click", () => openFolder(f.id));
   d.addEventListener("keydown", e => { if (e.key === "Enter") openFolder(f.id); });
   d.addEventListener("contextmenu", e => { e.preventDefault(); showFolderMenu(f.id, e); });
   bindDrag(d, f.id);
   return d;
-}
-
-function editBtn(fn) {
-  const b = el("button", "tile-edit");
-  b.innerHTML = "&#8943;";
-  b.title = "Изменить";
-  b.draggable = false;
-  b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); fn(e); });
-  return b;
 }
 
 function renderMain() {
