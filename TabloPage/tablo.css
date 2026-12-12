@@ -159,14 +159,14 @@ input,textarea{-webkit-user-select:text;user-select:text}
 }
 .face-label span{overflow:hidden;text-overflow:ellipsis}
 
-.face .logo{max-width:80%;object-fit:contain;pointer-events:none}
-.face .fav{width:42cqh;height:42cqh;object-fit:contain;pointer-events:none;border-radius:12%}
+.face .logo{flex:none;max-width:80%;object-fit:contain;pointer-events:none}
+.face .fav{flex:none;width:42cqh;height:42cqh;object-fit:contain;pointer-events:none;border-radius:12%}
 .face .letter{
-  width:42cqh;height:42cqh;border-radius:50%;
+  flex:none;width:42cqh;height:42cqh;border-radius:50%;
   display:flex;align-items:center;justify-content:center;
   font-size:22cqh;font-weight:600;color:#fff;
 }
-.face .word{white-space:nowrap;line-height:1;pointer-events:none}
+.face .word{flex:none;white-space:nowrap;line-height:1;pointer-events:none}
 
 /* папка */
 

@@ -409,6 +409,13 @@ function linkView(item) {
   return { b, bg, bgc, fg, label };
 }
 
+// масштаб логотипа в %, 100 — стандартный; старое logoH своей картинки (база 50) пересчитывается
+function logoScale(item) {
+  if (item.logoScale) return item.logoScale;
+  if (item.logoMode === "custom" && item.logoH) return Math.round(item.logoH * 2);
+  return 100;
+}
+
 function faceEl(item, mini = false) {
   const { b, bg, fg, label } = linkView(item);
   const face = el("div", "face");
@@ -420,21 +427,23 @@ function faceEl(item, mini = false) {
   face.classList.toggle("has-label", showLabel);
 
   const mode = item.logoMode || "auto";
+  const k = logoScale(item) / 100;
+  const logoImg = (src, h) => {
+    const img = el("img", "logo");
+    img.src = src;
+    img.style.height = h * k + "cqh";
+    img.style.maxWidth = 80 * k + "%";
+    main.appendChild(img);
+  };
   if (mode === "custom" && item.logoData) {
-    const img = el("img", "logo");
-    img.src = item.logoData;
-    img.style.maxHeight = (item.logoH || 50) + "cqh";
-    main.appendChild(img);
+    logoImg(item.logoData, 50);
   } else if (mode === "auto" && b.logo) {
-    const img = el("img", "logo");
-    img.src = b.logo;
-    img.style.height = b.logoH + "cqh";
-    main.appendChild(img);
+    logoImg(b.logo, b.logoH);
   } else if (mode === "auto" && b.word) {
     const w = el("span", "word");
     w.style.fontFamily = b.wf;
     w.style.fontWeight = b.ww;
-    w.style.fontSize = b.ws + "cqh";
+    w.style.fontSize = b.ws * k + "cqh";
     if (b.ls) w.style.letterSpacing = b.ls;
     if (b.wi) w.style.fontStyle = "italic";
     for (const [txt, col] of b.word) {
@@ -443,10 +452,11 @@ function faceEl(item, mini = false) {
       w.appendChild(p);
     }
     main.appendChild(w);
-  } else if (mode === "letter") {
-    main.appendChild(letterEl(item));
   } else {
-    main.appendChild(favEl(item));
+    const ic = mode === "letter" ? letterEl(item) : favEl(item);
+    ic.style.width = ic.style.height = 42 * k + "cqh";
+    ic.style.fontSize = 22 * k + "cqh";
+    main.appendChild(ic);
   }
 
   if (showLabel) {
@@ -477,7 +487,12 @@ function favEl(item) {
   img.alt = "";
   let i = 0;
   const next = () => {
-    if (i >= srcs.length) { img.replaceWith(letterEl(item)); return; }
+    if (i >= srcs.length) {
+      const l = letterEl(item);
+      l.style.cssText += ";" + img.style.cssText;
+      img.replaceWith(l);
+      return;
+    }
     img.src = srcs[i++];
   };
   img.onerror = next;
@@ -968,14 +983,14 @@ function openLinkDialog(id, folderId) {
       ["letter", "Буква"], ["custom", "Своя картинка"]], it.logoMode || "auto");
     const upBtn = el("button", "btn", "Загрузить…");
     const fIcon = textInput(it.iconUrl, "URL иконки (необязательно)");
-    const fLogoH = rangeInput(it.logoH || 50, 15, 90, 1, "%");
+    const fLogoH = rangeInput(logoScale(it), 20, 300, 5, "%");
     const autoBg = switchInput(!it.bg), fBg = colorInput(it.bg || linkView(it).bgc);
     const autoFg = switchInput(!it.fg), fFg = colorInput(it.fg || linkView(it).fg);
     const fLabel = selectInput([["auto", "Авто"], ["show", "Показывать"], ["hide", "Скрыть"]], it.label || "auto");
 
     box.append(
       row("Название", fTitle), row("Адрес", fUrl), row("Папка", fFolder),
-      row("Логотип", fLogo, upBtn), row("Размер своего", fLogoH), row("Иконка", fIcon),
+      row("Логотип", fLogo, upBtn), row("Размер логотипа", fLogoH), row("Иконка", fIcon),
       row("Фон авто", autoBg, fBg), row("Текст авто", autoFg, fFg), row("Подпись", fLabel),
     );
 
@@ -984,7 +999,8 @@ function openLinkDialog(id, folderId) {
       it.url = fUrl.value.trim();
       it.logoMode = fLogo.value;
       it.iconUrl = fIcon.value.trim() || undefined;
-      it.logoH = +fLogoH.input.value;
+      it.logoScale = +fLogoH.input.value === 100 ? undefined : +fLogoH.input.value;
+      delete it.logoH;
       it.bg = autoBg.input.checked ? undefined : fBg.value;
       it.fg = autoFg.input.checked ? undefined : fFg.value;
       it.label = fLabel.value === "auto" ? undefined : fLabel.value;
@@ -993,7 +1009,6 @@ function openLinkDialog(id, folderId) {
       if (autoBg.input.checked) fBg.value = linkView(it).bgc;
       if (autoFg.input.checked) fFg.value = linkView(it).fg;
       upBtn.style.display = it.logoMode === "custom" ? "" : "none";
-      fLogoH.closest(".st-row").style.display = it.logoMode === "custom" ? "" : "none";
       fIcon.closest(".st-row").style.display = it.logoMode === "favicon" || it.logoMode === "auto" ? "" : "none";
       pv.innerHTML = "";
       const t = el("div", "tile");
