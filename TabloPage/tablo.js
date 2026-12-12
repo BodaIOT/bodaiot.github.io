@@ -138,17 +138,17 @@ const L = (title, url, extra = {}) => ({ type: "link", id: uid(), title, url, ..
 
 function defaultItems() {
   return [
-    L("ВКонтакте", "https://vk.com/"),
-    L("YouTube", "https://www.youtube.com/"),
+    L("ВКонтакте", "https://vk.com/", { label: "hide", bg: "#2562a7", logoScale: 95 }),
+    L("YouTube", "https://www.youtube.com/", { label: "hide", bg: "#c52020", logoScale: 110 }),
     { type: "folder", id: uid(), title: "Магазины", items: [
-      L("М.Видео", "https://www.mvideo.ru/"),
+      L("М.Видео", "https://www.mvideo.ru/", { logoMode: "custom", logoData: "icons/logo-mvideo.png", logoScale: 115 }),
       L("Избранное — OZON", "https://www.ozon.ru/my/favorites", { label: "hide" }),
-      L("Wildberries", "https://www.wildberries.ru/", { label: "hide" }),
-      L("Megamarket", "https://megamarket.ru/"),
-      L("Я. Маркет", "https://market.yandex.ru/", { label: "hide" }),
-      L("AliExpress", "https://aliexpress.ru/"),
-      L("lamoda", "https://www.lamoda.ru/"),
-      L("DNS", "https://www.dns-shop.ru/"),
+      L("Wildberries", "https://www.wildberries.ru/", { logoMode: "custom", logoData: "icons/logo-wildberries.png", label: "hide", logoScale: 120 }),
+      L("Я. Маркет", "https://market.yandex.ru/", { logoMode: "custom", logoData: "icons/logo-ymarket.png", label: "hide", bg: "#ff4112", logoScale: 135 }),
+      L("Megamarket", "https://megamarket.ru/", { logoMode: "custom", logoData: "icons/logo-megamarket.png", bg: "#f5f5f5" }),
+      L("AliExpress", "https://aliexpress.ru/", { logoMode: "custom", logoData: "icons/logo-aliexpress.png", logoScale: 120 }),
+      L("lamoda", "https://www.lamoda.ru/", { logoMode: "custom", logoData: "icons/logo-lamoda.png", logoScale: 115 }),
+      L("DNS", "https://www.dns-shop.ru/", { logoMode: "custom", logoData: "icons/logo-dns.png", bg: "#ea7e23", logoScale: 105 }),
     ]},
     { type: "folder", id: uid(), title: "Яндекс", items: [
       L("Картинки", "https://yandex.ru/images/"),
@@ -168,7 +168,7 @@ function defaultItems() {
 }
 
 const DEFAULTS = {
-  clock: { show: true, font: "Roboto", weight: 200, size: 98, color: "#ffffff", spacing: -2,
+  clock: { show: true, font: "Roboto", weight: 200, size: 88, color: "#ffffff", spacing: -2,
            seconds: false, shadowColor: "#000000", shadowOpacity: 0.5, shadowX: 4, shadowY: 5, shadowBlur: 4 },
   date:  { show: true, font: "Roboto", weight: 300, size: 20, color: "#ffffff", opacity: 0.85,
            shadowColor: "#000000", shadowOpacity: 0.6, shadowX: 3, shadowY: 2, shadowBlur: 2,
