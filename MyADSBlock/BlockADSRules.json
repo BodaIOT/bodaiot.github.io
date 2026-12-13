@@ -35,6 +35,7 @@
         "[class*='ImagesViewerGrid-UnderImageAd']",
         "[class*='DirectInline DirectInline_filled DirectInline DirectInline_viewerGrid']",
             "[class*='ImagesViewer-hcgnsQHuyeeJu1Q']",
+            "[class*='ImagesViewer-fvMJir0JdmEYWWg']",
         "[data-testid*='adfox']",
         "[data-testid*='ommercialBanner']",
         "[data-testid*='afishaProfit.wrapper']",
