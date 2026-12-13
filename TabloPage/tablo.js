@@ -181,7 +181,7 @@ const DEFAULTS = {
   tiles:  { width: 230, height: 145, gap: 10, radius: 14, marginTop: 50, align: "center",
             labelSize: 14, perRow: 4, folderOpacity: 0.15, folderCols: 4 },
   wallpaper: { custom: false, dim: 7, blur: 0 },
-  anim: { type: "zoom", duration: 420, stagger: true },
+  anim: { type: "zoom", duration: 420, stagger: true, suggest: 160 },
   items: null,
 };
 
@@ -1272,6 +1272,9 @@ const TABS = {
       (() => { const d = el("div"); d.style.cssText = "color:#999;font-size:12px;margin:-2px 0 6px 130px"; d.textContent = "меньше — быстрее; закрытие чуть быстрее открытия"; return d; })(),
       cSwitch("Плитки по очереди", "anim.stagger"),
       r,
+      section("Подсказки поиска"),
+      cRange("Длительность", "anim.suggest", 0, 600, 10, "мс"),
+      (() => { const d = el("div"); d.style.cssText = "color:#999;font-size:12px;margin:-2px 0 6px 130px"; d.textContent = "выезд окна с подсказками из строки поиска; 0 — без анимации"; return d; })(),
     ];
   },
   "Обои": () => {
@@ -1425,12 +1428,36 @@ const ENGINES = {
 const input = $("#search");
 const suggestions = $("#suggestions");
 let sugActive = -1;
+let sugOpen = false, sugAnim = null;
+
+// показ/скрытие подсказок: окно выезжает по высоте из строки поиска
+function setSuggestions(show, instant = false, fromH = null) {
+  const shown = suggestions.style.display === "block";
+  if (!show && !shown) { sugOpen = false; return; }
+  const from = fromH ?? (shown ? suggestions.getBoundingClientRect().height : 0);
+  if (sugAnim) { sugAnim.onfinish = null; sugAnim.cancel(); sugAnim = null; }
+  sugOpen = show;
+  const dur = instant ? 0 : S.anim.suggest;
+  if (!show) {
+    if (!dur) { suggestions.style.display = "none"; return; }
+    sugAnim = suggestions.animate([{ height: from + "px" }, { height: "0px" }],
+      { duration: dur * 0.8, easing: "ease-in", fill: "forwards" });
+    sugAnim.onfinish = () => { suggestions.style.display = "none"; sugAnim.cancel(); sugAnim = null; };
+    return;
+  }
+  suggestions.style.display = "block";
+  const to = suggestions.getBoundingClientRect().height;
+  if (!dur || from === to) return;
+  sugAnim = suggestions.animate([{ height: from + "px" }, { height: to + "px" }],
+    { duration: dur, easing: "cubic-bezier(.2,.8,.3,1)" });
+  sugAnim.onfinish = () => { sugAnim = null; };
+}
 
 // после перехода строка поиска должна быть пустой
 function clearSearch() {
   input.value = "";
   sugActive = -1;
-  suggestions.style.display = "none";
+  setSuggestions(false, true);
   suggestions.innerHTML = "";
 }
 // при возврате кнопкой «Назад» браузер может восстановить старый текст
@@ -1575,7 +1602,7 @@ function openButtonDialog(id) {
 input.addEventListener("keydown", e => {
   const items = [...suggestions.children];
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-    if (!items.length || suggestions.style.display !== "block") return;
+    if (!items.length || !sugOpen) return;
     e.preventDefault();
     sugActive += e.key === "ArrowDown" ? 1 : -1;
     if (sugActive >= items.length) sugActive = -1;
@@ -1585,7 +1612,7 @@ input.addEventListener("keydown", e => {
   } else if (e.key === "Enter") {
     go(input.value);
   } else if (e.key === "Escape") {
-    suggestions.style.display = "none";
+    setSuggestions(false);
   }
 });
 
@@ -1593,7 +1620,7 @@ let sugScript;
 input.addEventListener("input", () => {
   const q = input.value.trim();
   sugActive = -1;
-  if (q.length < 2) { suggestions.style.display = "none"; return; }
+  if (q.length < 2) { setSuggestions(false); return; }
   if (sugScript) sugScript.remove();
   sugScript = document.createElement("script");
   sugScript.src = `https://suggest.yandex.ru/suggest-ya.cgi?part=${encodeURIComponent(q)}&callback=suggest`;
@@ -1604,6 +1631,8 @@ window.suggest = { apply: data => showSuggestions(data) };
 
 function showSuggestions(data) {
   const arr = (data && data[1]) || [];
+  // высота до замены списка — чтобы окно плавно меняло размер под новые подсказки
+  const prevH = suggestions.style.display === "block" ? suggestions.getBoundingClientRect().height : 0;
   suggestions.innerHTML = "";
   arr.slice(0, 6).forEach(s => {
     const text = Array.isArray(s) ? s[1] || s[0] : s;
@@ -1611,38 +1640,30 @@ function showSuggestions(data) {
     div.onclick = () => go(text);
     suggestions.appendChild(div);
   });
-  suggestions.style.display = arr.length && input.value.trim().length >= 2 ? "block" : "none";
+  const show = arr.length > 0 && input.value.trim().length >= 2;
+  setSuggestions(show, false, prevH);
 }
 
 document.addEventListener("click", e => {
-  if (!$("#searchContainer").contains(e.target)) suggestions.style.display = "none";
+  if (!$("#searchContainer").contains(e.target)) setSuggestions(false);
 });
 
 /* =========================================================
-   ВСТАВКА КАРТИНКИ (CTRL+V) → поиск по картинке
+   ВСТАВКА (CTRL+V): текст — в строку поиска, картинки — игнорируются
 ========================================================= */
 
+const isEditable = n => n && (n.isContentEditable ||
+  n.tagName === "TEXTAREA" || (n.tagName === "INPUT" && !/^(button|checkbox|radio|range|color|file|submit)$/.test(n.type)));
+
 document.addEventListener("paste", e => {
-  if (dlg.classList.contains("open")) return;
-  for (const item of e.clipboardData.items) {
-    if (item.type.indexOf("image") === -1) continue;
-    const file = item.getAsFile();
-    const form = document.createElement("form");
-    form.method = "POST";
-    form.action = "https://yandex.ru/images/search";
-    form.enctype = "multipart/form-data";
-    form.target = "_blank";
-    const fi = document.createElement("input");
-    fi.type = "file";
-    fi.name = "upfile";
-    const dt = new DataTransfer();
-    dt.items.add(file);
-    fi.files = dt.files;
-    form.appendChild(fi);
-    document.body.appendChild(form);
-    form.submit();
-    form.remove();
-  }
+  if (isEditable(e.target)) return;
+  e.preventDefault();
+  if (dlg.classList.contains("open") || settingsEl.classList.contains("open")) return;
+  const text = e.clipboardData.getData("text/plain").replace(/\s*[\r\n]+\s*/g, " ").trim();
+  if (!text) return;
+  input.focus();
+  input.setRangeText(text, input.selectionStart, input.selectionEnd, "end");
+  input.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
 /* =========================================================
