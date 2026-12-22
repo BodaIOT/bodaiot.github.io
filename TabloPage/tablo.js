@@ -242,6 +242,8 @@ const FONTS = [
   ].map(([kind, style, w]) => ({
     name: `Tablo Sans ${kind} ${style}`, w, bundled: true,
   })),
+  // вариативный (толщина 100–900): берётся из системы, а если не установлен — из локальной папки fonts
+  { name: "Special Sans", local: "YSTextWeb-Regular", file: "fonts/SpecialSansVariable.ttf" },
 ];
 const loadedFonts = new Set();
 const missingFonts = new Set(); // выбраны, но в системе не установлены
@@ -260,7 +262,7 @@ function ensureFont(name) {
   if (f && f.local && !loadedFonts.has(name)) {
     loadedFonts.add(name);
     // отдельное семейство на каждое начертание: так работает и курсив
-    const face = new FontFace(name, `local("${name}"), local("${f.local}")`, { weight: "100 900" });
+    const face = new FontFace(name, `local("${name}"), local("${f.local}")` + (f.file ? `, url("${f.file}")` : ""), { weight: "100 900" });
     document.fonts.add(face);
     face.load().catch(() => { missingFonts.add(name); updateFontHints(); });
   }
