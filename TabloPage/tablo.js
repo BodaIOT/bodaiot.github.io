@@ -168,7 +168,7 @@ function defaultItems() {
 }
 
 const DEFAULTS = {
-  clock: { show: true, font: "Roboto", weight: 200, size: 88, color: "#ffffff", spacing: -2,
+  clock: { show: true, font: "Roboto", weight: 200, size: 88, height: 100, color: "#ffffff", spacing: -2,
            seconds: false, shadowColor: "#000000", shadowOpacity: 0.5, shadowX: 4, shadowY: 5, shadowBlur: 4 },
   date:  { show: true, font: "Roboto", weight: 300, size: 20, color: "#ffffff", opacity: 0.85,
            shadowColor: "#000000", shadowOpacity: 0.6, shadowX: 3, shadowY: 2, shadowBlur: 2,
@@ -257,6 +257,68 @@ const shadowCss = o => o.shadowOpacity > 0
   ? `${o.shadowX}px ${o.shadowY}px ${o.shadowBlur}px ${hexToRgba(o.shadowColor, o.shadowOpacity)}`
   : "none";
 
+// Пропорции цифр шрифта в долях кегля: высота, толщина горизонтального штриха, базовая линия
+const digitCache = new Map();
+function digitMetrics(font, weight) {
+  const key = weight + "|" + font;
+  if (digitCache.has(key)) return digitCache.get(key);
+  const px = 200, W = 400, H = 400, base = 300;
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const g = cv.getContext("2d", { willReadFrequently: true });
+  g.font = `${weight} ${px}px ${font}`;
+  const m = g.measureText("0");
+  // середина нуля по горизонтали попадает ровно на просматриваемый столбец
+  g.fillText("0", W / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, base);
+  const col = g.getImageData(W / 2, 0, 1, H).data;
+  let y = 0, stroke = 0;
+  while (y < H && !col[y * 4 + 3]) y++;
+  for (; y < H && col[y * 4 + 3]; y++) stroke += col[y * 4 + 3] / 255;
+  const res = {
+    height: (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / px,
+    stroke: stroke / px,
+    shift: (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 / px,
+  };
+  digitCache.set(key, res);
+  return res;
+}
+
+// Сжатие часов по вертикали. Простой scaleY утоньшает горизонтальные штрихи,
+// поэтому их толщина возвращается копиями текста, сдвинутыми вверх и вниз.
+function applyClockHeight() {
+  const c = S.clock, time = $("#time"), text = $("#timeText");
+  const h = Math.min(1, Math.max(0.5, c.height / 100));
+  if (h === 1) {
+    Object.assign(text.style, { transform: "", transformOrigin: "", margin: "", textShadow: "" });
+    time.style.filter = "";
+    return;
+  }
+  const m = digitMetrics(fontStack(c.font), fontWeight(c.font, c.weight));
+  // у жирных начертаний штрих ограничен долей высоты, иначе просветы в 8 и 5 слипнутся
+  const stroke = Math.min(m.stroke, Math.max(m.stroke * h, h * m.height * 0.22));
+  // масштаб с поправкой на добавленную толщину, чтобы итоговая высота была ровно h
+  const k = (h * m.height - stroke) / (m.height - m.stroke);
+  const d = Math.max(0, (stroke - m.stroke * k) * c.size / 2 / k);
+  const base = 0.55 * c.size + m.shift * c.size;
+  // копии идут с шагом не больше полпикселя, чтобы края штрихов не были ступенчатыми
+  const n = Math.max(1, Math.ceil(d * k * 2)), copies = [];
+  for (let i = 1; i <= n; i++) copies.push(`0 ${d * i / n}px 0 ${c.color}`, `0 ${-d * i / n}px 0 ${c.color}`);
+  Object.assign(text.style, {
+    transformOrigin: `0 ${base}px`,
+    transform: `translateY(${-d * k}px) scaleY(${k})`,
+    // убирается только высота самих цифр, отступы над и под ними не меняются
+    margin: `${-m.height * c.size * (1 - h)}px 0 0`,
+    textShadow: copies.join(","),
+  });
+  // настоящая тень — фильтром снаружи, чтобы она не сжималась вместе с текстом
+  time.style.textShadow = "none";
+  time.style.filter = c.shadowOpacity > 0
+    ? `drop-shadow(${c.shadowX}px ${c.shadowY}px ${c.shadowBlur / 2}px ${hexToRgba(c.shadowColor, c.shadowOpacity)})`
+    : "";
+}
+// веб-шрифт догрузился — пропорции нужно измерить заново
+document.fonts.addEventListener("loadingdone", () => { digitCache.clear(); applyClockHeight(); });
+
 function applySettings() {
   const root = document.documentElement.style;
   const { clock: c, date: d, layout: lay, backing: bk, search: s, tiles: t, wallpaper: w } = S;
@@ -276,6 +338,7 @@ function applySettings() {
     fontFamily: fontStack(c.font), fontWeight: fontWeight(c.font, c.weight), fontSize: c.size + "px",
     color: c.color, letterSpacing: c.spacing + "px", textShadow: shadowCss(c),
   });
+  applyClockHeight();
   Object.assign(date.style, {
     display: d.show ? "" : "none",
     fontFamily: fontStack(d.font), fontWeight: fontWeight(d.font, d.weight), fontSize: d.size + "px",
@@ -384,7 +447,7 @@ async function loadWallpaper() {
 
 function updateClock() {
   const now = new Date();
-  $("#time").textContent = now.toLocaleTimeString("ru-RU", {
+  $("#timeText").textContent = now.toLocaleTimeString("ru-RU", {
     hour: "2-digit", minute: "2-digit", second: S.clock.seconds ? "2-digit" : undefined, hour12: false,
   });
   const fmt = {
@@ -1159,6 +1222,7 @@ const TABS = {
     cSwitch("Показывать", "clock.show"),
     cSwitch("Секунды", "clock.seconds"),
     cRange("Размер", "clock.size", 20, 300, 1, "px"),
+    cRange("Высота шрифта", "clock.height", 50, 100, 1, "%"),
     cRange("Межбуквенный", "clock.spacing", -10, 30, 1, "px"),
     ...textBlockControls("clock"),
     section("Положение"),

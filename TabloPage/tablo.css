@@ -52,6 +52,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .clockwrap.date-right{flex-direction:row;align-items:baseline}
 
 .time{font-weight:300;letter-spacing:3px;line-height:1.1;white-space:nowrap}
+.time span{display:block}
 .date{white-space:nowrap}
 
 /* ---------- поиск ---------- */
