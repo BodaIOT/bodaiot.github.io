@@ -203,6 +203,11 @@ function loadSettings() {
   S = deepMerge(clone(DEFAULTS), saved || {});
   if (!Array.isArray(S.items)) S.items = defaultItems();
   if (!Array.isArray(S.search.buttons)) S.search.buttons = defaultButtons();
+  // старые сохранённые названия шрифтов переводим на встроенные Tablo Sans
+  for (const key of ["clock.font", "date.font", "search.font"]) {
+    const v = getPath(S, key);
+    if (typeof v === "string" && v.startsWith("Yandex Sans ")) setPath(S, key, v.replace(/^Yandex Sans /, "Tablo Sans "));
+  }
 }
 let saveTimer;
 function save() {
@@ -230,12 +235,12 @@ const FONTS = [
   { name: "Unbounded", g: "wght@200..900" }, { name: "Playfair Display", g: "wght@400..900" },
   { name: "JetBrains Mono", g: "wght@100..800" }, { name: "Orbitron", g: "wght@400..900" },
   { name: "Lobster", g: "" }, { name: "Russo One", g: "" }, { name: "Press Start 2P", g: "" },
-  // Yandex Sans платный, раздавать его с сайта нельзя — берётся из установленных в системе
+  // Tablo Sans — встроенные шрифты из папки fonts, все начертания Text и Display
   ...[["Text", "Thin", 100], ["Text", "Light", 300], ["Text", "Regular", 400], ["Text", "Regular Italic", 400],
     ["Text", "Medium", 500], ["Text", "Bold", 700], ["Display", "Thin", 100], ["Display", "Light", 300],
     ["Display", "Regular", 400], ["Display", "Regular Italic", 400], ["Display", "Bold", 700],
   ].map(([kind, style, w]) => ({
-    name: `Yandex Sans ${kind} ${style}`, w, local: `YandexSans${kind}-${style.replace(" ", "")}`,
+    name: `Tablo Sans ${kind} ${style}`, w, bundled: true,
   })),
 ];
 const loadedFonts = new Set();
@@ -247,6 +252,11 @@ function updateFontHints() {
 }
 function ensureFont(name) {
   const f = FONTS.find(x => x.name === name);
+  if (f && f.bundled && !loadedFonts.has(name)) {
+    loadedFonts.add(name);
+    // @font-face объявлен в fonts/fonts.css — просим браузер загрузить начертание
+    document.fonts.load(`20px "${f.family || f.name}"`, "0").catch(() => {});
+  }
   if (f && f.local && !loadedFonts.has(name)) {
     loadedFonts.add(name);
     // отдельное семейство на каждое начертание: так работает и курсив
