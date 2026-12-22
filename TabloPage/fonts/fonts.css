@@ -12,3 +12,6 @@
 @font-face{font-family:'Tablo Sans Display Regular';src:url('TabloSansDisplay-Regular.woff2') format('woff2'),url('TabloSansDisplay-Regular.woff') format('woff'),url('TabloSansDisplay-Regular.ttf') format('truetype');font-weight:normal;font-style:normal;font-display:swap}
 @font-face{font-family:'Tablo Sans Display Regular Italic';src:url('TabloSansDisplay-RegularItalic.woff2') format('woff2'),url('TabloSansDisplay-RegularItalic.woff') format('woff'),url('TabloSansDisplay-RegularItalic.ttf') format('truetype');font-weight:normal;font-style:normal;font-display:swap}
 @font-face{font-family:'Tablo Sans Display Bold';src:url('TabloSansDisplay-Bold.woff2') format('woff2'),url('TabloSansDisplay-Bold.woff') format('woff'),url('TabloSansDisplay-Bold.ttf') format('truetype');font-weight:normal;font-style:normal;font-display:swap}
+
+/* Special Sans — вариативный встроенный шрифт (толщина 100–900) */
+@font-face{font-family:'Special Sans';src:url('SpecialSansVariable.ttf') format('truetype');font-weight:100 900;font-style:normal;font-display:swap}

@@ -242,8 +242,8 @@ const FONTS = [
   ].map(([kind, style, w]) => ({
     name: `Tablo Sans ${kind} ${style}`, w, bundled: true,
   })),
-  // вариативный (толщина 100–900): берётся из системы, а если не установлен — из локальной папки fonts
-  { name: "Special Sans", local: "SpecialSansVariable", file: "fonts/SpecialSansVariable.ttf" },
+  // Special Sans — вариативный встроенный шрифт из папки fonts (толщина 100–900)
+  { name: "Special Sans", bundled: true },
 ];
 const loadedFonts = new Set();
 const missingFonts = new Set(); // выбраны, но в системе не установлены
