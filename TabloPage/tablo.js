@@ -243,7 +243,7 @@ const FONTS = [
     name: `Tablo Sans ${kind} ${style}`, w, bundled: true,
   })),
   // вариативный (толщина 100–900): берётся из системы, а если не установлен — из локальной папки fonts
-  { name: "Special Sans", local: "YSTextWeb-Regular", file: "fonts/SpecialSansVariable.ttf" },
+  { name: "Special Sans", local: "SpecialSansVariable", file: "fonts/SpecialSansVariable.ttf" },
 ];
 const loadedFonts = new Set();
 const missingFonts = new Set(); // выбраны, но в системе не установлены
