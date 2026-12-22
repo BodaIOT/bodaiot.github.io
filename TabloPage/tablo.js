@@ -168,7 +168,7 @@ function defaultItems() {
 }
 
 const DEFAULTS = {
-  clock: { show: true, font: "Roboto", weight: 200, size: 88, height: 100, color: "#ffffff", spacing: -2,
+  clock: { show: true, font: "Special Sans", weight: 100, size: 90, height: 100, color: "#ffffff", spacing: 0,
            seconds: false, shadowColor: "#000000", shadowOpacity: 0.5, shadowX: 4, shadowY: 5, shadowBlur: 4 },
   date:  { show: true, font: "Roboto", weight: 300, size: 20, color: "#ffffff", opacity: 0.85,
            shadowColor: "#000000", shadowOpacity: 0.6, shadowX: 3, shadowY: 2, shadowBlur: 2,
