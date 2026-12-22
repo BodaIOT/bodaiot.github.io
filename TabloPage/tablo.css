@@ -356,3 +356,4 @@ input[type=color]::-webkit-color-swatch{border:none;border-radius:4px}
 }
 .popover button:hover{background:rgba(255,255,255,.12)}
 .popover button.danger{color:#ff9d9d}
+.font-hint{color:#ffb74d;font-size:12px;line-height:1.4;margin:4px 0 8px}

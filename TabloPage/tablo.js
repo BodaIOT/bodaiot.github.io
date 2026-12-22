@@ -175,7 +175,7 @@ const DEFAULTS = {
            position: "below", gap: -9, format: "long" },
   layout: { anchor: "flow", align: "center", top: 200, offsetX: 0, offsetY: -79 },
   backing: { enabled: false, color: "#000000", opacity: 0.2, blur: 0, radius: 24, padX: 40, padY: 14 },
-  search: { show: true, width: 1060, height: 48, radius: 30, marginTop: 40, fontSize: 18,
+  search: { show: true, width: 1060, height: 48, radius: 30, marginTop: 40, fontSize: 18, font: "Segoe UI", weight: 400,
             bg: "#f5f5f5", bgOpacity: 1, color: "#000000", blur: 0, shadow: true, engine: "google",
             buttons: null },
   tiles:  { width: 230, height: 145, gap: 10, radius: 14, marginTop: 50, align: "center",
@@ -230,10 +230,30 @@ const FONTS = [
   { name: "Unbounded", g: "wght@200..900" }, { name: "Playfair Display", g: "wght@400..900" },
   { name: "JetBrains Mono", g: "wght@100..800" }, { name: "Orbitron", g: "wght@400..900" },
   { name: "Lobster", g: "" }, { name: "Russo One", g: "" }, { name: "Press Start 2P", g: "" },
+  // Yandex Sans платный, раздавать его с сайта нельзя — берётся из установленных в системе
+  ...[["Text", "Thin", 100], ["Text", "Light", 300], ["Text", "Regular", 400], ["Text", "Regular Italic", 400],
+    ["Text", "Medium", 500], ["Text", "Bold", 700], ["Display", "Thin", 100], ["Display", "Light", 300],
+    ["Display", "Regular", 400], ["Display", "Regular Italic", 400], ["Display", "Bold", 700],
+  ].map(([kind, style, w]) => ({
+    name: `Yandex Sans ${kind} ${style}`, w, local: `YandexSans${kind}-${style.replace(" ", "")}`,
+  })),
 ];
 const loadedFonts = new Set();
+const missingFonts = new Set(); // выбраны, но в системе не установлены
+function updateFontHints() {
+  document.querySelectorAll(".font-hint").forEach(h => {
+    h.style.display = missingFonts.has(getPath(S, h.dataset.path)) ? "" : "none";
+  });
+}
 function ensureFont(name) {
   const f = FONTS.find(x => x.name === name);
+  if (f && f.local && !loadedFonts.has(name)) {
+    loadedFonts.add(name);
+    // отдельное семейство на каждое начертание: так работает и курсив
+    const face = new FontFace(name, `local("${name}"), local("${f.local}")`, { weight: "100 900" });
+    document.fonts.add(face);
+    face.load().catch(() => { missingFonts.add(name); updateFontHints(); });
+  }
   if (!f || f.g === undefined) return;
   name = f.family || f.name;
   if (loadedFonts.has(name)) return;
@@ -331,7 +351,7 @@ function applySettings() {
   bg.style.inset = w.blur ? `-${w.blur * 2}px` : "0";
 
   // часы
-  ensureFont(c.font); ensureFont(d.font);
+  ensureFont(c.font); ensureFont(d.font); ensureFont(s.font);
   const time = $("#time"), date = $("#date"), cw = $("#clockwrap");
   Object.assign(time.style, {
     display: c.show ? "" : "none",
@@ -394,6 +414,7 @@ function applySettings() {
   sc.style.marginTop = (lay.anchor === "flow" ? s.marginTop : lay.top) + "px";
   Object.assign(sb.style, {
     height: s.height + "px", borderRadius: s.radius + "px", fontSize: s.fontSize + "px",
+    fontFamily: fontStack(s.font), fontWeight: fontWeight(s.font, s.weight),
     background: hexToRgba(s.bg, s.bgOpacity), color: s.color,
     backdropFilter: s.blur ? `blur(${s.blur}px)` : "none",
     webkitBackdropFilter: s.blur ? `blur(${s.blur}px)` : "none",
@@ -1197,7 +1218,14 @@ function cSwitch(label, path) {
   const s = switchInput(getPath(S, path)); bind(s.input, path, Boolean); return row(label, s);
 }
 function cFont(label, path) {
-  return cSelect(label, path, FONTS.map(f => [f.name, f.name + (f.g !== undefined ? "  (Google)" : "")]));
+  const hint = el("div", "font-hint", "Шрифт не установлен на этом компьютере. Установите его файлы .ttf и обновите страницу.");
+  hint.dataset.path = path;
+  hint.style.display = missingFonts.has(getPath(S, path)) ? "" : "none";
+  const r = cSelect(label, path, FONTS.map(f => [f.name, f.name + (f.g !== undefined ? "  (Google)" : "")]));
+  r.addEventListener("input", updateFontHints);
+  const wrap = el("div");
+  wrap.append(r, hint);
+  return wrap;
 }
 const section = t => el("div", "st-section", t);
 const WEIGHTS = [[100, "100 — тонкий"], [200, "200"], [300, "300 — светлый"], [400, "400 — обычный"],
@@ -1260,6 +1288,8 @@ const TABS = {
     cRange("Высота", "search.height", 30, 100, 1, "px"),
     cRange("Скругление", "search.radius", 0, 50, 1, "px"),
     cRange("Отступ сверху", "search.marginTop", 0, 300, 1, "px"),
+    cFont("Шрифт", "search.font"),
+    cSelect("Толщина", "search.weight", WEIGHTS, true),
     cRange("Размер текста", "search.fontSize", 10, 32, 1, "px"),
     cColor("Цвет фона", "search.bg"),
     cRange("Непрозрачность", "search.bgOpacity", 0, 1, 0.05),
