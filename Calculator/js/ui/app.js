@@ -94,15 +94,17 @@
       if (past.angle) prefs.set({ angle: past.angle }); // ответ должен получиться тот же
       changed();
     },
-  }), menu: Calc.ui.menu.panel({ go, current: () => route.now.section }) }, () => route.close());
+  }), pick: Calc.ui.picker.view(() => route.close()), menu: Calc.ui.menu.panel({ go, current: () => route.now.section }) }, () => route.close());
 
   // ---- Разделы ----
   const menu = Calc.ui.menu($('menu'), { go });
-  const screens = Calc.ui.frames($('stage'), { calculator: $('section-calculator') });
+  const screens = Calc.ui.frames($('stage'), { calculator: $('section-calculator') }, {
+    choose(request) { Calc.ui.picker.ask(request); route.open('pick'); },
+  });
   const route = Calc.ui.route({
     history: window.history,
     location: window.location,
-    allowed: (name) => ['history', 'settings'].includes(name) || (name === 'menu' && upright.matches),
+    allowed: (name) => ['history', 'settings'].includes(name) || (name === 'menu' && upright.matches) || (name === 'pick' && Calc.ui.picker.ready),
     show({ section, overlay }, before) {
       sheet.show(overlay, !!before);
       if (section === before?.section) return;

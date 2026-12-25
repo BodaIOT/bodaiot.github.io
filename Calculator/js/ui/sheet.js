@@ -5,7 +5,8 @@
 //     side: 'left' — выезжает слева и не закрывает экран целиком (меню)
 //     close()  просьба закрыть: стрелка, Escape, нажатие мимо
 //     fill рисует содержимое: place = { body, extra } — тело и место для кнопки справа в шапке; может вернуть
-//     { escape() } — true, если Escape обработан внутри (закрыл подтверждение)
+//     { escape(), key(e) } — escape: true, если Escape обработан внутри (закрыл подтверждение); key получает остальные
+//     нажатия: до самой панели keydown не доходит
 //   sheet.show(name, animated)   показать панель, null — убрать; открыть и закрыть просят у route.js
 //   sheet.current                имя открытой панели или null
 //   sheet.refresh()              нарисовать содержимое заново (изменилось в другой вкладке)
@@ -82,7 +83,7 @@
         if (!edge) return;
         e.preventDefault();
         list.at(e.shiftKey ? -1 : 0)?.focus();
-      }
+      } else view?.key?.(e);
     }
 
     return { show, refresh() { if (current) fill(); }, get current() { return current; } };

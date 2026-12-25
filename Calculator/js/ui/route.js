@@ -1,7 +1,7 @@
 'use strict';
 // Разделы и «назад»: какой раздел открыт и какая панель поверх него. DOM здесь нет, поэтому проверяется в Node.
 //
-//   sections                     разделы по порядку меню: { id, title, about }; первый открывается без # в адресе
+//   sections                     разделы по порядку меню: { id, title }; первый открывается без # в адресе
 //   sectionOf('#prices')         имя раздела; пустое и незнакомое — первый раздел
 //   addressOf('prices')          '#prices'
 //   screens                      содержимое разделов: screens.prices = (place) => ({ show, hide }), см. screens.js
@@ -21,8 +21,8 @@
   const sections = [
     { id: 'calculator', title: 'Калькулятор' },
     { id: 'prices', title: 'Сравнение цен' },
-    { id: 'converter', title: 'Конвертер', about: 'Здесь можно будет переводить единицы: длину, массу, время, скорость и другие.' },
-    { id: 'currency', title: 'Валюты', about: 'Здесь можно будет переводить валюты по курсу ЦБ РФ.' },
+    { id: 'converter', title: 'Конвертер' },
+    { id: 'currency', title: 'Валюты' },
   ];
   const MAIN = sections[0].id;
   function sectionOf(hash) {
