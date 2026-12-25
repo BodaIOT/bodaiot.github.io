@@ -4,6 +4,8 @@
 //   inequality.solve(rel, { angle })          одно неравенство
 //   inequality.axis(rows, node, options)      строки (уравнения и неравенства) с одной буквой node: пересечение решений.
 //                                             Настройки должны быть открыты (equation.open). Hard, если не установлено
+//   inequality.region(rows, node, options)    то же, но сразу ответ; понимает и периодические границы: sin x > 1/2
+//   inequality.split(rel, { angle })         уравнение с одним параметром, у корней которого разные условия, или null
 //   inequality.verdict(rel, put, options)     верно ли отношение, если буквы заменить узлами put[буква]: true, false, null
 //   inequality.sets(main)                     части ответа → промежутки [{ lo, hi, left, right }] для записи (−∞; 2) ∪ [3; 5]
 //
@@ -12,7 +14,10 @@
 // независимый вычислитель в десятках точек, и если точки одного куска расходятся, ответ failed. Сами границы
 // проверяются отдельно точной подстановкой: так получаются выколотые и изолированные точки.
 //
-// Не решаем (failed): неизвестная под знаком тригонометрии или факториала; параметры, кроме линейного случая.
+// Периодические границы (sin x > 1/2): те же куски, но на окружности длиной в общий период, ответ серией с k ∈ ℤ.
+// Если другие строки держат x на отрезке (sin x > 0, 0 < x < 10), границы разворачиваются в обычный список.
+//
+// Не решаем (failed): факториал; бесконечно много границ без периода (x·sin x > 0); параметры, кроме линейного случая.
 (function () {
   const { ast: A, numeric } = Calc.core;
   const X = Calc.engine.exact;
@@ -80,17 +85,28 @@
     return out;
   }
 
-  function cuts(rows, node, options) {
+  const MANY = 60;
+  function cuts(rows, node, options, range) { // range: [от, до], внутри которого разворачиваем серии
     const points = [];
     const flat = new Set(); // строки, где стороны совпадают на целых промежутках
     const push = (t, i, kind) => {
-      if (t.p) throw new Hard('периодические границы');
+      if (t.p) {
+        if (!range) throw new Hard('периодические границы');
+        const x = number(t.v), p = number(t.p), from = Math.ceil((range[0] - x) / p - 1e-6), to = Math.floor((range[1] - x) / p + 1e-6);
+        if (!(to - from <= MANY)) throw new Hard('слишком много границ');
+        for (let k = from; k <= to; k++) push({ ...t, p: undefined, v: X.add(t.v, X.scale(t.p, X.Q(BigInt(k)))) }, i, kind);
+        return;
+      }
       const x = number(t.v);
       if (!Number.isFinite(x)) throw new Hard('граница');
       points.push({ v: t.v, approx: t.approx, alt: t.alt, poly: t.poly, x, marks: [i + kind] });
     };
+    eachCut(rows, node, options, flat, push);
+    return { points: merged(points), flat };
+  }
+  // Все границы строк: push(корень, номер строки, вид)
+  function eachCut(rows, node, options, flat, push) {
     rows.forEach((row, i) => {
-      if (wavy(row, A.key(node))) throw new Hard('тригонометрия');
       const open = holes(row), known = [];
       for (const a of equation.breakpoints(row, node)) {
         if (known.some((b) => A.equal(a, b) && open.has(a) === open.has(b))) continue;
@@ -104,6 +120,8 @@
       if (s.all) flat.add(i);
       s.items.forEach((t) => push(t, i, s.all ? 'edge' : 'zero'));
     });
+  }
+  function merged(points) {
     points.sort((a, b) => a.x - b.x);
     const out = [];
     for (const p of points) {
@@ -113,7 +131,7 @@
         out[out.length - 1] = { ...best, marks: [...q.marks, ...p.marks] };
       } else out.push(p);
     }
-    return { points: out, flat };
+    return out;
   }
   function equalPoints(a, b) {
     const d = Math.abs(a.x - b.x), top = Math.max(Math.abs(a.x), Math.abs(b.x));
@@ -134,9 +152,17 @@
     return list.filter((x) => x > lo && x < hi);
   }
 
-  function axis(rows, node, options) {
+  function axis(rows, node, options, range) {
+    const { points, flat } = cuts(rows, node, options, range);
+    const { inner, edge } = judge(rows, node, options, flat);
+    const open = [];
+    for (let j = 0; j <= points.length; j++) open.push(inner(inside(points, j)));
+    return { points, open, closed: points.map(edge) };
+  }
+  // Верны ли все строки: inner(точки одного куска), edge(граница)
+  function judge(rows, node, options, flat) {
     const key = A.key(node);
-    const { points, flat } = cuts(rows, node, options);
+    const order = rows.map((_, i) => i).sort((i, j) => wavy(rows[i], key) - wavy(rows[j], key)); // за отрезком, где x < 10 уже неверно, синус не проверяем
     const sides = rows.map((r) => [numeric.compile(r.l, options), numeric.compile(r.r, options)]);
     // Где double не различает стороны, смотрим на упрощённую разность: x − x + 5 − ln x при x = 10⁴⁰
     const short = rows.map((r) => { try { return forms.toAst(X.sub(evaluate.toValue(r.l), evaluate.toValue(r.r))); } catch (e) { if (soft(e)) return null; throw e; } });
@@ -146,20 +172,17 @@
       const d = numeric.estimate(short[i], { [key]: x }, options);
       return d && Math.abs(d.v) > 4 * d.e ? compare(rows[i].op, d.v) : null;
     };
-    const open = [];
-    for (let j = 0; j <= points.length; j++) {
-      open.push(rows.map((row, i) => {
-        const list = inside(points, j).map((x) => at(i, x)), sure = list.filter((v) => v !== null);
-        if (sure.some((v) => v !== sure[0])) throw new Hard('пропущена граница');
-        if (sure.length) { // на промежутке, где стороны равны, вычислитель не должен видеть разницу нигде
-          if (flat.has(i) && sure.length < list.length / 2) throw new Hard('знак');
-          return sure[0];
-        }
-        if (!flat.has(i)) throw new Hard('знак');
-        return !strict(row.op);
-      }).every(Boolean));
-    }
-    const closed = points.map((p, j) => rows.every((row, i) => {
+    const inner = (xs) => order.every((i) => {
+      const list = xs.map((x) => at(i, x)), sure = list.filter((v) => v !== null);
+      if (sure.some((v) => v !== sure[0])) throw new Hard('пропущена граница');
+      if (sure.length) { // на промежутке, где стороны равны, вычислитель не должен видеть разницу нигде
+        if (flat.has(i) && sure.length < list.length / 2) throw new Hard('знак');
+        return sure[0];
+      }
+      if (!flat.has(i)) throw new Hard('знак');
+      return !strict(rows[i].op);
+    });
+    const edge = (p) => rows.every((row, i) => {
       if (!p.approx) {
         const v = verdict(row, { [key]: forms.toAst(p.v) }, options);
         if (v !== null) return v;
@@ -173,8 +196,95 @@
       const h = 1e-12 * Math.max(1, Math.abs(p.x)), near = [p.x - h, p.x, p.x + h].filter((x) => sides[i].every((f) => f({ [key]: x }) !== undefined)).map((x) => at(i, x));
       if (!near.length || near.some((v) => v === null || v !== near[0])) throw new Hard('граница');
       return near[0];
-    }));
-    return { points, open, closed };
+    });
+    return { inner, edge };
+  }
+
+  // ---- Окружность: все границы повторяются с общим периодом ----
+
+  const HAS = (node) => ['k', 'n'].find((k) => k !== A.key(node));
+  function circle(rows, node, options) {
+    const flat = new Set(), found = [];
+    let T = equation.period(rows, node);
+    if (!T) throw new Hard('нет общего периода');
+    eachCut(rows, node, options, flat, (t, i, kind) => { if (!t.p) throw new Hard('граница без периода'); found.push({ t, mark: i + kind }); });
+    for (const { t } of found) { // период границ делит период строк; бывает и наоборот
+      const q = X.ratOf(X.div(t.p, T));
+      if (!q || q.p <= 0n) throw new Hard('несоизмеримые границы');
+      T = X.scale(T, X.Q(q.p / X.gcd(q.p, q.q)));
+    }
+    const size = number(T), at = (v, k) => X.add(v, X.scale(T, X.Q(BigInt(k))));
+    let points = [];
+    for (const { t, mark } of found) {
+      const steps = number(X.div(T, t.p));
+      if (steps > MANY) throw new Hard('слишком много границ');
+      for (let j = 0; j < Math.round(steps); j++) {
+        const v = X.add(t.v, X.scale(t.p, X.Q(BigInt(j)))), w = at(v, -Math.floor(number(v) / size + 1e-9));
+        points.push({ v: w, approx: t.approx, x: number(w), marks: [mark] });
+      }
+    }
+    points = merged(points);
+    const { inner, edge } = judge(rows, node, options, flat);
+    const between = (a, b) => INNER.map((c) => a + (b - a) * c);
+    let open = points.length ? points.map((p, j) => inner(between(p.x, j + 1 < points.length ? points[j + 1].x : points[0].x + size))) : [inner(between(0.1234 * size, 1.1234 * size))];
+    let closed = points.map(edge);
+    const n = () => points.length, before = (j) => open[(j + n() - 1) % n()];
+    // границы, на которых ничего не меняется, не нужны
+    const keep = points.map((_, j) => !(open[j] === before(j) && closed[j] === open[j]));
+    if (!keep.includes(true)) return result(open[0] ? 'identity' : 'none');
+    [points, open, closed] = [points, open, closed].map((list) => list.filter((_, j) => keep[j]));
+    // sin²x ≥ 1/4 повторяется вдвое чаще, чем sin x
+    for (let m = n(); m > 1; m--) {
+      const d = n() / m, all = Array.from({ length: n() }, (_, j) => j);
+      if (!Number.isInteger(d) || !all.every((j) => { const i = (j + d) % n(); return open[i] === open[j] && closed[i] === closed[j] && Math.abs(points[i].x + (j + d >= n() ? size : 0) - points[j].x - size / m) < 1e-9 * size; })) continue;
+      T = X.scale(T, X.Q(1n, BigInt(m)));
+      [points, open, closed] = [points, open, closed].map((list) => list.slice(0, d));
+      break;
+    }
+    const letter = A.sym(HAS(node)), step = number(T), integer = [letter.name];
+    const near = (x) => { const k = Math.ceil(x / step - 0.5 - 1e-9); return -k; }; // сдвиг середины в (−T/2; T/2]
+    const term = (p, k, rough) => equation.series({ v: X.add(p.v, X.scale(T, X.Q(BigInt(k)))), p: T, approx: p.approx || rough }, letter);
+    const single = (p) => equation.display(node, { v: X.add(p.v, X.scale(T, X.Q(BigInt(near(p.x))))), p: T, approx: p.approx }, { k: letter });
+    if (open.every(Boolean)) {
+      const main = points.map((p) => A.rel('≠', node, term(p, near(p.x))));
+      return result('identity', { main, integer, exact: points.every((p) => !p.approx) });
+    }
+    if (!open.includes(true)) {
+      const lines = points.map(single).sort((a, b) => equation.number(evaluate.toValue(replace(a[0][0].r, { [letter.name]: A.num(0) }))) - equation.number(evaluate.toValue(replace(b[0][0].r, { [letter.name]: A.num(0) }))));
+      return result('solutions', { main: lines.flatMap((x) => x[0]), alt: lines.flatMap((x) => x[1]), integer, exact: points.every((p) => !p.approx) });
+    }
+    const parts = [];
+    points.forEach((p, j) => {
+      if (!open[j]) { if (closed[j] && !before(j)) parts.push({ x: p.x + near(p.x) * step, lo: p, shift: near(p.x) }); return; }
+      const last = j + 1 === n(), q = points[last ? 0 : j + 1], end = q.x + (last ? step : 0), k = near((p.x + end) / 2);
+      parts.push({ x: p.x + k * step, lo: p, hi: q, shift: k, over: k + (last ? 1 : 0), from: closed[j] ? '>=' : '>', to: closed[last ? 0 : j + 1] ? '<=' : '<' });
+    });
+    parts.sort((a, b) => a.x - b.x);
+    const write = (rough) => parts.map((t) => (t.hi
+      ? A.system([A.rel(t.from, node, term(t.lo, t.shift, rough)), A.rel(t.to, node, term(t.hi, t.over, rough))])
+      : ((r) => (r.r.approx ? Object.assign(r, { approx: true }) : r))(A.rel('=', node, term(t.lo, t.shift, rough)))));
+    const main = write(false), plain = points.every((p) => p.approx || equation.plainSeries({ v: p.v, p: T }));
+    const sides = rows.map((q) => [numeric.compile(q.l, options), numeric.compile(q.r, options)]);
+    for (let i = 0; i < 200; i++) { // ответ целиком сверяем с исходными строками
+      const x = ((i + 0.3719) / 200 - 0.5) * 3 * step, got = main.some((q) => [-3, -2, -1, 0, 1, 2, 3].some((k) => numeric.holds(q, { [A.key(node)]: x, [letter.name]: k }, options)));
+      const want = rows.map((q, j) => test(q, sides[j], { [A.key(node)]: x }, options));
+      if (points.some((p) => Math.abs((x - p.x) / step - Math.round((x - p.x) / step)) < 1e-6)) continue;
+      if (want.includes(null) ? want.includes(false) && got : want.every(Boolean) !== got) throw new Hard('сверка');
+    }
+    return result('intervals', { main, alt: plain ? [] : write(true), integer, exact: points.every((p) => !p.approx) });
+  }
+
+  // Строки с одной неизвестной → ответ
+  function region(rows, node, options) {
+    const key = A.key(node), waves = rows.filter((q) => wavy(q, key));
+    if (waves.length && equation.period(rows, node)) return circle(rows, node, options);
+    let range = null;
+    if (waves.length && waves.length < rows.length) { // sin x > 0, 0 < x < 10
+      const base = axis(rows.filter((q) => !waves.includes(q)), node, options);
+      if (!base.points.length || (!base.open.includes(true) && !base.closed.includes(true))) return answer(base, node);
+      if (!base.open[0] && !base.open.at(-1)) range = [base.points[0].x, base.points.at(-1).x];
+    }
+    return answer(axis(rows, node, options, range), node);
   }
 
   // ---- Запись ----
@@ -288,16 +398,66 @@
       if (undefinedPart(row, options)) return result('undefined');
       for (const key of letters) {
         const node = symbol(row, key);
-        const r = letters.length === 1 ? answer(axis([row], node, options), node) : linear(row, node, options);
+        const r = letters.length === 1 ? region([row], node, options) : linear(row, node, options);
         if (r) return { ...r, variable: node };
       }
     } catch (e) { if (!soft(e)) throw e; }
     return result('failed');
   }
 
+  // √(x + a) = x: корни существуют при разных a, поэтому у каждого своё условие (поле when). Один параметр, без серий.
+  function split(ast, options = {}) {
+    options = { angle: options.angle === 'deg' ? 'deg' : 'rad' };
+    const letters = A.freeVars(ast).sort(equation.rank);
+    if (letters.length !== 2 || A.some(ast, UNFIT)) return null;
+    const [node, other] = letters.map((key) => symbol(ast, key)), param = A.key(other);
+    try {
+      equation.open(ast, options, letters);
+      const { items } = equation.items(ast, node, options);
+      if (!items.length || items.length > 6 || items.some((t) => t.p || t.approx)) return null;
+      const main = [], when = [];
+      for (const t of items) {
+        tick();
+        const v = forms.toAst(t.v), row = replace(ast, { [A.key(node)]: v });
+        const holds = (a) => numeric.holds(row, { [param]: a }, { ...options, tolerance: 1e-8 });
+        const points = [];
+        for (const e of [...equation.breakpoints(row, other), row.l, row.r]) for (const u of equation.items(A.rel('=', e, 0), other, options).items) {
+          if (u.p) return null;
+          points.push({ v: u.v, approx: u.approx, x: number(u.v), marks: [] });
+        }
+        const cut = merged(points);
+        if (cut.some((q) => q.approx)) return null;
+        const open = Array.from({ length: cut.length + 1 }, (_, j) => {
+          const list = inside(cut, j).filter((a) => Math.abs(a) < 1e4).map(holds);
+          if (!list.length || list.some((x) => x !== list[0])) throw new Hard('пропущена граница');
+          return list[0];
+        });
+        const closed = cut.map((q) => { const s = verdict(row, { [param]: forms.toAst(q.v) }, options); if (s === null) throw new Hard('граница'); return s; });
+        const r = answer({ points: cut, open, closed }, other);
+        if (r.kind === 'none') continue;
+        if (r.kind !== 'identity' && r.main.length > 1) return null;
+        // a ≥ −1/4 и так видно по корню в ответе
+        const seen = (q) => q.op !== '=' && q.op !== '≠' && numeric.value(v, { [param]: numeric.value(q.r, {}, options) + (q.op[0] === '>' ? -1e-6 : 1e-6) }, options) === undefined && q.op.endsWith('=');
+        main.push(A.rel('=', node, equation.rootNode(t.v)));
+        when.push(r.main.flatMap((q) => (q.t === 'system' ? q.rows : [q])).filter((q) => !seen(q)));
+      }
+      if (!main.length) return null;
+      for (const a of ['0', '1', '2.7', '10', '0.3', '0.1', '-0.1', '-0.2', '-0.25', '-1', '-3.3', '-20']) { // при числах вместо параметра корни обязаны совпасть
+        const number1 = a[0] === '-' ? A.neg(A.num(a.slice(1))) : A.num(a), env = { [param]: Number(a) };
+        const r = equation.solve(replace(ast, { [param]: number1 }), options);
+        if (!['solutions', 'none'].includes(r.kind) || r.integer.length) return null;
+        const want = r.main.map((q) => numeric.value(q.r, {}, options)).sort((x, y) => x - y);
+        const got = main.filter((_, i) => when[i].every((q) => numeric.holds(q, env, options))).map((q) => numeric.value(q.r, env, options)).filter((x) => x !== undefined).sort((x, y) => x - y).filter((x, i, l) => !i || x - l[i - 1] > 1e-9);
+        if (want.length !== got.length || want.some((x, i) => Math.abs(x - got[i]) > 2e-6 * Math.max(1, Math.abs(x)))) return null;
+      }
+      return result('solutions', { main, when, variable: node });
+    } catch (e) { if (!soft(e)) throw e; }
+    return null;
+  }
+
   function symbol(ast, key) { let node = null; A.some(ast, (n) => { if (n.t === 'sym' && A.key(n) === key) node = n; return !!node; }); return node; }
   // x + 1/0 > 2
   const undefinedPart = (ast, options) => A.some(ast, (n) => !['rel', 'sym', 'system'].includes(n.t) && !A.freeVars(n).length && numeric.estimate(n, {}, options) === undefined);
 
-  Calc.engine.inequality = { solve, axis, answer, verdict, constant, sets, replace, wavy, symbol, undefinedPart, unfit: UNFIT, result };
+  Calc.engine.inequality = { solve, split, axis, answer, region, verdict, constant, sets, replace, wavy, symbol, undefinedPart, unfit: UNFIT, result };
 })();

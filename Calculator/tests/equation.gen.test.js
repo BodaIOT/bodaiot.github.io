@@ -16,7 +16,8 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps * Math.max(1, Math.abs
 // Корни из ответа числами: серии — при k от −40 до 40
 function numbers(result, env, options, turns = 40) {
   const out = [];
-  for (const row of result.main) {
+  for (const [i, row] of result.main.entries()) {
+    if (result.when && !result.when[i].every((c) => numeric.holds(c, env, options))) continue; // условие у этого корня своё
     assert.equal(row.t, 'rel');
     assert.equal(A.key(row.l), 'x');
     const series = A.freeVars(row.r).includes('k');

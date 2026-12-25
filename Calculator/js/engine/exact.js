@@ -530,6 +530,72 @@
   // ---- Знаки ----
 
   // Знак числа: 1, −1, 0; Unsure, если не хватает точности. Для выражений с буквами undefined.
+  // Число, у которого double теряет все цифры: 10⁷ − √(10¹⁴ + 1). Считаем на целых с большим запасом разрядов.
+  // Возвращает double или null: есть буквы, тригонометрия, иррациональный показатель либо значение неотличимо от нуля.
+  function precise(v) {
+    if (isFree(v)) return null;
+    const need = [v.n, v.d].flatMap((P) => [...P.values()]).reduce((s, t) => Math.max(s, bits(t.c.p), bits(t.c.q)), 0);
+    if (need > 3000) return null;
+    const B = BigInt(300 + 2 * need), one = 1n << B, mult = (a, b) => (a * b) >> B, constants = new Map();
+    const lost = () => { throw new Unsure('точность'); };
+    const root = (x, n) => { // ⁿ√x для неотрицательного фиксированного x
+      const y = x << (B * (n - 1n));
+      if (!y) return 0n;
+      let r = 1n << (BigInt(bits(y)) / n + 1n);
+      for (;;) { const t = ((n - 1n) * r + y / r ** (n - 1n)) / n; if (t >= r) return r; r = t; }
+    };
+    const series = (x) => { // artanh x = x + x³/3 + …
+      let sum = 0n, t = x;
+      const q = mult(x, x);
+      for (let k = 1n; t; k += 2n) { sum += t / k; t = mult(t, q); }
+      return sum;
+    };
+    const memo = (name, f) => { if (!constants.has(name)) constants.set(name, f()); return constants.get(name); };
+    const ln2 = () => memo('ln2', () => 2n * series(one / 3n));
+    const ln = (x) => {
+      if (x <= 0n) lost();
+      const k = BigInt(x.toString(2).length - 1) - B, m = k >= 0n ? x >> k : x << -k;
+      return 2n * series(((m - one) << B) / (m + one)) + k * ln2();
+    };
+    const arctan = (n) => { let sum = 0n, t = one / n; for (let k = 1n, s = 1n; t; k += 2n, s = -s) { sum += (s * t) / k; t /= n * n; } return sum; };
+    const constant = (name) => memo(name, () => {
+      if (name === 'pi') return 16n * arctan(5n) - 4n * arctan(239n); // формула Мэчина
+      let sum = 0n;
+      for (let t = one, k = 1n; t; t /= k, k++) sum += t;
+      return sum;
+    });
+    const value = (g) => {
+      switch (g.kind) {
+        case 'p': return g.p < 0n ? lost() : g.p << B;
+        case 'c': return ['pi', 'e'].includes(g.name) ? constant(g.name) : lost();
+        case 'r': return total(g.base);
+        case 'a': { const x = total(g.base); return x < 0n ? -x : x; }
+        case 'f': return g.name === 'log' ? (ln(whole(g.args[0])) << B) / (context.unit === 'e' ? one : ln(BigInt(context.unit) << B)) : lost();
+        default: return lost();
+      }
+    };
+    const total = (P) => [...P.values()].reduce((s, t) => {
+      let x = (t.c.p << B) / t.c.q;
+      for (const { g, e } of t.m) {
+        if (e.p < 0n || e.p > 200n || e.q > 40n) lost();
+        const base = value(g), minus = base < 0n;
+        if (minus && !isOdd(e.q)) lost();
+        let y = one;
+        const r = e.q === 1n ? base : root(minus ? -base : base, e.q) * (minus ? -1n : 1n);
+        for (let k = 0n; k < e.p; k++) y = mult(y, r);
+        x = mult(x, y);
+      }
+      return s + x;
+    }, 0n);
+    const whole = (u) => { const d = total(u.d); return Math.min(bits(d), 1e9) < 80 ? lost() : (total(u.n) << B) / d; };
+    try {
+      const x = whole(v);
+      if (bits(x) < 90) return null;
+      const down = BigInt(Math.max(0, bits(x) - 64));
+      return Number(x >> down) * 2 ** Number(down - B);
+    } catch (e) { if (e instanceof Unsure) return null; throw e; }
+  }
+
   function sign(v) {
     if (isZero(v)) return 0;
     const q = ratOf(v);
@@ -537,6 +603,8 @@
     if (isFree(v)) return undefined;
     const r = Calc.core.numeric.estimate(Calc.engine.forms.toAst(v), {}, { angle: context.angle });
     if (r && Math.abs(r.v) > 4 * r.e) return Math.sign(r.v);
+    const p = precise(v);
+    if (p) return Math.sign(p);
     const n = termsSign(v.n), d = termsSign(v.d); // e^800 в double не помещается, но положительно
     if (!n || !d) throw new Unsure('знак числа');
     return n * d;
@@ -685,11 +753,39 @@
     return y.p > 0n ? add(one, two) : sub(one, two);
   }
 
+  // ∛(a + b√c) = p + q√c: норма n = ∛(a² − b²c) должна быть дробью, тогда 4p³ − 3np = a и q = b/(4p² − n)
+  function denestCube(v) {
+    if (v.n.size !== 2 || !isNumeric(v.n) || !pconst(v.d)) return null;
+    const terms = [...v.n.values()];
+    const a = terms.find((t) => !t.m.length), b = terms.find((t) => t.m.length);
+    if (!a || !b || !b.m.every(({ e }) => qeq(e, HALF)) || b.m.some(({ g }) => g.p < 0n)) return null;
+    const d = pconst(v.d), x = qdiv(a.c, d), y = qdiv(b.c, d);
+    const c = Q(b.m.reduce((s, { g }) => s * g.p, 1n));
+    if (bits(x.p) > 200 || bits(y.p) > 200 || bits(x.q) > 60) return null;
+    const N = qsub(qmul(x, x), qmul(qmul(y, y), c)), root = ratOf(ratPow(Q(bigAbs(N.p), N.q), Q(1n, 3n)));
+    if (!root) return null;
+    const n = N.p < 0n ? qneg(root) : root;
+    // p = m/(2·знаменатель): приближение берём из самих корней, равенство проверяем точно
+    const [X0, Y0] = [Number(x.p) / Number(x.q), (Number(y.p) / Number(y.q)) * Math.sqrt(Number(c.p))];
+    const near = (Math.cbrt(X0 + Y0) + Math.cbrt(X0 - Y0)) / 2, den = 2n * x.q * y.q, m = near * Number(den);
+    if (!(Math.abs(m) < 1e14)) return null;
+    for (const shift of [0n, 1n, -1n]) {
+      const p = Q(BigInt(Math.round(m)) + shift, den), p2 = qmul(p, p);
+      if (!qeq(qmul(p, qsub(qmul(Q(4n), p2), qmul(Q(3n), n))), x)) continue;
+      const under = qsub(qmul(Q(4n), p2), n);
+      if (!under.p) return null;
+      const r = add(rat(p), scale(ratPow(c, HALF), qdiv(y, under)));
+      return same(powInt(r, 3n), v) ? r : null;
+    }
+    return null;
+  }
+
   // v^(p/q) в действительном поле: нечётный q определён для всех чисел, чётный — для неотрицательных.
   function powRat(v, r) {
     if (r.q === 1n) return powInt(v, r.p);
     if (isZero(v)) { if (r.p <= 0n) throw new Undefined('0 в отрицательной степени'); return ZERO; }
     if (r.q === 2n) { const d = denest(v); if (d) return powInt(d, r.p); }
+    if (r.q === 3n) { const d = denestCube(v); if (d) return powInt(d, r.p); }
     let { c, list } = factors(v);
     let out = UNIT;
     if (r.q % 2n === 1n) {
@@ -748,6 +844,6 @@
     prime, constGen, symGen, fnGen, powGen, genPow, genNonneg, gens,
     poly, genPoly, padd, pmul, pscale, polyPow, pconst, pkey, pfree, isNumeric, content, minv, mmul, sorted, cmpTerm, leadSign, onlyGen, ONE,
     make, rat, int, ZERO, UNIT, fromPoly, isZero, isOne, isFree, ratOf, key, same,
-    add, sub, neg, mul, div, inverse, scale, powInt, powRat, ratPow, abs, sign, valueNonneg, polyNonneg, factors, basePow, absPow, mapGens,
+    add, sub, neg, mul, div, inverse, scale, powInt, powRat, ratPow, abs, sign, precise, valueNonneg, polyNonneg, factors, basePow, absPow, mapGens,
   };
 })();

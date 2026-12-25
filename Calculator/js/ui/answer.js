@@ -18,6 +18,7 @@
   const MESSAGES = {
     incomplete: 'Введите математическую задачу полностью, чтобы мы смогли её решить!',
     failed: 'Не удалось решить эту задачу',
+    many: 'Решений очень много, и общей формулы для них нет',
     unsupported: 'Не удалось решить эту задачу',
     undefined: 'Выражение не определено',
   };
@@ -83,7 +84,7 @@
   const words = (text) => [{ text }];
 
   function answer(result, { ast } = {}) {
-    const { kind, main = [], alt = [], complex = [], integer = [], conditions = [], free = [], sets } = result;
+    const { kind, main = [], alt = [], complex = [], integer = [], conditions = [], free = [], when = [], sets } = result;
     const view = (state, lines, notes = [], more = []) => ({ state, main: lines, notes, alt: more });
     if (kind === 'empty' || (kind === 'value' && result.trivial)) return view('nothing', []);
     if (kind === 'busy') return view('busy', []);
@@ -101,10 +102,14 @@
       if (limits.length) tail.push({ ...(between(limits) || names(limits)), soft: true });
       return flow([parts, ...tail.map((p) => [p])]);
     };
-    const line = (s) => series([solution(s)], [s]);
+    // (x, y) = (6 − y, y), 0 ≤ y ≤ 6
+    const own = (list) => (list?.length ? [{ ...(between(list) || names(list)), soft: true }] : []);
+    const line = (s, i) => { const parts = series([solution(s)], [s]), more = own(when[i]); return more.length ? flow([parts, more]) : parts; };
+    // k ∈ ℤ у неравенств sin x > 1/2 относится ко всей строке
+    const wide = (parts) => series(parts, main);
 
     const notes = [];
-    const bounded = free.filter((v) => other.some((c) => A.freeVars(c).includes(A.key(v))));
+    const bounded = free.filter((v) => [...other, ...when.flat()].some((c) => A.freeVars(c).includes(A.key(v))));
     const loose = free.filter((v) => !bounded.includes(v));
     if (loose.length) notes.push([names(loose), { text: loose.length > 1 ? '— любые числа' : '— любое число' }]);
     if (other.length) notes.push([{ text: 'при' }, between(other) || names(other)]);
@@ -118,7 +123,7 @@
       case 'solutions': return view('answer', main.map(line), notes, alt.length ? [flow(alt.map((s) => [solution(s)]))] : []);
       case 'intervals': {
         const more = alt.length ? chunks(alt, main.length).map(either) : [];
-        return view('answer', [either(main)], notes, [...(sets?.length ? [intervals(sets)] : []), ...more]);
+        return view('answer', [wide(either(main))], notes, [...(sets?.length ? [wide(intervals(sets))] : []), ...more.map(wide)]);
       }
       case 'identity': {
         const unknown = result.variables || (result.variable ? [result.variable] : []);
@@ -129,6 +134,9 @@
         if (!result.variable && !result.variables) return view('answer', [words(truth(false))]);
         return view('answer', [words(complex.length || result.real ? 'Нет действительных решений' : 'Нет решений')], notes, roots);
       case 'undefined': return view('answer', [words(MESSAGES.undefined)], [], alt.length ? [flow(alt.map((a) => [formula(a)]))] : []);
+      case 'failed':
+        if (result.near) return view('message', [words(MESSAGES.many)], [flow([[{ text: 'Ближайшие к нулю:' }, solution(result.near[0])], ...result.near.slice(1).map((s) => [solution(s)])])]);
+      // falls through
       default: return view('message', [words(MESSAGES[kind] || MESSAGES.failed)]);
     }
   }

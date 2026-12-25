@@ -276,6 +276,8 @@
   function trig(name, v) {
     let { c, rest } = splitTurn(v);
     if (X.isZero(rest)) return TURN[name](c);
+    const sum = Calc.engine.angles.expand(name, v); // tan(arctan 2 + arctan 3) = −1
+    if (sum) return sum;
     const k = X.qmul(c, Q(2n));
     if (k.q === 1n) {
       const [f, s] = SHIFT[name][Number(((k.p % 4n) + 4n) % 4n)];
@@ -347,6 +349,8 @@
     else { if (X.isZero(v)) throw new Undefined(name); c = turnOf('sin', X.inverse(v)); }
     if (c) return angleOf(['cos', 'cot', 'sec'].includes(f) ? minus(c) : c);
     inDomain(name, v);
+    const back = Calc.engine.angles.unwind(name, v); // arcsin(sin 3) = π − 3
+    if (back) return back;
     if (f === 'cos' || f === 'cot' || f === 'sec') { // arccos(−x) = π − arccos x
       if (X.isFree(v) || X.sign(v) > 0) return trigGen(name, v);
       return X.sub(halfTurn(), trigGen(name, X.neg(v)));
@@ -485,6 +489,8 @@
   const MAX_STATES = 60;
   function tidy(v) {
     if (!X.gens(v).some((g) => g.kind === 'f')) return v;
+    const known = Calc.engine.angles.whole(v) || Calc.engine.angles.product(v);
+    if (known) return known;
     let best = v, bestSize = size(v);
     const seen = new Set([X.key(v)]);
     let front = [v];
@@ -567,5 +573,5 @@
     }
   }
 
-  Calc.engine.evaluate = { toValue, start, tidy, magnitude, power, log, call, halfTurn, splitTurn, Unsupported };
+  Calc.engine.evaluate = { toValue, start, tidy, turned: (name, c) => TURN[name](c), magnitude, power, log, call, halfTurn, splitTurn, Unsupported };
 })();

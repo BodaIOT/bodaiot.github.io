@@ -20,12 +20,13 @@
   const isList = (v) => v === undefined || Array.isArray(v);
   const good = (e) => !!e && typeof e === 'object' && typeof e.id === 'string' && Calc.editor.formula.valid(e.rows)
     && [undefined, 'rad', 'deg'].includes(e.angle) && KINDS.includes(e.result?.kind)
-    && ['main', 'integer', 'conditions', 'free', 'variables'].every((k) => isList(e.result[k]));
+    && ['main', 'integer', 'conditions', 'free', 'variables', 'when'].every((k) => isList(e.result[k])) && (e.result.when || []).every(Array.isArray);
   const same = (a, b) => a.angle === b.angle && JSON.stringify(a.rows) === JSON.stringify(b.rows);
 
   function short(result) {
     const { alt, complex, sets, main, ...rest } = result;
     const out = { ...rest, main: main.slice(0, LINES) };
+    if (rest.when) out.when = rest.when.slice(0, LINES);
     if (complex?.length) out.real = true; // «Нет действительных решений»
     if (main.length > LINES) out.more = main.length - LINES;
     return out;

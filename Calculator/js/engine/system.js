@@ -1,6 +1,7 @@
 'use strict';
 // Системы: несколько уравнений и неравенств.
 //
+//   system.definite(rel, { angle })  одно уравнение вида «сумма квадратов» или null
 //   system.solve(ast, { angle })   результат (вид — в docs/ARCHITECTURE.md, раздел «Результат solve»)
 //
 // Какие буквы неизвестные: все, если букв не больше, чем уравнений. Иначе x, y, z (и с индексами), а если их меньше,
@@ -240,6 +241,31 @@
     }
     return [{ b, c: X.isFree(det) ? [{ op: '≠', v: det }] : [] }];
   }
+  // ---- Сумма квадратов: x² + y² = −1 решений не имеет, x² + y² = 2x − 1 только (1; 0) ----
+
+  function squares(list, ctx) {
+    if (ctx.approx) return null;
+    for (const P of list) {
+      if (unknowns(P).length < 2 || !polynomial(P) || S.parameters.length) continue;
+      const parts = []; // P = Σ a·L² + остаток, все a одного знака
+      let rest = value(P), sign = 0;
+      while (sign !== null && unknowns(rest.n).length) {
+        const key = order(unknowns(rest.n)).find((k) => { const c = powers(rest.n, k, 2n); return c && c.length === 3 && !X.isFree(c[2]); });
+        const c = key && powers(rest.n, key, 2n).map((v) => X.div(v, X.fromPoly(rest.d))), own = c && X.sign(c[2]);
+        if (!c || (sign && own !== sign)) { sign = null; break; }
+        sign = own;
+        const half = X.div(c[1], X.scale(c[2], Q(2n)));
+        parts.push(X.add(X.genPow(gen(key)), half).n);
+        rest = X.sub(c[0], X.mul(c[2], X.mul(half, half)));
+      }
+      if (sign === null || X.isFree(rest)) continue;
+      const left = X.isZero(rest) ? 0 : X.sign(rest);
+      if (left === sign) return [];
+      if (!left) return go([...parts, ...list.filter((R) => R !== P)], ctx);
+    }
+    return null;
+  }
+
   const order = (keys) => [...keys].sort(rank);
   function rank(a, b) { // x, x₁, y, z, затем по алфавиту
     const at = (k) => { const i = ['x', 'y', 'z'].indexOf(k.split('_')[0]); return i < 0 ? 3 : i; };
@@ -743,7 +769,7 @@
     });
   }
 
-  const STEPS = [gauss, single, underdetermined, constantSubstitution, opened, exponentials, modules, logarithms, change, combine, radicals, anySubstitution, algebraic, trigonometry];
+  const STEPS = [gauss, single, squares, underdetermined, constantSubstitution, opened, exponentials, modules, logarithms, change, combine, radicals, anySubstitution, algebraic, trigonometry];
 
   // ---- Проверка ----
 
@@ -1047,11 +1073,14 @@
       table.forEach((row) => { if (row.some((x) => x.alt[kind])) alt.push(A.system(row.map((x) => x.alt[kind] || (kind === 'decimal' ? x.main : x.alt.mixed || x.main)))); });
     }
     const conditions = joined(solutions), regions = solutions.filter((s) => freeOf(s).size), text = (s) => (s.region || []).map((r) => Calc.core.print(r)).join();
-    if (regions.some((s) => text(s) !== text(regions[0]))) throw new Hard('у семейств разные промежутки');
-    if (regions.length && regions[0].region) conditions.push(...regions[0].region.filter((r) => !conditions.some((c) => A.equal(c, r))));
+    // |x| + |y| = 6, |x + y| = 6: у каждого семейства свой промежуток, условие стоит рядом с решением
+    const apart = regions.some((s) => text(s) !== text(regions[0]));
+    if (apart && alt.length) throw new Hard('у семейств разные промежутки');
+    const when = apart ? { when: solutions.map((s) => (freeOf(s).size && s.region) || []) } : {};
+    if (!apart && regions.length && regions[0].region) conditions.push(...regions[0].region.filter((r) => !conditions.some((c) => A.equal(c, r))));
     const integer = [...S.letters].filter((k) => solutions.some((s) => [...s.b.values()].some((t) => X.gens(t.v).some((g) => letters(g).includes(k)))));
     const exact = main.every((s) => s.rows.every((r) => !r.approx));
-    return { ...result('solutions', { main, alt, integer, exact }), ...(free.length ? { free: free.map((k) => S.nodes[k]) } : {}), ...(conditions.length ? { conditions } : {}) };
+    return { ...result('solutions', { main, alt, integer, exact }), ...when, ...(free.length ? { free: free.map((k) => S.nodes[k]) } : {}), ...(conditions.length ? { conditions } : {}) };
   }
   // Условия на параметры общие. Условие на свободную букву (y ≠ 1) пишем, только если решение одно: иначе его и так видно по знаменателю
   function joined(solutions) {
@@ -1203,8 +1232,8 @@
   function oneLetter(rows, key) {
     const name = inequality.symbol(A.system(rows), key);
     const eqs = rows.filter((r) => r.op === '='), wavy = rows.some((r) => inequality.wavy(r, key));
-    if (!wavy) {
-      const r = inequality.answer(inequality.axis(rows, name, S.options), name);
+    if (!wavy || !eqs.length) {
+      const r = inequality.region(rows, name, S.options);
       if (r.kind === 'none' && eqs.length === rows.length) {
         const { list, unsure } = complexSolutions(eqs.map((q) => X.sub(evaluate.toValue(q.l), evaluate.toValue(q.r)).n));
         return { ...r, complex: list.map((s) => s.rows[0]), ...(unsure ? { real: true } : {}), variable: name };
@@ -1278,6 +1307,21 @@
     return result('none', { complex, ...(unsure ? { real: true } : {}) });
   }
 
+  // Одно уравнение с несколькими буквами: ответ точкой или «нет решений», если это сумма квадратов. Иначе null
+  function definite(row, options = {}) {
+    options = { angle: options.angle === 'deg' ? 'deg' : 'rad' };
+    const names = order(A.freeVars(row));
+    if (names.length < 2 || !A.some(row, (n) => ['pow', 'mul'].includes(n.t)) || A.some(row, (n) => ['fn', 'log', 'root', 'abs', 'fact'].includes(n.t)) || A.some(row, inequality.unfit)) return null;
+    try {
+      equation.open(row, options, names);
+      S = { nodes: Object.fromEntries(names.map((k) => [k, inequality.symbol(row, k)])), options, rows: [row], vars: new Set(names), original: new Set(names), parameters: [], letters: new Set(), busy: new Set(names), reach: new Map(), factors: new Map(), extra: 0 };
+      const F = X.sub(evaluate.toValue(row.l), evaluate.toValue(row.r));
+      if (unknowns(F.n).length !== names.length || !squares([F.n], { approx: false, depth: 0, series: 0, pending: [] })) return null;
+      const r = attempt([row], [row], [], names, names);
+      return r.free ? null : { ...r, variables: names.map((k) => S.nodes[k]) }; // (x + a)² = 0 решаем как обычно, относительно x
+    } catch (e) { if (soft(e) || e instanceof OnlyParameters) return null; throw e; }
+  }
+
   function solve(ast, options = {}) {
     options = { angle: options.angle === 'deg' ? 'deg' : 'rad' };
     const flat = (a) => (a.t === 'system' ? a.rows.flatMap(flat) : [a]);
@@ -1317,5 +1361,5 @@
     }
   }
 
-  Calc.engine.system = { solve };
+  Calc.engine.system = { solve, definite };
 })();

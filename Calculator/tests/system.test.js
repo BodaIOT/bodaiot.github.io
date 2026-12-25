@@ -50,7 +50,7 @@ test('поля результата: неизвестные по порядку,
 });
 
 test('не решается честно: failed, а не выдумка', () => {
-  for (const text of ['x+y=3;x+2', 'x>y;x+y>1', 'sin(x*y)=1;x+y=3', 'x!=6;x+y=5', 'x+y+z=3;x^2+y^2+z^2=3', 'i*x=1;y=2', 'x≠1;y=2']) assert.equal(solve(parse(text)).kind, 'failed', text);
+  for (const text of ['x+y=3;x+2', 'x>y;x+y>1', 'sin(x*y)=1;x+y=3', 'x!=6;x+y=5', 'i*x=1;y=2', 'x≠1;y=2']) assert.equal(solve(parse(text)).kind, 'failed', text);
 });
 
 // Найдено генераторами

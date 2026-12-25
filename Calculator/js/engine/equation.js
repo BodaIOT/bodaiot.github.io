@@ -43,7 +43,14 @@
     const q = X.ratOf(v);
     if (q) return ratio(q);
     const r = numeric.estimate(forms.toAst(v), {}, task.options);
-    return r ? r.v : NaN;
+    if (!r) return NaN;
+    return r.e <= 1e-9 * Math.abs(r.v) ? r.v : X.precise(v) ?? r.v;
+  };
+  // Хватает ли точности на шесть верных знаков: в 5·10⁶ − √(25·10¹² − 1) у double их не остаётся
+  const vague = (v) => {
+    if (X.ratOf(v)) return false;
+    const r = numeric.estimate(forms.toAst(v), {}, task.options);
+    return !!r && !(r.e <= 1e-7 * Math.abs(r.v)) && X.precise(v) === null;
   };
   function ratio(q) { // без переполнения на длинных дробях
     const shift = Math.max(0, X.bits(q.p) - 1000, X.bits(q.q) - 1000);
@@ -1165,7 +1172,7 @@
     }
     const node = rootNode(t.v);
     if (X.isFree(t.v)) return [[equalTo(node)], []];
-    const close = forms.approx(number(t.v));
+    const close = vague(t.v) ? null : forms.approx(number(t.v));
     if (!close) { if (unwieldy(node)) throw new Hard('число не записать'); return [[equalTo(node)], []]; } // e^90000 в double не помещается
     if (unwieldy(node)) return [[equalTo(close)], Calc.core.print(node).length < 120 ? [equalTo(node)] : []];
     return [[equalTo(node)], [equalTo(close)]];
@@ -1229,6 +1236,32 @@
       if (r) return { ...r, variable: task.node };
     }
     return failed();
+  }
+
+  // tan x = x, x·sin x = 1: корней бесконечно много, формулы нет. Говорим об этом и называем несколько ближайших к нулю.
+  // Те же корни обязаны найтись на двух разных сетках, иначе остаётся просто failed.
+  const NEAREST = 5, PLENTY = 10;
+  function nearest() {
+    if (!task?.f || !trigNodes(task.ast).length) return {};
+    task.until = performance.now() + 700;
+    try {
+      const wide = task.options.angle === 'deg' ? 57.3 : 1, speed = frequencies(task.ast);
+      if (commonPeriod(task.ast) || !(speed * wide > 0.05 && speed * wide < 30) || unbounded(0, wide)) return {};
+      const reach = 40 * wide, look = (step, shift) => {
+        const n = Math.ceil((2 * reach) / step), points = Array.from({ length: n }, (_, i) => -reach + step * (i + shift));
+        return roots.scan(task.f, points, task.safe, { tick, limit: 1e5 }).filter(({ x }) => !singular(x)).sort((a, b) => Math.abs(a.x) - Math.abs(b.x));
+      };
+      const step = Math.min(0.01, 0.05 / (speed * wide)) * wide, all = look(step, 0.31), again = look(step / 1.7, 0.83);
+      if (all.length < PLENTY) return {};
+      let count = NEAREST;
+      while (count && Math.abs(all[count].x) - Math.abs(all[count - 1].x) < 1e-6 * wide) count--; // ±x показываем вместе
+      const list = all.slice(0, count);
+      if (!count || list.some((t, i) => !again[i] || !again.slice(0, count).some((u) => Math.abs(u.x - t.x) < 1e-6 * wide))) return {};
+      const flat = (x) => { const r = task.safe(x); return !!r && Math.abs(r.v) <= 4 * r.e; };
+      if (list.some((t) => [-0.03, 0.03].some((d) => flat(t.x + d * wide)))) return {}; // |sin x| = sin x: корни заполняют промежутки
+      const items = list.map(({ x, kind }) => recognize(x, kind)).sort((a, b) => number(a.v) - number(b.v));
+      return { near: items.flatMap((t) => lines(t)[0]) };
+    } catch (e) { if (soft(e)) return {}; throw e; }
   }
 
   // Равенство без букв: верно или нет
@@ -1360,11 +1393,16 @@
     sets = sets.map(normal);
     const shown = [];
     const key = (t) => number(t.v);
+    const sameRoot = (s, t, x) => { // (x − 1)² = 10⁻³⁰: корни 1 ± 10⁻¹⁵ в double почти сливаются, но это разные числа
+      if (X.same(s.v, t.v)) return true;
+      if (!(Math.abs(key(s) - x) <= 1e-14 * Math.abs(x))) return false;
+      try { return X.sign(X.sub(s.v, t.v)) === 0; } catch (e) { if (soft(e)) return true; throw e; }
+    };
     const bounds = sets.map((t) => ({ x: number(t.v), period: number(t.p), side: t.side }));
     for (const t of points.sort((a, b) => !!a.approx - !!b.approx)) { // точный вид важнее приближённого
       const x = key(t);
       if (bounds.some((s) => covers(s, x, false))) continue;
-      if (shown.some((s) => (t.approx || s.approx ? Math.abs(key(s) - x) <= 1e-9 * Math.max(1e-6, Math.abs(x)) : X.same(s.v, t.v) || (Number.isFinite(x) && Math.abs(key(s) - x) <= 1e-14 * Math.abs(x))))) continue;
+      if (shown.some((s) => (t.approx || s.approx ? Math.abs(key(s) - x) <= 1e-9 * Math.max(1e-6, Math.abs(x)) : sameRoot(s, t, x)))) continue;
       shown.push(t);
     }
     const order = (a, b) => key(a) - key(b);
@@ -1602,11 +1640,17 @@
   }
 
   Calc.engine.equation = {
-    solve(ast, options) { task = null; return finish(solve(ast, options)); },
+    solve(ast, options) {
+      task = null;
+      const start = performance.now(), r = finish(solve(ast, options));
+      return r.kind === 'failed' && performance.now() - start < 1200 ? { ...r, ...nearest() } : r;
+    },
     open, items, breakpoints: (ast, node) => within({ key: A.key(node) }, () => breakpoints(ast)),
     display: (node, t, { k = task.k, only = false } = {}) => within({ node, k }, () => lines(t, only)),
     conditions: (list) => within({ conditions: list }, conditionNodes),
     series: (t, k) => within({ k }, () => seriesNode(t, t.approx)),
+    plainSeries: (t) => X.ratOf(t.v) !== null || (task.options.angle !== 'deg' && !!X.ratOf(X.div(t.v, evaluate.halfTurn()))), // десятичная запись не нужна
+    period: (rows, node) => within({ key: A.key(node), node, x: X.symGen(node) }, () => commonPeriod(A.system(rows))),
     integerRoots, number, near, soft, tick, rootNode, Hard, unwieldy, chooseUnit, rank,
   };
 })();

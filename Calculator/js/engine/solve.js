@@ -19,13 +19,20 @@
   function solve(ast, options = {}) {
     if (!ast) return result('incomplete');
     if (ast.t === 'rel' || ast.t === 'system') {
-      const r = ast.t === 'system' ? system.solve(ast, options) : ast.op === '=' ? equation.solve(ast, options) : inequality.solve(ast, options);
+      const r = ast.t === 'system' ? system.solve(ast, options) : ast.op === '=' ? equality(ast, options) : inequality.solve(ast, options);
       return r.kind === 'intervals' ? { ...r, sets: inequality.sets(r.main) } : r;
     }
     try { return expression(ast, { angle: options.angle === 'deg' ? 'deg' : 'rad' }); } catch (e) {
       if (e instanceof X.TooBig || e instanceof X.Unsure || e instanceof evaluate.Unsupported || e instanceof RangeError) return result('failed');
       throw e;
     }
+  }
+
+  function equality(ast, options) {
+    const start = performance.now(), r = system.definite(ast, options) || equation.solve(ast, options);
+    // √(x + 1) = x + a: общее условие 1 ≥ √(5 − 4a) верно лишь там, где есть оба корня. Ищем своё для каждого
+    const joint = r.kind === 'solutions' && r.main.length > 1 && (r.conditions || []).some((c) => c.op.endsWith('=') && c.op !== '=' && A.some(c, (n) => n.t === 'root'));
+    return ((r.kind === 'failed' || joint) && performance.now() - start < 1000 && inequality.split(ast, options)) || r;
   }
 
   function expression(ast, options) {
@@ -53,9 +60,9 @@
     const q = X.ratOf(v);
     if (q) return rational(ast, q, options);
     const main = forms.toAst(v);
-    if (!agrees(ast, main, options)) return result('failed');
-    const r = numeric.estimate(main, {}, options);
-    const near = r && r.e < 1e-8 * Math.abs(r.v) ? forms.approx(r.v) : null;
+    if (!agrees(ast, main, options, v)) return result('failed');
+    const r = numeric.estimate(main, {}, options), x = r && r.e < 1e-8 * Math.abs(r.v) ? r.v : X.precise(v);
+    const near = x === null ? null : forms.approx(x);
     return result('value', { main: [main], alt: near ? [near] : [] });
   }
 
@@ -149,13 +156,15 @@
   }
 
   // Там, где исходное выражение определено, ответ тоже определён и равен ему. Хотя бы одна точка обязана сравниться.
-  function agrees(ast, node, options) {
+  // v: точное значение числа, в котором double теряет цифры: (1 − √2)³¹ = 54608393 − … сравниваем через него.
+  function agrees(ast, node, options, v) {
     let compared = 0;
     for (const env of samples(A.freeVars(ast))) {
       const a = numeric.estimate(ast, env, options);
       if (!a || !Number.isFinite(a.v)) continue;
-      const b = numeric.estimate(node, env, options);
+      let b = numeric.estimate(node, env, options);
       if (!b) return false;
+      if (v && !(b.e <= 1e-9 * Math.abs(b.v))) { const x = X.precise(v); if (x !== null) b = { v: x, e: 0 }; }
       if (!Number.isFinite(b.v)) continue; // не хватает точности double
       if (Math.abs(a.v - b.v) > 4 * (a.e + b.e) + (node.approx ? 1e-6 : 1e-9) * Math.max(Math.abs(a.v), Math.abs(b.v))) return false;
       if (a.e + b.e <= 1e-4 * Math.max(1, Math.abs(a.v))) compared++;

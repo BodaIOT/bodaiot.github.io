@@ -200,6 +200,9 @@ function seek(ast, keys, r, { options = {}, starts = 60, env = {}, wide = 6 } = 
       if (p.some((y) => Math.abs(y) > 300) && A.some(ast, (n) => (n.t === 'fn' && n.name !== 'abs' && !A.TRIG.includes(n.name)) || (n.t === 'pow' && A.freeVars(n.n).length))) ok = false; // e^(−y) переполняется
       const e = { ...env, ...Object.fromEntries(keys.map((k, i) => [k, tiny[i]])) };
       if (eqs.some((q) => { const [a, b] = [q.l, q.r].map((s) => numeric.value(s, e, options)); const top = Math.max(Math.abs(a), Math.abs(b)); return a !== b && (top < 1e-20 || (tiny.some((y, j) => y !== p[j]) && top > 1e-15 && top < 1e-8)); })) ok = false;
+      // πx = e^y при x = 0: степень числа в ноль не обращается, а y ушёл к −∞ (зерно 1403617)
+      const power = (n) => (n.t === 'fn' && n.name === 'exp') || (n.t === 'pow' && !A.freeVars(n.x).length);
+      if (eqs.some((q) => [[q.l, q.r], [q.r, q.l]].some(([m, n]) => power(n) && numeric.value(m, e, options) === 0))) ok = false;
       if (v.some((y, l) => y && !near.some((w) => w[l] === undefined || Math.abs(w[l]) > 100 * Math.abs(y)))) ok = false;
       if (tiny.some((y, j) => y !== p[j]) && at1(tiny).some((y) => y === undefined || Math.abs(y) > 1e-7)) ok = false;
     }

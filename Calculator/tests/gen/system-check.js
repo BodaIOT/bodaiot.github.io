@@ -18,16 +18,16 @@ const step = (x) => (Math.abs(x) < 1e-3 ? 1e-5 : 2e-6) * (x && Math.abs(x) < 1e-
 const shown = (r) => `ответ ${r.kind} ${r.main.map(print).join(' | ')}`;
 
 // Решения из ответа числами: функция (свободные буквы, номера серий) → точка
-const points = (result, options) => result.main.map((s) => {
+const points = (result, options) => result.main.map((s, index) => {
   assert.equal(s.t, 'system');
   const f = s.rows.map((row) => { assert.equal(row.op, '='); return [A.key(row.l), numeric.compile(row.r, options), !!row.approx]; });
   const letters = A.freeVars(A.system(s.rows.map((row) => A.rel('=', row.r, 0))));
-  return { letters, approx: f.some((x) => x[2]), powers: s.rows.map((row) => A.some(row.r, (n) => n.t === 'pow' && n.n.t !== 'num')), tiny: /10\^\(-\d{3}/.test(print(s)), at: (env) => Object.fromEntries(f.map(([k, g]) => [k, g(env)])) };
+  return { letters, when: (e) => !result.when || result.when[index].every((c) => numeric.holds(c, e, options)), approx: f.some((x) => x[2]), powers: s.rows.map((row) => A.some(row.r, (n) => n.t === 'pow' && n.n.t !== 'num')), tiny: /10\^\(-\d{3}/.test(print(s)), at: (env) => Object.fromEntries(f.map(([k, g]) => [k, g(env)])) };
 });
 function covered(list, target, env, keys, integer, close = near) { // при каких-нибудь k и n решение совпадает с точкой
   return list.some((s) => {
     const ks = integer.filter((k) => s.letters.includes(k)), reach = ks.length > 1 ? 16 : 150;
-    const go = (i, e) => (i === ks.length ? (() => { const p = s.at({ ...e, ...target }); return keys.every((k) => p[k] !== undefined && close(p[k], target[k])); })() : Array.from({ length: 2 * reach + 1 }, (_, j) => j - reach).some((k) => go(i + 1, { ...e, [ks[i]]: k })));
+    const go = (i, e) => (i === ks.length ? (() => { const p = s.at({ ...e, ...target }); return s.when({ ...e, ...target }) && keys.every((k) => p[k] !== undefined && close(p[k], target[k])); })() : Array.from({ length: 2 * reach + 1 }, (_, j) => j - reach).some((k) => go(i + 1, { ...e, [ks[i]]: k })));
     return go(0, env);
   });
 }
@@ -57,12 +57,13 @@ function verify(ast, result, t, r, options = {}) {
     const own = { ...env };
     for (const k of s.letters) if (!(k in own)) own[k] = result.integer.includes(k) ? [0, 1, -1, 2, -3, 5, 0, 4, -2][(i * (k === 'k' ? 1 : 2) + (k === 'k' ? 0 : 1)) % 9] : [0.7, -1.3, 2.6, 0.31, -0.2, 5.2, 1.9, -3.7, 0.9, -17.3, 14.9, -7.6, 8.7][i];
     const p = { ...env, ...s.at(own) };
+    if (!s.when({ ...own, ...p })) continue;
     if (free.length && result.conditions && !result.conditions.every((c) => A.freeVars(c).some((k) => !s.letters.includes(k)) || numeric.holds(c, own, options))) continue;
     if (Object.values(p).includes(undefined)) { assert.ok(t.env || free.length || s.powers.includes(true), `${note}: не вычисляется`); continue; }
     good++;
     if (Object.values(p).some((v) => Math.abs(v) > 1e5 || (v && Math.abs(v) < 1e-12)) || s.tiny || keys.some((k, j) => p[k] === 0 && s.powers[j])) continue; // в double уже не проверить
     if (s.approx) { // 6 знаков: рядом обязано быть настоящее решение
-      const fine = ast.rows.every((q) => { const d = (e) => { const [a, b] = [numeric.value(q.l, e, options), numeric.value(q.r, e, options)]; return a === undefined || b === undefined ? NaN : a - b; }; const v = [[0, 0], ...[1, 1e-3, 1e-5].flatMap((h) => [[h, h], [h, -h], [-h, h], [-h, -h]])].map(([a, b]) => d({ ...p, [keys[0]]: p[keys[0]] + a * step(p[keys[0]]), [keys[1]]: p[keys[1]] + b * step(p[keys[1]]) })).filter((x) => !Number.isNaN(x)); return Math.min(...v) <= 1e-9 && Math.max(...v) >= -1e-9; });
+      const fine = ast.rows.every((q) => { const d = (e) => { const [a, b] = [numeric.value(q.l, e, options), numeric.value(q.r, e, options)]; return a === undefined || b === undefined ? NaN : a - b; }; const v = [[0, 0], ...[1, 1e-3, 1e-5].flatMap((h) => [[h, h], [h, -h], [-h, h], [-h, -h]])].flatMap(([a, b]) => (keys.length > 2 ? [0, a, -a] : [0]).map((c) => d({ ...p, [keys[0]]: p[keys[0]] + a * step(p[keys[0]]), [keys[1]]: p[keys[1]] + b * step(p[keys[1]]), ...(keys[2] ? { [keys[2]]: p[keys[2]] + c * step(p[keys[2]]) } : {}) }))).filter((x) => !Number.isNaN(x)); return Math.min(...v) <= 1e-9 && Math.max(...v) >= -1e-9; });
       assert.ok(fine, `${note}: ${JSON.stringify(p)} не решение`);
     } else assert.ok(numeric.holds(ast, p, { ...options, tolerance: 1e-7 }), `${note}: ${JSON.stringify(p)} не решение`);
   }
