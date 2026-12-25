@@ -224,7 +224,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-ui); out
   /* Полоса: значок, под ним подпись */
   .menu { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 6px; width: calc(var(--side) + env(safe-area-inset-left)); padding: 12px 4px 12px calc(4px + env(safe-area-inset-left)); background: var(--header); border-right: 1px solid var(--line); overflow: hidden auto; scrollbar-width: none; }
   .menu::-webkit-scrollbar { display: none; }
-  .menu .menu-item { flex: none; flex-direction: column; justify-content: center; gap: 4px; height: 60px; padding: 0; border-radius: 12px; font-size: 11px; line-height: 14px; }
+  .menu .menu-item { flex: none; flex-direction: column; justify-content: flex-start; gap: 4px; height: 70px; padding: 4px 0 0; border-radius: 12px; font-size: 11px; line-height: 14px; text-align: center; } /* место на две строки у всех: шаг ровный */
   .menu .menu-icon { width: 56px; height: 32px; border-radius: 99px; }
   .menu .menu-icon .icon { width: 26px; height: 26px; }
   .menu .menu-item[aria-current] { background: none; color: var(--text); }
@@ -239,7 +239,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-ui); out
 @media (orientation: landscape) and (min-height: 600px) and (min-width: 1500px) {
   #app { --side: 212px; }
   .menu { gap: 4px; padding: 14px 10px; }
-  .menu .menu-item { flex-direction: row; justify-content: flex-start; gap: 12px; height: 48px; padding: 0 16px 0 12px; border-radius: 99px; font-size: 15px; }
+  .menu .menu-item { flex-direction: row; align-items: center; gap: 12px; height: 48px; padding: 0 16px 0 12px; border-radius: 99px; font-size: 15px; }
   .menu .menu-icon { width: auto; height: auto; }
   .menu .menu-icon .icon { width: 30px; height: 30px; }
   .menu .menu-item[aria-current] { background: var(--tab-active); color: var(--tab-active-text); }
@@ -256,7 +256,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-ui); out
 @media (orientation: landscape) and (max-height: 480px) {
   #app { --side: 56px; }
   .menu { gap: 2px; padding-top: 6px; padding-bottom: 6px; }
-  .menu .menu-item { height: 44px; }
+  .menu .menu-item { justify-content: center; height: 44px; padding: 0; }
   .menu .menu-icon { width: 44px; height: 34px; }
   .menu-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sheet-left .menu-text { position: static; width: auto; height: auto; clip-path: none; }

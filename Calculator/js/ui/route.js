@@ -20,7 +20,7 @@
   const KEY = 'calculatorSheet';
   const sections = [
     { id: 'calculator', title: 'Калькулятор' },
-    { id: 'prices', title: 'Цены', about: 'Здесь можно будет сравнить товары по цене за единицу.' },
+    { id: 'prices', title: 'Сравнение цен' },
     { id: 'converter', title: 'Конвертер', about: 'Здесь можно будет переводить единицы: длину, массу, время, скорость и другие.' },
     { id: 'currency', title: 'Валюты', about: 'Здесь можно будет переводить валюты по курсу ЦБ РФ.' },
   ];

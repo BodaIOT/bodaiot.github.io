@@ -38,6 +38,9 @@
 | `js/ui/groups.js` | сколько групп клавиш рядом и какие; без DOM | 11 |
 | `js/ui/route.js` | список разделов, раздел в адресе, «назад» для разделов и панелей; без DOM | 11 |
 | `js/ui/menu.js`, `screens.js` | меню разделов; рамка раздела и заглушка | 11 |
+| `js/tools/number.js` | числа разделов: чтение набранного, точные дроби на BigInt, печать; без DOM | 12 |
+| `js/tools/prices.js` | сравнение товаров, проценты и слова; без DOM | 12 |
+| `js/ui/prices.js`, `css/tools.css` | экран раздела «Сравнение цен»; общие стили полей, списков и двух частей | 12 |
 | `js/ui/physical.js` | событие keydown → команда или знак; без DOM | 8 |
 | `js/ui/app.js` | сборка экрана: ввод → расчёт → ответ → история | 8, 9 |
 | `js/ui/runner.js`, `js/worker.js` | расчёт в Web Worker с лимитом времени | 9 |
@@ -118,9 +121,9 @@ Calc.ui.render.formula(rows или ast, { mode, size, label })  // отдель�
 
 ## Разделы
 
-Как подключить раздел (этапы 12 и 13), на примере `prices`:
+Как подключить раздел, на примере `prices` (готов, образец для этапа 13):
 
-1. Расчёт без DOM: `js/tools/prices.js`. Экран: `js/ui/prices.js`, в `Calculator.html` с `data-ui` после `screens.js` и до `app.js`. Стили в новый файл `css/prices.css` или в `app.css`.
+1. Расчёт без DOM: `js/tools/prices.js`. Экран: `js/ui/prices.js`, в `Calculator.html` с `data-ui` после `screens.js` и до `app.js`. Стили в `css/tools.css`.
 2. В `js/ui/prices.js`:
 
 ```js
@@ -132,6 +135,9 @@ Calc.ui.screens.prices = ({ body, column }) => {   // один раз, при п
 
 Больше ничего: пункт меню, значок, адрес, заголовок и «назад» уже есть, заглушка исчезает сама. Поле `about` в `route.js` нужно только ей.
 
+- Числа читать и печатать через `Calc.tools.number`: `read`, `format`, `mul`, `div`. Не `parseFloat`: 0,1 + 0,2.
+- Общие классы `tools.css`: `.field` (поле с подписью), `.tool-head`, `.tool-title`, `.tool-note`, `.hint`, `.verdict`, `.quiet` (текст только для скринридера). Две части рядом: `split` на `body`, внутри `.pane.pane-main` и `.pane.pane-side` с `.pane-inner`.
+- Экранная клавиатура телефона: `screens.js` ставит `--covered`, раздел заканчивается над ней. Блок, который должен остаться виден целиком вместе с полем, пометить `data-keep`.
 - Данные хранить через `Calc.ui.store` (`calculator.prices`), прочитанное проверять.
 - `#app` запрещает выделение текста, для `input` и `textarea` оно включено обратно, контекстное меню там обычное. У `button` и `a` отменён `mousedown`: нажатие не забирает фокус у поля ввода.
 - `keydown` в этих разделах никто не перехватывает.
@@ -295,7 +301,7 @@ nerdamer на этом этапе только раскладывает мног
 
 ## Хранение
 
-Ключи `localStorage`: `calculator.settings`, `calculator.history`, `calculator.draft` (ещё и в `sessionStorage`: у каждой вкладки свой ввод). Обращаться только через `Calc.ui.storage`: на домене живут другие страницы пользователя. Прочитанное всегда проверяется: `settings` чинит отдельные поля, `history` отбрасывает негодные записи, `editor.create` негодный ввод. Не удалось записать — значение живёт в памяти вкладки.
+Ключи `localStorage`: `calculator.settings`, `calculator.history`, `calculator.prices`, `calculator.draft` (ещё и в `sessionStorage`: у каждой вкладки свой ввод). Обращаться только через `Calc.ui.storage`: на домене живут другие страницы пользователя. Прочитанное всегда проверяется: `settings` чинит отдельные поля, `history` отбрасывает негодные записи, `editor.create` негодный ввод, `prices.clean` чинит список товаров. Не удалось записать — значение живёт в памяти вкладки.
 
 ## Пределы времени в тестах
 
