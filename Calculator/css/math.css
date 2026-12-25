@@ -31,6 +31,7 @@
 .answer-answer, .answer-message { margin-top: 16px; border-left: 5.67px solid var(--accent-ui); padding: 1px 0; font-size: 21.5px; }
 .answer-line { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 3px 11px; line-height: 30px; }
 .answer-line::-webkit-scrollbar { display: none; }
+.answer-line.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
 .answer-line .math { margin: 0 1px 0 0; }
 .answer-text { font-weight: 500; }
 .answer-message .answer-text { font-size: 18px; font-weight: 400; color: var(--text-soft); }

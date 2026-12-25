@@ -20,12 +20,20 @@
     if (!ast) return result('incomplete');
     if (ast.t === 'rel' || ast.t === 'system') {
       const r = ast.t === 'system' ? system.solve(ast, options) : ast.op === '=' ? equality(ast, options) : inequality.solve(ast, options);
+      if (r.kind === 'none' && !r.complex.length && beyond(ast)) return { ...r, real: true };
       return r.kind === 'intervals' ? { ...r, sets: inequality.sets(r.main) } : r;
     }
     try { return expression(ast, { angle: options.angle === 'deg' ? 'deg' : 'rad' }); } catch (e) {
       if (e instanceof X.TooBig || e instanceof X.Unsure || e instanceof evaluate.Unsupported || e instanceof RangeError) return result('failed');
       throw e;
     }
+  }
+
+  // sin x = 2, 2ˣ = −1: комплексные корни есть, но мы их не ищем. «Нет решений» было бы неправдой
+  const WAVES = [...A.TRIG, ...A.ARC, 'exp', 'sinh', 'cosh', 'tanh', 'coth', 'sech', 'csch'];
+  function beyond(ast) {
+    const rows = ast.t === 'system' ? ast.rows : [ast];
+    return rows.every((q) => q.op === '=') && A.some(ast, (n) => A.freeVars(n).length > 0 && ((n.t === 'fn' && WAVES.includes(n.name)) || (n.t === 'pow' && A.freeVars(n.n).length > 0)));
   }
 
   function equality(ast, options) {

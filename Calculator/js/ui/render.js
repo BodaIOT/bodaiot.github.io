@@ -146,6 +146,20 @@
     return out;
   }
 
+  // Длинная строка сначала уменьшается (не сильнее чем до 0,75), а если всё равно не помещается, листается вбок
+  // и у края бледнеет: видно, что там есть продолжение
+  const SMALLEST = 0.75, FULL = 21.5;
+  function fade(line) { line.classList.toggle('more', line.scrollWidth - line.clientWidth - line.scrollLeft > 2); }
+  function fit(el, main) {
+    const lines = () => [...el.querySelectorAll('.answer-line')], own = lines().slice(0, main.length);
+    const part = Math.min(1, ...own.map((l) => l.clientWidth / l.scrollWidth || 1));
+    if (part < 1) {
+      const size = FULL * Math.max(SMALLEST, part * 0.98);
+      own.forEach((l, i) => l.replaceWith(line(main[i], 'answer', '', size)));
+    }
+    for (const l of lines()) { fade(l); l.addEventListener('scroll', () => fade(l), { passive: true }); }
+  }
+
   function answer(el, result, options) {
     const view = Calc.ui.answer(result, options);
     el.className = `answer answer-${view.state}`;
@@ -162,6 +176,7 @@
     if (view.alt.length) {
       el.append(element('h2', 'answer-caption', 'Альтернативная форма'), ...view.alt.map((parts) => line(parts, 'alt', 'answer-alt')));
     }
+    fit(el, view.main);
     return undefined;
   }
 

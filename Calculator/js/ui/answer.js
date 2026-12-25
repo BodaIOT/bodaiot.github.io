@@ -111,7 +111,11 @@
     const notes = [];
     const bounded = free.filter((v) => [...other, ...when.flat()].some((c) => A.freeVars(c).includes(A.key(v))));
     const loose = free.filter((v) => !bounded.includes(v));
-    if (loose.length) notes.push([names(loose), { text: loose.length > 1 ? '— любые числа' : '— любое число' }]);
+    // x = √(1 − y²): y не совсем любое
+    const held = (n) => ((n.t === 'root' && !(n.n?.t === 'num' && Number(n.n.v) % 2)) || n.t === 'log' || (n.t === 'fn' && ['ln', 'arcsin', 'arccos', 'arcosh', 'artanh'].includes(n.name))
+      ? n : null);
+    const partial = main.some((s) => A.some(s, (n) => { const h = held(n); return !!h && A.freeVars(h).some((v) => loose.some((u) => A.key(u) === v)); }));
+    if (loose.length) notes.push([names(loose), { text: loose.length > 1 ? `— любые числа${partial ? ', при которых ответ имеет смысл' : ''}` : `— любое число${partial ? ', при котором ответ имеет смысл' : ''}` }]);
     if (other.length) notes.push([{ text: 'при' }, between(other) || names(other)]);
 
     const roots = complex.length ? [flow(complex.map((s) => [solution(s)]))] : [];

@@ -25,11 +25,13 @@
     solve: Calc.engine.solve,
   });
   let kind = 'empty', warning = 0, keep = 0;
+  let last = null, wide = 0; // что нарисовано и при какой ширине
   let solved = null; // ответ на экране: { rows, ast, result, angle }, пока не записан в историю
 
   function show(result, ast) {
     if (result.kind === 'empty' && kind === 'empty') return;
     kind = result.kind;
+    last = { result, ast };
     render.answer(output, result, { ast });
     output.parentElement.scrollTop = 0;
   }
@@ -143,7 +145,11 @@
   render.ready.then(() => {
     field = render.input($('field'), ed);
     changed();
-    new ResizeObserver(() => field.draw()).observe(entry); // поворот экрана: курсор остаётся на виду
+    new ResizeObserver(() => { // поворот экрана: курсор остаётся на виду, длинный ответ подгоняется заново
+      field.draw();
+      if (last && wide && wide !== entry.clientWidth) render.answer(output, last.result, { ast: last.ast });
+      wide = entry.clientWidth;
+    }).observe(entry);
     app.classList.add('ready');
   });
 })();
