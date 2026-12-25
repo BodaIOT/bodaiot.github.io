@@ -1,9 +1,9 @@
 'use strict';
 // Список выбора поверх экрана: единица измерения, валюта. Сама панель — sheet.js, «назад» — route.js.
 //
-//   picker.ask({ title, items, current, choose, find })   что показать; открывает панель вызывающий: place.choose в screens.js
+//   picker.ask({ title, items, current, choose, find, hint })   что показать; открывает панель вызывающий: place.choose в screens.js
 //     items    [{ id, name, note, code }]      choose(id) — после закрытия панели
-//     find     (запрос) → id подходящих по порядку; есть find — сверху поле поиска
+//     find     (запрос) → id подходящих по порядку; есть find — сверху поле поиска, hint — что в нём написать
 //   picker.ready                                есть что показать (после перезагрузки страницы уже нет)
 //   picker.view(close)                          вид для Calc.ui.sheet
 (function () {
@@ -14,7 +14,7 @@
   const view = (close) => ({
     get title() { return request.title; },
     fill({ body }) {
-      const { items, current, choose, find } = request;
+      const { items, current, choose, find, hint = t('pair.search') } = request;
       const list = options((id) => { close(); choose(id); });
       const empty = make('p', 'pick-empty', t('pair.nothing'));
       const byId = new Map(items.map((item) => [item.id, item]));
@@ -26,8 +26,8 @@
       let search = null;
       if (find) {
         search = make('input', 'search');
-        Object.assign(search, { type: 'search', placeholder: t('pair.search'), autocomplete: 'off', maxLength: 40, enterKeyHint: 'done', spellcheck: false });
-        search.setAttribute('aria-label', t('pair.search'));
+        Object.assign(search, { type: 'search', placeholder: hint, autocomplete: 'off', maxLength: 40, enterKeyHint: 'done', spellcheck: false });
+        search.setAttribute('aria-label', hint);
         search.addEventListener('input', () => { show(find(search.value)); body.scrollTop = 0; });
         body.append(make('div', 'search-bar', search));
       }

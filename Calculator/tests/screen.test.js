@@ -20,9 +20,9 @@ test('что видно на разных экранах', () => {
     [320, '320×568', 'main', 'calculus', 'letters'], [360, '360×780', 'main', 'calculus', 'letters'], [480, '480×780', 'main', 'calculus', 'letters'],
     [568 - 56, '568×320', 'main', 'calculus', 'letters'],
     [640 - 56, '640×360', 'main functions', 'main calculus', 'main letters'], [740 - 56, '740×360', 'main functions', 'main calculus', 'main letters'],
-    [768, '768×1024', 'main functions', 'main calculus', 'main letters'],
+    [768, '768×1024', 'full functions', 'full calculus', 'full letters'],
     [1024 - 84, '1024×600', 'full functions', 'main functions calculus', 'main functions letters'],
-    [1366 - 84, '1366×768', 'full functions trig', 'main functions trig calculus', 'main functions trig letters'],
+    [1366 - 84, '1366×768', 'full functions trig', 'full functions trig calculus', 'main functions trig letters'],
     [1920 - 212, '1920×1080', 'full functions trig', 'full functions trig calculus', 'full functions trig letters'],
   ]) {
     assert.equal(shownAt(width), plain, about);
@@ -97,8 +97,8 @@ test('буквы рядом с другими группами: четыре п�
 // ---- Разделы ----
 
 test('раздел в адресе', () => {
-  assert.deepEqual(sections.map((s) => s.id), ['calculator', 'prices', 'converter', 'currency']);
-  assert.deepEqual(sections.map((s) => s.title), ['Калькулятор', 'Сравнение цен', 'Конвертер', 'Валюты']);
+  assert.deepEqual(sections.map((s) => s.id), ['calculator', 'prices', 'converter', 'currency', 'screens']);
+  assert.deepEqual(sections.map((s) => s.title), ['Калькулятор', 'Сравнение цен', 'Конвертер', 'Валюты', 'Экраны']);
   for (const { id, title } of sections) {
     assert.equal(sectionOf(addressOf(id)), id);
     assert.ok(title);

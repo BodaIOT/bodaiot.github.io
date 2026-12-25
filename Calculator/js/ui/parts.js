@@ -8,6 +8,10 @@
 //     поле, где текст не изменился, не трогается: курсор остаётся на месте
 //   const o = options(onclick)              o.el; o.fill([{ id, name, note, code }]) — строки заново
 //     o.value(id, text), o.mark(id, class)  правка на месте: фокус и прокрутка не теряются; id: null снимает отметку
+//     у строки может быть group: перед первой строкой группы встаёт её заголовок
+//   field(title, { mode, placeholder })     поле с подписью: { el, input }; mode — вид клавиатуры телефона
+//   segments(label, [[значение, текст, короткий текст]], value, onchange)   выбор одного: { el, set(value) }; короткий — где узко
+//   hint(button, () => title)               имя кнопки-значка вслух и подсказкой; сменилось — button.refresh()
 //   speaker(el)(text)                       скажет скринридеру после паузы, повтор не говорит
 (function () {
   const { icons, tooltip } = Calc.ui;
@@ -24,13 +28,8 @@
   const sign = (name, className) => { const el = make('span', className); el.innerHTML = icons.sign(name); return el; };
   const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
-  function side(name, on) {
-    const title = make('span', 'field-title'), input = make('input', 'field-input'), code = make('span', 'unit-code');
-    Object.assign(input, { type: 'text', inputMode: 'decimal', autocomplete: 'off', maxLength: LONG, enterKeyHint: 'done', spellcheck: false });
-    const unit = button('unit', () => on.pick(name), code, sign('down', 'unit-more'));
-    unit.setAttribute('aria-haspopup', 'dialog');
+  function ease(input) {
     let entered = false;
-    input.addEventListener('input', () => on.type(name, input.value));
     input.addEventListener('focus', () => { entered = true; });
     // Первое нажатие выделяет всё: новое число набирают сразу, не стирая старое
     input.addEventListener('click', () => { if (entered && input.selectionStart === input.selectionEnd) input.select(); entered = false; });
@@ -40,6 +39,35 @@
       e.preventDefault();
       if (matchMedia('(hover: hover)').matches) input.select(); else input.blur(); // «Готово» убирает клавиатуру телефона
     });
+  }
+  function field(title, { mode = 'decimal', placeholder = '' } = {}) {
+    const input = make('input', 'field-input');
+    Object.assign(input, { type: 'text', inputMode: mode, autocomplete: 'off', maxLength: LONG, placeholder, enterKeyHint: 'done', spellcheck: false });
+    ease(input);
+    return { input, el: make('label', 'field', make('span', 'field-title', title), input) };
+  }
+  let groups = 0;
+  function segments(label, list, value, onchange) {
+    const name = `segments-${++groups}`;
+    const el = make('div', 'segments', ...list.map(([id, text, short]) => {
+      const input = make('input', 'choice-input');
+      Object.assign(input, { type: 'radio', name, value: id, checked: id === value });
+      input.addEventListener('change', () => onchange(id));
+      if (short) input.setAttribute('aria-label', text);
+      return make('label', 'segment-label', input, make('span', 'segment', ...(short ? [make('span', 'segment-long', text), make('span', 'segment-short', short)] : [text])));
+    }));
+    el.setAttribute('role', 'radiogroup');
+    el.setAttribute('aria-label', label);
+    return { el, set(next) { for (const input of el.querySelectorAll('input')) input.checked = input.value === next; } };
+  }
+
+  function side(name, on) {
+    const title = make('span', 'field-title'), input = make('input', 'field-input'), code = make('span', 'unit-code');
+    Object.assign(input, { type: 'text', inputMode: 'decimal', autocomplete: 'off', maxLength: LONG, enterKeyHint: 'done', spellcheck: false });
+    const unit = button('unit', () => on.pick(name), code, sign('down', 'unit-more'));
+    unit.setAttribute('aria-haspopup', 'dialog');
+    input.addEventListener('input', () => on.type(name, input.value));
+    ease(input);
     return {
       input,
       el: make('div', `pair-row pair-${name}`, make('label', 'field', title, input), unit),
@@ -58,6 +86,12 @@
 
   // Кнопка из одного значка: подпись вслух и подсказкой
   function named(el, title) { el.setAttribute('aria-label', title); tooltip.add(el, () => ({ title, text: '', lines: [] })); }
+
+  function hint(el, title) {
+    el.refresh = () => el.setAttribute('aria-label', title());
+    el.refresh();
+    tooltip.add(el, () => ({ title: title(), text: '', lines: [] }));
+  }
 
   let count = 0;
   function pair(words, on) {
@@ -85,7 +119,12 @@
           const b = button('option', () => onclick(id), make('span', 'option-name', name), value, make('span', 'option-note', note), make('span', 'option-code', code));
           return [id, { b, value, li: make('li', '', b) }];
         }));
-        el.replaceChildren(...[...rows.values()].map((r) => r.li));
+        let before = '';
+        el.replaceChildren(...list.flatMap(({ id, group = '' }) => {
+          const caption = group && group !== before ? [make('li', 'option-group', group)] : [];
+          before = group;
+          return [...caption, rows.get(id).li];
+        }));
       },
       value(id, text) { const row = rows.get(id); if (row) put(row.value, text); },
       mark(id, className, attribute = 'aria-current') {
@@ -111,5 +150,5 @@
     };
   }
 
-  Calc.ui.parts = { make, button, sign, put, pair, options, speaker };
+  Calc.ui.parts = { make, button, sign, put, field, segments, hint, pair, options, speaker };
 })();

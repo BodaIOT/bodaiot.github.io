@@ -143,6 +143,11 @@
     prices: path('M-23 -18Q-23 -23 -18 -23H-1.5Q0.5 -23 2 -21.5L22 -1.5Q24.5 1 22 3.5L3.5 22Q1 24.5 -1.5 22L-21.5 2Q-23 0.5 -23 -1.5Z', 5.6, ROUND) + '<circle cx="-11" cy="-11" r="4"/>',
     converter: path('M-22 -10H22M12 -20L22 -10L12 0M22 11H-22M-12 1L-22 11L-12 21', 5.6, ROUND),
     currency: '<circle r="25" fill="none" stroke="currentColor" stroke-width="5.4"/>' + path('M-5 14V-13H3A7.5 7.5 0 0 1 3 2H-10M-10 8.5H3', 5, ROUND),
+    screens: '<rect x="-25" y="-22" width="50" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5.6"/>' + path('M0 14V22M-12 23.5H12', 5.6, ROUND),
+    lock: '<rect x="-17" y="-3" width="34" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="5"/>' + path('M-10.5 -4V-12.5A10.5 10.5 0 0 1 10.5 -12.5V-4', 5, ROUND),
+    unlock: '<rect x="-17" y="-3" width="34" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="5"/>' + path('M-10.5 -4V-14A10.5 10.5 0 0 1 9.5 -18', 5, ROUND),
+    turn: path('M21 0A21 21 0 1 1 13.5 -16', 5.2, ROUND) + path('M14.5 -26V-15.5H4', 5.2, ROUND),
+    copy: '<rect x="-9" y="-9" width="31" height="31" rx="6" fill="none" stroke="currentColor" stroke-width="5"/>' + path('M-16 9H-17A5 5 0 0 1 -22 4V-17A5 5 0 0 1 -17 -22H4A5 5 0 0 1 9 -17V-16', 5, ROUND),
   };
 
   const svg = (w, h, inner, className) =>

@@ -24,6 +24,7 @@
     section('prices'),
     section('converter'),
     section('currency'),
+    section('screens'),
   ];
   const MAIN = sections[0].id;
   function sectionOf(hash) {
