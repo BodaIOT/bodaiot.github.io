@@ -39,10 +39,12 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
+/* Акцент меняется в настройках: style у <html> */
+:root { --accent: #bf0c34; }
+
 /* Светлая тема: цвета сняты со скриншотов */
-:root {
+:root, [data-theme="light"] {
   color-scheme: light;
-  --accent: #bf0c34;             /* меняется в настройках */
   --accent-ui: var(--accent);    /* курсор, точки, полоса, значок «!» */
   --page: #ffffff;
   --header: #f8f8f8;
@@ -50,6 +52,11 @@
   --text-soft: #4a4a4f;          /* заголовок, альтернативные формы */
   --text-muted: #7f7f7f;         /* подписи, операторы, пунктир */
   --placeholder: #bdbdbd;
+  --text-faint: #ababab;         /* знаки в главном ответе, подсказка */
+  --operator: #8a8a8a;           /* знаки во вводе */
+  --slot: #dcdcdc;               /* рамка пустого места под курсором */
+  --brace: #d7d7d7;              /* скобка системы */
+  --on-accent: #ffffff;
   --rule: #757575;               /* дробные черты */
   --key: #ffffff;
   --key-digit: #f2f2f2;
@@ -65,7 +72,7 @@
 }
 
 /* Тёмная тема: на скриншотах её нет, подобрана */
-:root[data-theme="dark"] {
+[data-theme="dark"] {
   color-scheme: dark;
   --accent-ui: color-mix(in oklab, var(--accent) 70%, white);
   --page: #121214;
@@ -73,7 +80,12 @@
   --text: #f2f2f3;
   --text-soft: #c9c9ce;
   --text-muted: #8e8e95;
-  --placeholder: #5f5f66;
+  --placeholder: #77777f;
+  --text-faint: #85858d;
+  --operator: #a0a0a7;
+  --slot: #4a4a52;
+  --brace: #55555d;
+  --on-accent: #121214;
   --rule: #9a9aa1;
   --key: #232327;
   --key-digit: #2d2d32;
@@ -86,6 +98,12 @@
   --popup: #2d2d32;
   --popup-selected: #3f3f46;
   --shadow: rgb(0 0 0 / 50%);
+}
+
+/* Любой выбранный цвет остаётся виден: на белом не светлее, на тёмном не темнее заданного */
+@supports (color: oklch(from red l c h)) {
+  :root, [data-theme="light"] { --accent-ui: oklch(from var(--accent) min(l, 0.65) c h); }
+  [data-theme="dark"] { --accent-ui: oklch(from var(--accent) max(l, 0.63) c h); }
 }
 
 *, *::before, *::after { box-sizing: border-box; }

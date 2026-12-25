@@ -298,7 +298,7 @@
         case 'lim': return [{ t: 'lim', side: a.side, v: items(a.v), to: items(a.to), x: items(a.x) }];
         case 'diff': return [{ t: 'diff', v: name(a.v), ...(!isNum(a.n, '1') && { n: items(a.n) }), x: items(a.x) }];
         case 'int': return [{ t: 'int', ...(a.lo && { lo: items(a.lo), hi: items(a.hi) }), x: items(a.x), v: name(a.v) }];
-        case 'rel': return [...items(a.l), answer && a.approx ? '≈' : SIGN_OF[a.op] || a.op, ...items(a.r)];
+        case 'rel': return [...items(a.l), answer && a.approx ? '≈' : SIGN_OF[a.op] || a.op, ...(a.approx ? plain(a.r) : items(a.r))];
         default: throw new TypeError('Неизвестный узел ' + a.t);
       }
     }
