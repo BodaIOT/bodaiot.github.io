@@ -7,7 +7,7 @@
 // Внизу меню номер версии приложения, VERSION. Он же в package.json.
 // Пункты — настоящие ссылки (#prices): открываются в новой вкладке, их можно скопировать. Сами разделы в route.js.
 (function () {
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
   const { icons, sections, addressOf } = Calc.ui;
 
   function menu(el, { go }) {

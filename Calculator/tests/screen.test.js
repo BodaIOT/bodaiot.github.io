@@ -97,8 +97,8 @@ test('буквы рядом с другими группами: четыре п�
 // ---- Разделы ----
 
 test('раздел в адресе', () => {
-  assert.deepEqual(sections.map((s) => s.id), ['calculator', 'prices', 'converter', 'currency']);
-  assert.deepEqual(sections.map((s) => s.title), ['Калькулятор', 'Сравнение цен', 'Конвертер', 'Валюты']);
+  assert.deepEqual(sections.map((s) => s.id), ['calculator', 'prices', 'converter', 'currency', 'screens']);
+  assert.deepEqual(sections.map((s) => s.title), ['Калькулятор', 'Сравнение цен', 'Конвертер', 'Валюты', 'Экраны']);
   for (const { id, title } of sections) {
     assert.equal(sectionOf(addressOf(id)), id);
     assert.ok(title);

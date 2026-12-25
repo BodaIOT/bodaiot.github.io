@@ -1,7 +1,7 @@
 'use strict';
 // The same texts in English. Keys and {substitutions} must match ru.js: see tests/i18n.test.js. Usage is described in i18n.js.
 Calc.i18n.words.en = {
-  sections: { calculator: 'Calculator', prices: 'Price comparison', converter: 'Converter', currency: 'Currencies' },
+  sections: { calculator: 'Calculator', prices: 'Price comparison', converter: 'Converter', currency: 'Currencies', screens: 'Screens' },
 
   app: {
     menu: 'Sections', settings: 'Settings', history: 'History', clear: 'Clear input', closeMenu: 'Close menu', back: 'Back',
@@ -39,13 +39,14 @@ Calc.i18n.words.en = {
     off: 'This function isn’t ready yet.',
   },
   chrome: {
-    menu: ['Sections', 'Calculator, price comparison, unit converter and currencies.'],
+    menu: ['Sections', 'Calculator, price comparison, unit converter, currencies and screens.'],
     settings: ['Settings', 'Theme, color, angles and language.'],
     clear: ['Clear input', 'What you typed stays in the history.'],
     calculator: ['Calculator', 'Arithmetic, equations, inequalities and systems.'],
     prices: ['Price comparison', 'Shows which item is the better deal when package sizes differ.'],
     converter: ['Converter', 'Length, mass, time, temperature and more.'],
     currency: ['Currencies', 'Conversion at the Bank of Russia rates.'],
+    screens: ['Screens', 'Compare sizes and aspect ratios, check your own screen.'],
     history: ['History', 'Solved problems: bring any of them back.'],
     left: ['Cursor left', 'Steps into fractions, powers and roots. Hold to keep moving.'],
     right: ['Cursor right', 'Steps out of a fraction, power or root. Hold to keep moving.'],
@@ -203,6 +204,62 @@ Calc.i18n.words.en = {
     failed: 'Couldn’t refresh the rates. Showing the last saved ones.', source: 'Source: Bank of Russia, data provided by ',
     date: 'Bank of Russia rate for {day}.', ahead: 'The Bank publishes each rate the day before.', loadedToday: 'Loaded today at {time}.', loadedBefore: 'Loaded on {day} at {time}.',
     value: '{name}: amount', unit: 'Currency: {name}. Choose another', per: 'per {n}', rate: '₽{n}',
+  },
+
+  screens: {
+    tabs: 'What to show', compare: 'Compare', mine: 'My screen',
+    align: 'Arrangement', corner: 'By corner', cornerShort: 'Corner', center: 'By center', centerShort: 'Center', side: 'Side by side',
+    unit: 'Draw in', inPx: 'In pixels', inPxShort: 'px', inCm: 'In centimeters', inCmShort: 'cm',
+    list: 'Screens', one: 'Screen {n}', own: 'My screen', handle: 'Screen {n}: size. Arrow keys change width and height, hold Shift to go faster',
+    w: 'Width, px', h: 'Height, px', d: 'Diagonal, ″', inches: 'Diagonal, inches', ratio: 'Aspect ratio', cw: 'Width, cm', ch: 'Height, cm', of: 'Screen {n}: {name}',
+    lock: 'Keep the aspect ratio', unlock: 'Stop keeping the aspect ratio', turn: 'Rotate', drop: 'Remove screen {n}',
+    add: 'Add a screen', replace: 'Replace screen {n}', preset: 'Common sizes', find: 'Search: 27, 4K, 2560×1440', custom: 'Custom size', customNote: 'Enter the numbers yourself',
+    needOne: 'Screen {n} needs a diagonal to be drawn in centimeters.', needMany: 'Screens {n} need diagonals to be drawn in centimeters.', enter: 'Enter the diagonal',
+    against: 'Compared with the first', alone: 'Add another screen to have something to compare with.', said: '{who}: {text}',
+    order: ['First', 'Second', 'Third', 'Fourth'],
+    twin: 'exactly the same', sameSize: 'the same size', sameWidth: 'the same width', sameHeight: 'the same height',
+    wider: '{n} wider', narrower: '{n} narrower', taller: '{n} taller', shorter: '{n} shorter',
+    area: { same: 'the same area', more: '{n} more area', less: '{n} less area', moreTimes: '{n} the area', lessTimes: '{n} less area' },
+    pixels: { same: 'as many pixels', more: '{n} more pixels', less: '{n} fewer pixels', moreTimes: '{n} as many pixels', lessTimes: '{n} fewer pixels' },
+    yours: { same: 'the same as yours', more: 'yours has {n} more', less: 'yours has {n} fewer', moreTimes: 'yours has {n} as many', lessTimes: 'yours has {n} fewer' },
+    times: { one: '{n}×', other: '{n}×' }, percent: '{n}%',
+    px: '{n}\u00a0px', cm: '{size}\u00a0cm', inch: '{size}\u00a0in', ppi: '{n}\u00a0PPI', mega: '{n}\u00a0MP',
+    near: 'almost {name}', sold: 'known as {name}',
+    errors: {
+      number: 'Enter a number', positive: 'Enter a number above zero', whole: 'Pixels must be whole numbers', big: 'No more than 100,000 pixels', wide: 'No more than 10,000 inches',
+      ratio: 'Write the ratio like this: 16:9 or 1.78', far: 'The other side would fall outside 1 to 100,000 pixels',
+    },
+    groups: { monitors: 'Monitors', laptops: 'Laptops', phones: 'Phones and tablets', tvs: 'TVs', video: 'Video and social media' },
+    sizes: {
+      hd: '720p video', fullhd: '1080p video', qhd: '1440p video', uhd: '4K video', dci: '4K DCI cinema', eightk: '8K video',
+      vertical: 'Vertical video', square: 'Square post', portrait: 'Portrait post', link: 'Link preview image',
+    },
+    fit: {
+      title: 'Fit an image or video', picture: 'Image or video', target: 'Fit into', other: 'Other',
+      inside: 'Whole image', cover: 'No bars', exact: 'Exact fit, no bars', still: 'Exact fit, nothing is cropped',
+      barsX: 'Bars: {a} px left, {b} px right', barsY: 'Bars: {a} px top, {b} px bottom', barX: 'Bars: {a} px on each side', barY: 'Bars: {a} px top and bottom',
+      cutX: 'Cropped: {a} px left, {b} px right, {part} in total', cutY: 'Cropped: {a} px top, {b} px bottom, {part} in total', cutsX: 'Cropped: {a} px on each side, {part} in total', cutsY: 'Cropped: {a} px top and bottom, {part} in total',
+      smaller: 'Scale down to {size}', bigger: 'Scale up to {size}', keep: 'No resizing needed: {size}', scale: 'scale {n}',
+      copy: 'Copy', copied: 'Copied', failed: 'Couldn’t copy', summary: 'Image {a}, screen {b}',
+    },
+    me: {
+      physical: 'Physical resolution', logical: 'Logical resolution', logicalNote: 'websites measure in these points', ratio: 'Aspect ratio', scale: 'Scale', scaleNote: 'system and browser together, physical pixels per point: {n}',
+      window: 'Page window', rate: 'Refresh rate', hertz: 'about {n} Hz', measuring: 'measuring…', unknown: 'couldn’t measure', depth: 'Color depth', bits: '{n} bits per pixel', depthNote: 'as reported by the browser',
+      orientation: 'Orientation', landscape: 'landscape', portrait: 'portrait', square: 'square screen',
+      zoom: 'The page seems to be zoomed to {zoom}: in that case the real resolution is {size}. Press Ctrl+0 to get the exact number.',
+      odd: 'This resolution is unusual. If the page is zoomed in or out, press Ctrl+0: page zoom affects the result.',
+      round: 'The scale is fractional and the browser rounds sizes, so the number may be off by 1–2 pixels.',
+      apple: 'iPhone and iPad report the size they draw at. On some models the panel itself has fewer pixels.',
+      hidden: 'Firefox with tracking protection reports the window size instead of the screen, so the number may not be real.',
+      place: 'Among common formats', yours: 'your screen', placeNote: 'Compared by the number of pixels. A portrait screen is drawn on its side.',
+      size: 'Actual size', diagonal: 'Diagonal, inches', ask: 'The browser doesn’t know the diagonal. Enter it to see centimeters and pixel density. It will be remembered.',
+      send: 'Add to comparison', instead: 'Put in place of screen {n}',
+      tests: 'Full-screen test', lines: 'Pixel sharpness', fills: 'Dead pixels', linesNote: 'Lines one pixel wide. If they look even, the screen runs at its native resolution.', fillsNote: 'Solid colors. A dead pixel shows up as a dot of another color.',
+    },
+    check: {
+      title: 'Screen test', vertical: 'Vertical lines, 1 pixel wide', horizontal: 'Horizontal lines, 1 pixel wide', white: 'White', black: 'Black', red: 'Red', green: 'Green', blue: 'Blue', gray: 'Gray',
+      good: 'Even lines mean native resolution. Ripples or thick lines mean the picture is being scaled.', help: 'Next: click or arrow keys. Exit: Escape', close: 'End the test',
+    },
   },
 
   units: {
