@@ -382,7 +382,13 @@
         return times(a, plus(times(d(n), f1('ln', x)), over(times(n, dx), x)));
       }
       case 'diff': { const inner = expandDiff(a); if (inner) return d(inner); break; }
-      case 'int': if (a.lo === undefined && A.key(a.v) === k) return a.x; break;
+      case 'int': { // d/dx ∫ₐˣ f(t) dt = f(x)
+        if (a.lo === undefined) { if (A.key(a.v) === k) return a.x; break; }
+        const v = A.key(a.v), binds = (n) => ['int', 'lim', 'diff'].includes(n.t);
+        if (A.some(a.x, binds) || (v !== k && A.freeVars(a.x).includes(k))) break;
+        const at = (e) => { const de = d(e), put = (n) => (n.t === 'sym' && A.key(n) === v ? e : A.children(n).length ? A.map(n, put) : n); return de === ZERO ? ZERO : times(put(a.x), de); };
+        return plus(at(a.hi), minus(at(a.lo)));
+      }
       default:
     }
     throw new Unsupported(a.t);

@@ -11,19 +11,20 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/theme.css?v=432086bb">
-  <link rel="stylesheet" href="css/math.css?v=432086bb">
-  <link rel="stylesheet" href="css/app.css?v=432086bb">
-  <link rel="stylesheet" href="css/tools.css?v=432086bb">
-  <link rel="stylesheet" href="css/screens.css?v=432086bb">
+  <link rel="stylesheet" href="css/theme.css?v=1d9543fd">
+  <link rel="stylesheet" href="css/math.css?v=1d9543fd">
+  <link rel="stylesheet" href="css/app.css?v=1d9543fd">
+  <link rel="stylesheet" href="css/tools.css?v=1d9543fd">
+  <link rel="stylesheet" href="css/screens.css?v=1d9543fd">
+  <link rel="stylesheet" href="css/graphs.css?v=1d9543fd">
   <!-- Язык, тема и цвет применяются здесь, до первой отрисовки. Слов в разметке нет: data-text и data-label это ключи из js/i18n -->
-  <script src="js/namespace.js?v=432086bb"></script>
-  <script src="js/i18n/ru.js?v=432086bb"></script>
-  <script src="js/i18n/en.js?v=432086bb"></script>
-  <script src="js/i18n/i18n.js?v=432086bb"></script>
-  <script src="js/ui/storage.js?v=432086bb"></script>
-  <script src="js/ui/settings.js?v=432086bb"></script>
-  <script src="js/ui/theme.js?v=432086bb" data-ui></script>
+  <script src="js/namespace.js?v=1d9543fd"></script>
+  <script src="js/i18n/ru.js?v=1d9543fd"></script>
+  <script src="js/i18n/en.js?v=1d9543fd"></script>
+  <script src="js/i18n/i18n.js?v=1d9543fd"></script>
+  <script src="js/ui/storage.js?v=1d9543fd"></script>
+  <script src="js/ui/settings.js?v=1d9543fd"></script>
+  <script src="js/ui/theme.js?v=1d9543fd" data-ui></script>
 </head>
 <body>
   <div id="app">
@@ -53,68 +54,77 @@
   <!-- Порядок важен. Тесты (tests/load.js) берут список файлов отсюда;
        скрипты с data-ui работают с DOM и в Node не загружаются. Worker получает отсюда же файлы ядра.
        ?v=… одинаков у всех файлов и ставится командой npm run version. -->
-  <script src="vendor/nerdamer/nerdamer.js?v=432086bb"></script>
-  <script src="js/core/ast.js?v=432086bb"></script>
-  <script src="js/core/parse.js?v=432086bb"></script>
-  <script src="js/core/print.js?v=432086bb"></script>
-  <script src="js/core/numeric.js?v=432086bb"></script>
-  <script src="js/core/precise.js?v=432086bb"></script>
-  <script src="js/engine/exact.js?v=432086bb"></script>
-  <script src="js/engine/cas.js?v=432086bb"></script>
-  <script src="js/engine/evaluate.js?v=432086bb"></script>
-  <script src="js/engine/angles.js?v=432086bb"></script>
-  <script src="js/engine/forms.js?v=432086bb"></script>
-  <script src="js/engine/derive.js?v=432086bb"></script>
-  <script src="js/engine/limit.js?v=432086bb"></script>
-  <script src="js/engine/approach.js?v=432086bb"></script>
-  <script src="js/engine/roots.js?v=432086bb"></script>
-  <script src="js/engine/equation.js?v=432086bb"></script>
-  <script src="js/engine/inequality.js?v=432086bb"></script>
-  <script src="js/engine/rays.js?v=432086bb"></script>
-  <script src="js/engine/cases.js?v=432086bb"></script>
-  <script src="js/engine/system.js?v=432086bb"></script>
-  <script src="js/engine/rational.js?v=432086bb"></script>
-  <script src="js/engine/integral.js?v=432086bb"></script>
-  <script src="js/engine/integrals.js?v=432086bb"></script>
-  <script src="js/engine/calculus.js?v=432086bb"></script>
-  <script src="js/engine/solve.js?v=432086bb"></script>
-  <script src="js/editor/formula.js?v=432086bb"></script>
-  <script src="js/editor/model.js?v=432086bb"></script>
-  <script src="js/tools/number.js?v=432086bb"></script>
-  <script src="js/tools/prices.js?v=432086bb"></script>
-  <script src="js/tools/pair.js?v=432086bb"></script>
-  <script src="js/tools/units.js?v=432086bb"></script>
-  <script src="js/tools/currency.js?v=432086bb"></script>
-  <script src="js/tools/screens.js?v=432086bb"></script>
-  <script src="js/ui/layout.js?v=432086bb"></script>
-  <script src="js/ui/answer.js?v=432086bb"></script>
-  <script src="js/ui/tips.js?v=432086bb"></script>
-  <script src="js/ui/icons.js?v=432086bb"></script>
-  <script src="js/ui/keys.js?v=432086bb"></script>
-  <script src="js/ui/groups.js?v=432086bb"></script>
-  <script src="js/ui/route.js?v=432086bb"></script>
-  <script src="js/ui/physical.js?v=432086bb"></script>
-  <script src="js/ui/history.js?v=432086bb"></script>
-  <script src="js/ui/runner.js?v=432086bb"></script>
-  <script src="js/ui/render.js?v=432086bb" data-ui></script>
-  <script src="js/ui/tooltip.js?v=432086bb" data-ui></script>
-  <script src="js/ui/popup.js?v=432086bb" data-ui></script>
-  <script src="js/ui/keyboard.js?v=432086bb" data-ui></script>
-  <script src="js/ui/sheet.js?v=432086bb" data-ui></script>
-  <script src="js/ui/menu.js?v=432086bb" data-ui></script>
-  <script src="js/ui/screens.js?v=432086bb" data-ui></script>
-  <script src="js/ui/prices.js?v=432086bb" data-ui></script>
-  <script src="js/ui/parts.js?v=432086bb" data-ui></script>
-  <script src="js/ui/picker.js?v=432086bb" data-ui></script>
-  <script src="js/ui/converter.js?v=432086bb" data-ui></script>
-  <script src="js/ui/currency.js?v=432086bb" data-ui></script>
-  <script src="js/ui/screens-stage.js?v=432086bb" data-ui></script>
-  <script src="js/ui/screens-compare.js?v=432086bb" data-ui></script>
-  <script src="js/ui/screens-fit.js?v=432086bb" data-ui></script>
-  <script src="js/ui/screens-check.js?v=432086bb" data-ui></script>
-  <script src="js/ui/screens-mine.js?v=432086bb" data-ui></script>
-  <script src="js/ui/screens-section.js?v=432086bb" data-ui></script>
-  <script src="js/ui/panels.js?v=432086bb" data-ui></script>
-  <script src="js/ui/app.js?v=432086bb" data-ui></script>
+  <script src="vendor/nerdamer/nerdamer.js?v=1d9543fd"></script>
+  <script src="js/core/ast.js?v=1d9543fd"></script>
+  <script src="js/core/parse.js?v=1d9543fd"></script>
+  <script src="js/core/print.js?v=1d9543fd"></script>
+  <script src="js/core/numeric.js?v=1d9543fd"></script>
+  <script src="js/core/precise.js?v=1d9543fd"></script>
+  <script src="js/engine/exact.js?v=1d9543fd"></script>
+  <script src="js/engine/cas.js?v=1d9543fd"></script>
+  <script src="js/engine/evaluate.js?v=1d9543fd"></script>
+  <script src="js/engine/angles.js?v=1d9543fd"></script>
+  <script src="js/engine/forms.js?v=1d9543fd"></script>
+  <script src="js/engine/derive.js?v=1d9543fd"></script>
+  <script src="js/engine/limit.js?v=1d9543fd"></script>
+  <script src="js/engine/approach.js?v=1d9543fd"></script>
+  <script src="js/engine/roots.js?v=1d9543fd"></script>
+  <script src="js/engine/equation.js?v=1d9543fd"></script>
+  <script src="js/engine/inequality.js?v=1d9543fd"></script>
+  <script src="js/engine/rays.js?v=1d9543fd"></script>
+  <script src="js/engine/cases.js?v=1d9543fd"></script>
+  <script src="js/engine/system.js?v=1d9543fd"></script>
+  <script src="js/engine/rational.js?v=1d9543fd"></script>
+  <script src="js/engine/integral.js?v=1d9543fd"></script>
+  <script src="js/engine/integrals.js?v=1d9543fd"></script>
+  <script src="js/engine/calculus.js?v=1d9543fd"></script>
+  <script src="js/engine/solve.js?v=1d9543fd"></script>
+  <script src="js/editor/formula.js?v=1d9543fd"></script>
+  <script src="js/editor/model.js?v=1d9543fd"></script>
+  <script src="js/tools/number.js?v=1d9543fd"></script>
+  <script src="js/tools/prices.js?v=1d9543fd"></script>
+  <script src="js/tools/pair.js?v=1d9543fd"></script>
+  <script src="js/tools/units.js?v=1d9543fd"></script>
+  <script src="js/tools/currency.js?v=1d9543fd"></script>
+  <script src="js/tools/screens.js?v=1d9543fd"></script>
+  <script src="js/tools/graphs.js?v=1d9543fd"></script>
+  <script src="js/tools/graphs-curve.js?v=1d9543fd"></script>
+  <script src="js/tools/graphs-points.js?v=1d9543fd"></script>
+  <script src="js/ui/layout.js?v=1d9543fd"></script>
+  <script src="js/ui/answer.js?v=1d9543fd"></script>
+  <script src="js/ui/tips.js?v=1d9543fd"></script>
+  <script src="js/ui/icons.js?v=1d9543fd"></script>
+  <script src="js/ui/keys.js?v=1d9543fd"></script>
+  <script src="js/ui/graphs-keys.js?v=1d9543fd"></script>
+  <script src="js/ui/graphs-search.js?v=1d9543fd"></script>
+  <script src="js/ui/groups.js?v=1d9543fd"></script>
+  <script src="js/ui/route.js?v=1d9543fd"></script>
+  <script src="js/ui/physical.js?v=1d9543fd"></script>
+  <script src="js/ui/history.js?v=1d9543fd"></script>
+  <script src="js/ui/runner.js?v=1d9543fd"></script>
+  <script src="js/ui/render.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/tooltip.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/popup.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/keyboard.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/sheet.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/menu.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/screens.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/prices.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/parts.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/picker.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/converter.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/currency.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/screens-stage.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/screens-compare.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/screens-fit.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/screens-check.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/screens-mine.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/screens-section.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/graphs-board.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/graphs-rows.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/graphs-cards.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/graphs-section.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/panels.js?v=1d9543fd" data-ui></script>
+  <script src="js/ui/app.js?v=1d9543fd" data-ui></script>
 </body>
 </html>

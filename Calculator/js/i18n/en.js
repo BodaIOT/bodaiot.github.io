@@ -1,7 +1,7 @@
 'use strict';
 // The same texts in English. Keys and {substitutions} must match ru.js: see tests/i18n.test.js. Usage is described in i18n.js.
 Calc.i18n.words.en = {
-  sections: { calculator: 'Calculator', prices: 'Price comparison', converter: 'Converter', currency: 'Currencies', screens: 'Screens' },
+  sections: { calculator: 'Calculator', graphs: 'Graphs', prices: 'Price comparison', converter: 'Converter', currency: 'Currencies', screens: 'Screens' },
 
   app: {
     menu: 'Sections', settings: 'Settings', history: 'History', clear: 'Clear input', closeMenu: 'Close menu', back: 'Back',
@@ -43,10 +43,11 @@ Calc.i18n.words.en = {
     off: 'This function isn’t ready yet.',
   },
   chrome: {
-    menu: ['Sections', 'Calculator, price comparison, unit converter, currencies and screens.'],
+    menu: ['Sections', 'Calculator, graphs, price comparison, unit converter, currencies and screens.'],
     settings: ['Settings', 'Theme, color, angles and language.'],
     clear: ['Clear input', 'What you typed stays in the history.'],
     calculator: ['Calculator', 'Arithmetic, equations, inequalities and systems.'],
+    graphs: ['Graphs', 'Lines from formulas, intersection points, sliders, tangents and areas.'],
     prices: ['Price comparison', 'Shows which item is the better deal when package sizes differ.'],
     converter: ['Converter', 'Length, mass, time, temperature and more.'],
     currency: ['Currencies', 'Conversion at the Bank of Russia rates.'],
@@ -292,5 +293,27 @@ Calc.i18n.words.en = {
     OMR: ['Omani rial', 'oman'], PLN: ['Polish zloty', 'poland'], SAR: ['Saudi riyal', 'saudi arabia'], RON: ['Romanian leu', 'romania'], XDR: ['SDR', 'special drawing rights imf'], SGD: ['Singapore dollar', 'singapore'], THB: ['Thai baht', 'thailand'],
     BDT: ['Bangladeshi taka', 'bangladesh'], TMT: ['Turkmenistani manat', 'turkmenistan'], CZK: ['Czech koruna', 'czechia crown'], SEK: ['Swedish krona', 'sweden'], ETB: ['Ethiopian birr', 'ethiopia'], RSD: ['Serbian dinar', 'serbia'], ZAR: ['South African rand', 'south africa'],
     KRW: ['South Korean won', 'korea'], MMK: ['Myanmar kyat', 'burma'], ILS: ['Israeli new shekel', 'israel'], BGN: ['Bulgarian lev', 'bulgaria'],
+  },
+
+  graphs: {
+    placeholder: 'Formula: y = x², x² + y² = 4, y < 2x…', list: 'Formulas', add: 'New formula', full: 'No more than {n} formulas fit. Delete some.', point: 'Point',
+    examples: 'For example', show: 'Show the line', hide: 'Hide the line', more: 'Color, tangent, area', drop: 'Delete formula', color: 'Line color', colors: 'Color {n}', formula: 'Formula {n}',
+    clear: 'Clear all', cleared: 'Everything was deleted.', dropped: 'Formula deleted.', undo: 'Undo', loading: 'Loading…', broken: 'Could not load the graph library. Reload the page.',
+    field: 'Graph area: arrows move it, plus and minus zoom', closer: 'Zoom in', farther: 'Zoom out', home: 'Back to the origin', fit: 'Show everything', square: 'Same scale on both axes', image: 'Save as image', file: 'graph',
+    nothing: 'The line is not in the visible area.', noFit: 'No special points, so this is the default scale.',
+    errors: {
+      incomplete: 'The formula is unfinished.', unsupported: 'This formula can’t be plotted.', calculus: 'Limits, indefinite integrals and high-order derivatives can’t be plotted.',
+      point: 'Write a point like this: (1, 2).', pointLetters: 'Point coordinates can’t contain x or y.', noEquals: 'A formula with y needs “=” or an inequality sign.', noXY: 'It needs x or y. Other letters are set with sliders.', letters: 'Too many letters.',
+    },
+    slider: 'Value of {name}', settings: 'Range and step of {name}', play: 'Animate {name}', pause: 'Stop {name}', min: 'from', max: 'to', step: 'step',
+    tangent: 'Tangent', tangentAdd: 'Draw a tangent', tangentAt: 'at x', slope: 'Slope', noTangent: 'There is no tangent at this point.',
+    area: 'Area', areaAdd: 'Find the area', areaWith: 'between the line and', axis: 'the x-axis', from: 'from x', to: 'to x', noArea: 'The area is not defined on this interval.', signed: 'Signed integral', remove: 'Remove',
+    points: 'Intersection points', zeros: 'Zeros', start: 'Crossing the y-axis', peaks: 'Turning points', min0: 'minimum', max0: 'maximum', searching: 'Looking for points…', none: 'No common points in the visible area.',
+    sameAll: 'The lines coincide.', samePart: 'The lines coincide along a whole section.', many: 'There are too many points, not all are shown.', infinite: 'There are infinitely many points; the visible ones are shown.', outside: 'Outside the visible area', rest: 'Show {n} more',
+    plot: 'Plot a graph',
+    keys: {
+      done: ['Done', 'Hides the keyboard to give the graph more room.'], enter: ['Next formula', 'Goes to the next row of the list.'], wipe: ['Clear formula', 'Clears this row, other formulas stay.'],
+      semi: ['Separator', 'Separates the coordinates of a point: (1, 2).'], x: ['Letter x', 'The horizontal coordinate.'], y: ['Letter y', 'The vertical coordinate.'], letter: ['Letter {name}', 'Its value is set with a slider.'],
+    },
   },
 };

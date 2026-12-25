@@ -21,6 +21,7 @@
   const section = (id) => ({ id, get title() { return Calc.i18n.t(`sections.${id}`); } });
   const sections = [
     section('calculator'),
+    section('graphs'),
     section('prices'),
     section('converter'),
     section('currency'),

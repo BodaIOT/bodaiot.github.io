@@ -99,7 +99,7 @@ test('производные: значения', () => table([
   ['diff(x^5,x)', 80, { x: 2 }], ['diff(x^5,x,2)', 160, { x: 2 }], ['diff(x^5,x,6)', 0, { x: 2 }], ['diff(x^5,x,0)', 32, { x: 2 }], ['diff(x^2,x)', 0, { x: 0 }], ['diff(3x,x)', 3, { x: 0 }], ['diff(5,x)', 0, { x: 1 }],
   ['diff(ln(x),x)', 0.5, { x: 2 }], ['diff(ln(x),x)', undefined, { x: -2 }], ['diff(abs(x),x)', -1, { x: -3 }], ['diff(abs(x),x)', undefined, { x: 0 }], ['diff(x^x,x)', 4 * (1 + log(2)), { x: 2 }],
   ['diff(cbrt(x),x)', 1 / 12, { x: -8 }], ['diff(x^(2/3),x)', -1 / 3, { x: -8 }], ['diff(sin(a*x),x,10)', -1024 * Math.sin(1), { x: 0.5, a: 2 }], ['diff(diff(x^2*y^3,x),y)', 24, { x: 1, y: 2 }], ['diff(log(2,x),x)', 1 / log(2), { x: 1 }],
-  ['diff(int(sin(x),x),x)', Math.sin(1), { x: 1 }], ['diff(e^x/x,x,3)', 2 * E * -1, { x: 1 }],
+  ['diff(int(sin(x),x),x)', Math.sin(1), { x: 1 }], ['diff(int(t^2,t,x,x^2),x)', 2 * 2 * 16 - 4, { x: 2 }], ['diff(e^x/x,x,3)', 2 * E * -1, { x: 1 }],
 ]));
 
 // Центральная разность четвёртого порядка с проверкой, что шаг подходит.

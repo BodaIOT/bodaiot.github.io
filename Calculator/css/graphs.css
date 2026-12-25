@@ -1,0 +1,122 @@
+/* Раздел «Графики». Общие части (.tool-head, .choice, .keyboard) в tools.css и app.css.
+   Вертикальный экран: поле, список, клавиатура сверху вниз. Горизонтальный: список слева, поле справа, клавиатура снизу во всю ширину. */
+
+/* Линии: восемь цветов, на белом не светлее 4,5 : 1, на тёмном не темнее. Соседние по порядку различимы и при дальтонизме */
+:root, [data-theme="light"] {
+  --graph-1: #1f5fd0; --graph-2: #c8321e; --graph-3: #15773a; --graph-4: #8b35c4; --graph-5: #a35a00; --graph-6: #0b7285; --graph-7: #c0257e; --graph-8: #4a4a55;
+  --graph-minor: #f1f1f3; --graph-major: #dcdce0; --graph-axis: #55555c; --graph-label: #55555c; --accent-ui-solid: #eb1e77;
+}
+[data-theme="dark"] {
+  --graph-1: #6ea8ff; --graph-2: #ff7a63; --graph-3: #5fd38a; --graph-4: #cf97ff; --graph-5: #f2b84b; --graph-6: #4fd0e0; --graph-7: #ff86c2; --graph-8: #c3c3cc;
+  --graph-minor: #1b1b1f; --graph-major: #2f2f36; --graph-axis: #9a9aa3; --graph-label: #a6a6ae; --accent-ui-solid: #ff5c9f;
+}
+
+.section-body.graphs { display: grid; grid-template: "field" minmax(150px, 46%) "side" minmax(0, 1fr) "keys" auto / minmax(0, 1fr); overflow: hidden; }
+.graphs-field { grid-area: field; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--page); border-bottom: 1px solid var(--line); }
+.graphs-side { grid-area: side; min-width: 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--tab-border) transparent; padding: 0 0 24px 6px; scroll-padding: 4px 0; }
+.graphs-keyboard { grid-area: keys; min-width: 0; }
+.graphs:has(.graphs-keyboard:not([hidden])) { grid-template-rows: minmax(120px, 1.1fr) minmax(0, 1fr) auto; }
+
+/* ---- Поле ---- */
+.graphs-board { position: absolute; left: 0; top: 0; overflow: hidden; touch-action: none; cursor: grab; }
+.graphs-board:active { cursor: grabbing; }
+.graphs-board svg { display: block; touch-action: none; }
+.graphs-board text { font-family: "Roboto", sans-serif; font-size: 12px; user-select: none; pointer-events: none; paint-order: stroke; stroke: var(--page); stroke-width: 3px; stroke-linejoin: round; }
+.graphs-field:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: -2px; }
+.graph-bar { position: absolute; right: 6px; bottom: 6px; display: flex; border-radius: 12px; background: var(--header); box-shadow: 0 0 4px var(--shadow); opacity: .94; }
+.graph-tag { position: absolute; padding: 3px 8px; border-radius: 6px; background: var(--popup); color: var(--text); font-size: 13px; line-height: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 0 4px var(--shadow-popup); pointer-events: none; }
+.graph-toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); margin: 0; padding: 6px 12px; border-radius: 8px; background: var(--popup); color: var(--text-soft); font-size: 13px; line-height: 18px; text-align: center; box-shadow: 0 0 4px var(--shadow-popup); pointer-events: none; }
+
+.graph-button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--text-soft); touch-action: manipulation; }
+.graph-button .icon { width: 24px; height: 24px; }
+.graph-button:active, .graph-dot:active { background: var(--key-pressed); }
+.graph-square { font-size: 13px; font-weight: 500; }
+@media (hover: hover) { button.graph-button:hover, button.graph-dot:hover, .graph-point:hover { background: var(--key-digit); } }
+
+/* ---- Формулы ---- */
+.graphs-side .tool-head { padding-left: 8px; gap: 2px; }
+.graphs-side .head-button { margin: 0; }
+.graphs-rows { list-style: none; margin: 0; padding: 0; }
+.graph { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; border-top: 1px solid var(--line); }
+.graph-dot { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; touch-action: manipulation; }
+.graph-circle { display: inline-block; flex: none; width: 20px; height: 20px; border: 2px solid var(--color); border-radius: 50%; background: var(--color); }
+.graph.off .graph-dot .graph-circle { background: none; }
+.graph.off .graph-formula { opacity: .5; }
+.graph-dot-new { color: var(--text-muted); }
+.graph-dot-new .icon { width: 22px; height: 22px; }
+.graph-formula { min-width: 0; min-height: 48px; display: flex; align-items: center; overflow: auto hidden; scrollbar-width: none; line-height: 0; cursor: text; touch-action: pan-x pan-y; }
+.graph-formula::-webkit-scrollbar { display: none; }
+.graph-formula > .math { flex: none; margin: 8px 12px 8px 4px; }
+.graph-formula:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: -2px; border-radius: 8px; }
+.graph-add { padding-left: 4px; font-size: 15px; line-height: 20px; color: var(--text-muted); }
+.graph.edited { box-shadow: inset 3px 0 0 var(--accent-ui); background: var(--header); }
+.graph-edit { flex: 1 1 auto; min-width: 0; }
+.graph-edit.math-field { padding: 8px 24px 8px 4px; }
+.graph-edit .math-placeholder { font-size: 15px; line-height: 24px; }
+.graph-note { grid-column: 2 / -1; margin: 0; padding: 0 8px 8px 4px; font-size: 13px; line-height: 17px; color: var(--text-muted); }
+.graph-note.bad { color: var(--no); }
+.graph-details { grid-column: 1 / -1; padding: 0 0 8px; }
+.graph-swatches { display: grid; grid-template-columns: repeat(8, minmax(0, 44px)); }
+.graph-swatch { height: 44px; display: grid; place-items: center; border-radius: 12px; touch-action: manipulation; }
+.graph-swatch[aria-pressed="true"] .graph-circle { outline: 2px solid var(--text); outline-offset: 3px; }
+.graph-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 8px 0; }
+.graph-tools .choice, .graph-undo .choice { height: 44px; }
+.graph-tools .choice[aria-pressed="true"] { background: var(--tab-active); border-color: var(--tab-active); color: var(--tab-active-text); }
+.graph-undo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 6px 8px 0; padding: 4px 4px 4px 12px; border-radius: 12px; background: var(--key-digit); font-size: 14px; }
+.graph-undo p { margin: 0; }
+.graph-samples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 8px; border-top: 1px solid var(--line); }
+.graph-samples p { width: 100%; }
+.graph-sample { height: 44px; padding: 0 14px; border: 1px solid var(--tab-border); border-radius: 99px; line-height: 0; touch-action: manipulation; }
+.graph-limit { padding: 10px 8px; border-top: 1px solid var(--line); }
+
+/* ---- Ползунки, касательная, площадь ---- */
+.graph-soft { margin: 0; font-size: 13px; line-height: 18px; color: var(--text-muted); }
+.graph-sliders { border-top: 1px solid var(--line); padding-top: 6px; }
+.graph-slider { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; padding-left: 8px; }
+.graph-field { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+.graph-letter { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; color: var(--text); line-height: 24px; }
+.graph-number { width: 66px; height: 44px; margin: 0; padding: 0 6px; border: 1px solid transparent; border-radius: 8px; background: none; font: 400 16px/24px "Roboto", sans-serif; color: var(--text); font-variant-numeric: tabular-nums; }
+.graph-limits .graph-number, .graph-fields .graph-number { border-color: var(--tab-border); }
+.graph-number:focus, .graph-select:focus-visible { border-color: var(--accent-ui); box-shadow: inset 0 0 0 1px var(--accent-ui); }
+.graph-range { width: 100%; min-width: 0; height: 44px; margin: 0; accent-color: var(--accent-ui); cursor: pointer; touch-action: pan-y; }
+.graph-range:focus-visible { outline: 2px solid var(--accent-ui); border-radius: 8px; }
+.graph-limits { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 12px; padding-bottom: 8px; }
+.graph-card { padding: 0 8px 10px; border-top: 1px solid var(--line); }
+.graph-card-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-right: -8px; }
+.graph-card-title { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--text-soft); }
+.graph-card-title .graph-circle { width: 11px; height: 11px; border: 0; }
+.graph-fields { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.graph-result { margin: 8px 0 0; padding-left: 9px; border-left: 4px solid var(--color); font-size: 18px; line-height: 26px; font-weight: 500; overflow-wrap: anywhere; }
+.graph-result + .graph-soft { padding: 2px 0 0 13px; }
+.graph-wide { display: flex; margin-bottom: 6px; }
+.graph-select { flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 8px; border: 1px solid var(--tab-border); border-radius: 8px; background: var(--page); font: 400 16px/22px "Roboto", sans-serif; color: var(--text); }
+
+/* ---- Точки ---- */
+.graph-group { padding: 10px 8px 4px; border-top: 1px solid var(--line); }
+.graph-list { list-style: none; margin: 2px -8px 0; padding: 0; }
+.graph-point { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; width: 100%; min-height: 44px; padding: 4px 8px; border-radius: 10px; text-align: left; font-size: 15px; line-height: 20px; font-variant-numeric: tabular-nums; touch-action: manipulation; }
+.graph-exact { line-height: 0; }
+.graph-kind { margin-left: auto; font-size: 13px; color: var(--text-muted); }
+.graph-groups.stale { opacity: .5; }
+.graph-status { padding: 10px 8px; }
+.graph-status:empty { display: none; }
+
+@media (orientation: portrait) and (min-width: 620px) { .graphs-side { padding-left: 14px; padding-right: 8px; } }
+@media (orientation: landscape) {
+  .section-body.graphs { grid-template: "side field" minmax(0, 1fr) "keys keys" auto / clamp(270px, 32%, 400px) minmax(0, 1fr); }
+  .graphs:has(.graphs-keyboard:not([hidden])) { grid-template-rows: minmax(0, 1fr) auto; }
+  .graphs-field { border-bottom: 0; border-left: 1px solid var(--line); }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .graphs-side .tool-head { min-height: 44px; }
+}
+/* На телефоне при вводе поле маленькое: у края остаются масштаб и «Показать всё» */
+@media (max-width: 619px), (max-height: 480px) {
+  .graphs:has(.graphs-keyboard:not([hidden])) .graph-bar > :is(:nth-child(2), :nth-child(4)) { display: none; }
+}
+
+/* Кнопка под ответом калькулятора */
+.plot { display: flex; align-items: center; gap: 4px; height: 44px; margin: 10px 0 0 calc(var(--edge, 16.67px) - 8px); padding: 0 14px 0 8px; border-radius: 99px; font-size: 14px; color: var(--text-soft); touch-action: manipulation; }
+.plot .icon { width: 24px; height: 24px; }
+.plot:active { background: var(--key-pressed); }
+@media (hover: hover) { .plot:hover { background: var(--key-digit); } }

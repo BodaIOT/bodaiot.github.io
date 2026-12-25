@@ -90,7 +90,7 @@
   const PI = (den) => () => [{ t: 'frac', num: ['π'], den: [den] }];
   const READY = { 'pi/2': PI('2'), 'pi/3': PI('3'), 'pi/4': PI('4'), 'pi/6': PI('6'), '2pi': () => ['2', 'π'] };
   const ACTIONS = ['paren', 'frac', 'left', 'right', 'up', 'down', 'home', 'end', 'enter', 'backspace', 'delete', 'clear'];
-  const OUTPUT_ONLY = ['≠', '≈', 'i']; // бывают в ответах; букву i вводит только type
+  const OUTPUT_ONLY = ['≠', '≈', 'i', ';']; // бывают в ответах; букву i вводит только type, «;» — раздел «Графики»
   const SIGNS = [...F.CHARS].filter((c) => !OUTPUT_ONLY.includes(c));
   const COMMANDS = [...SIGNS, ...Object.keys(SIMPLE), ...Object.keys(POSTFIXES), ...Object.keys(READY), ...ACTIONS];
 

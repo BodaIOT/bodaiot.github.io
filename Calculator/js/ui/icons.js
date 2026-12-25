@@ -140,6 +140,10 @@
     menu: path('M-20 -13H20M-20 0H20M-20 13H20', 5.8, ROUND),
     calculator: '<rect x="-20" y="-25" width="40" height="50" rx="7" fill="none" stroke="currentColor" stroke-width="5.6"/>' + path('M-9 -12.5H9', 5.6, ROUND)
       + [1.5, 12.5].flatMap((y) => [-9.5, 0, 9.5].map((x) => `<circle cx="${x}" cy="${y}" r="3.1"/>`)).join(''),
+    graphs: path('M-22 -24V22H24', 5.6, ROUND) + path('M-12 -14C-8 18 6 18 20 -20', 5.6, ROUND),
+    minus: path('M-15 0H15', 5.8, ROUND), home: path('M-21 -1L0 -21L21 -1M-14 -6V19H14V-6', 5.4, ROUND), fit: path('M-21 -9V-21H-9M9 -21H21V-9M21 9V21H9M-9 21H-21V9', 5.4, ROUND),
+    image: '<rect x="-23" y="-19" width="46" height="38" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="-9" cy="-6" r="4"/>' + path('M-20 14L-6 2L3 9L11 1L21 10', 4.6, ROUND),
+    dots: '<circle cx="-15" r="4.4"/><circle r="4.4"/><circle cx="15" r="4.4"/>', play: path('M-9 -15L15 0L-9 15Z', 5, ROUND), pause: path('M-8 -14V14M8 -14V14', 6.4, ROUND),
     prices: path('M-23 -18Q-23 -23 -18 -23H-1.5Q0.5 -23 2 -21.5L22 -1.5Q24.5 1 22 3.5L3.5 22Q1 24.5 -1.5 22L-21.5 2Q-23 0.5 -23 -1.5Z', 5.6, ROUND) + '<circle cx="-11" cy="-11" r="4"/>',
     converter: path('M-22 -10H22M12 -20L22 -10L12 0M22 11H-22M-12 1L-22 11L-12 21', 5.6, ROUND),
     currency: '<circle r="25" fill="none" stroke="currentColor" stroke-width="5.4"/>' + path('M-5 14V-13H3A7.5 7.5 0 0 1 3 2H-10M-10 8.5H3', 5, ROUND),
