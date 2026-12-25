@@ -1331,6 +1331,7 @@
           if (!Number.isFinite(x) || (Math.abs(x) < 1e-300 && (x || Math.abs(k) > 60)) || Math.abs(x) > 1e300) return null;
           const y = inner({ [task.key]: x });
           if (y === undefined || Math.abs(y - want) > 1e-7 * Math.max(1, Math.abs(want))) return false;
+          if (Math.abs(k) > 60 && !(Math.abs(inner({ [task.key]: x * (1 + 3e-16) }) - y) < 1e-8)) return null; // sin(1/(x − 1)) у самой единицы: цифр x не хватает
           if (!numeric.holds(task.ast, { [task.key]: x }, { ...options, tolerance: 1e-6 })) throw new Hard('корень не подошёл');
           return true;
         };
