@@ -178,6 +178,7 @@
     async function picture() {
       const scale = 2, copy = b.renderer.svgRoot.cloneNode(true);
       for (const o of copy.querySelectorAll('foreignObject')) o.remove();
+      for (const o of copy.querySelectorAll('text')) for (const [k, v] of Object.entries({ 'paint-order': 'stroke', stroke: ink.page, 'stroke-width': 3, 'stroke-linejoin': 'round' })) o.setAttribute(k, v); // стили страницы в картинку не попадают
       for (const [k, v] of Object.entries({ xmlns: 'http://www.w3.org/2000/svg', width: w * scale, height: h * scale, viewBox: `0 0 ${w} ${h}`, 'font-family': 'Roboto, Arial, sans-serif' })) copy.setAttribute(k, v);
       const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], { type: 'image/svg+xml' }));
       try {

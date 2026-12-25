@@ -19,7 +19,8 @@
   const save = () => { clearTimeout(saving); saving = setTimeout(saveNow, SAVE); };
   function saveNow() { clearTimeout(saving); if (S) store.set('graphs', { ...S, items: S.items.filter((i) => i.rows[0].length) }); }
   window.addEventListener('pagehide', saveNow);
-  const nextId = () => Math.max(0, ...S.items.map((i) => i.id)) + 1;
+  let last = 0; // номера не повторяются и после «Очистить всё»: по ним «Вернуть» отличает новое от удалённого
+  const nextId = () => (last = Math.max(last, ...S.items.map((i) => i.id)) + 1);
   const newItem = (rows) => ({ id: nextId(), rows, color: G.freeColor(S.items), hidden: false });
 
   function section({ body, column, signal, runner }) {
@@ -49,7 +50,7 @@
       edit,
       toggle(id) { const i = itemOf(id); i.hidden = !i.hidden; changed(); },
       color(id, c) { itemOf(id).color = c; changed(); },
-      drop(id) { remember(t('graphs.dropped')); if (editing === id) finish(); S.items = S.items.filter((i) => i.id !== id); changed(); },
+      drop(id) { remember(t('graphs.dropped')); if (editing === id) finish(); last = Math.max(last, id); S.items = S.items.filter((i) => i.id !== id); changed(); },
       tangent(id) { S.tangent = S.tangent?.id === id ? null : { id, x: startAt(id) }; changed(); },
       area(id) { const w = 90 / S.view.sx, x = startAt(id); S.area = S.area?.id === id ? null : { id, other: null, from: snap(x - w, S.view.sx), to: snap(x + w, S.view.sx) }; changed(); },
     });
@@ -62,9 +63,9 @@
     const area = cards.area({ move(part) { Object.assign(S.area, part); changed(); }, other(id) { S.area.other = id; changed(); }, remove() { S.area = null; changed(); } });
     const points = cards.points({ pick });
     const title = make('h2', 'tool-title', t('graphs.list'));
-    const clear = button('head-button', () => { remember(t('graphs.cleared')); finish(); S = G.start(); playing.clear(); changed(); look(home()); }, t('graphs.clear'));
+    const clear = button('head-button', () => { remember(t('graphs.cleared')); finish(); last = Math.max(last, ...S.items.map((i) => i.id)); S = G.start(); playing.clear(); changed(); look(home()); }, t('graphs.clear'));
     const point = button('head-button', () => { edit('new'); if (editing !== 'new') return; ed.insert(['(', ';', ')']); ed.setCursor([0], 1); typed(); }, t('graphs.point'));
-    const undoText = make('p', ''), undo = make('div', 'graph-undo', undoText, button('choice', () => { S = before; before = null; undo.hidden = true; finish(); changed(); }, t('graphs.undo')));
+    const undoText = make('p', ''), undo = make('div', 'graph-undo', undoText, button('choice', () => { S = G.restore(before, S); before = null; undo.hidden = true; finish(); changed(); }, t('graphs.undo')));
     undo.hidden = true;
     undo.setAttribute('role', 'status');
     const samples = make('div', 'graph-samples', make('p', 'graph-soft', t('graphs.examples')));
@@ -235,6 +236,8 @@
     }
     function tell(text) { toast.textContent = text; toast.hidden = false; clearTimeout(message); message = setTimeout(() => { toast.hidden = true; }, 4000); }
     async function picture() {
+      if (!board) return;
+      if (frame || quick) { cancelAnimationFrame(frame); quick = false; drawFrame(); } // на картинке то, что есть сейчас, и точно
       try {
         const url = URL.createObjectURL(await board.picture()), a = make('a', '');
         Object.assign(a, { href: url, download: `${t('graphs.file')}.png` });
@@ -244,7 +247,7 @@
     }
 
     // ---- Кадр ----
-    const search = Calc.ui.graphsSearch({ runner, found(list) { groups = list; fresh = signature(); drawPoints(); drawList(false); } });
+    const search = Calc.ui.graphsSearch({ runner, found(list, job) { if (job.sign !== signature()) return; groups = list; fresh = job.sign; drawPoints(); drawList(false); } });
     let fresh = '';
     const signature = () => JSON.stringify([S.view, size(), lines.filter((l) => l.shown).map((l) => [l.id, l.key, l.item.color, l.base.letters.map((k) => S.sliders[k].value)])]);
     const shape = (l, box) => { // линия и заливка просят одно и то же, поэтому помним последнее
@@ -308,7 +311,7 @@
       const values = sync(), job = { lines: lines.filter((l) => l.shown && l.model.kind !== 'point' && !l.model.region).map((l) => ({ id: l.id, color: l.color, base: l.base, model: l.model })), angle: prefs.value.angle, values };
       const { w, h } = size();
       Object.assign(job, { box: G.box(S.view, w, h), size: Math.min(1 / S.view.sx, 1 / S.view.sy) });
-      const now = signature();
+      const now = job.sign = signature();
       if (fresh !== now) {
         const list = quick ? search.now(job) : null;
         if (list) { groups = list; fresh = now; }
@@ -331,7 +334,7 @@
       const dots = nothing && l.model.kind === 'curve' && !l.model.region ? G.curve.dots(l.curve.zero, box).filter(([x, y]) => P.holds(l.model, x, y, 1 / S.view.sx)) : [];
       notes.set(l.id, { dots, nothing: nothing && !dots.length });
     }
-    function moved() { quick = true; frame ||= requestAnimationFrame(drawFrame); save(); }
+    function moved() { search.stop(); quick = true; frame ||= requestAnimationFrame(drawFrame); save(); }
 
     function rowState() {
       return { editing, field, full: S.items.length >= G.MOST, info(id) {

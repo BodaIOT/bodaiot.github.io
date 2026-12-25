@@ -199,3 +199,17 @@ test('«;» калькулятору не нужна: ни в клавишах, 
   ed.type?.(';');
   assert.deepEqual(ed.rows, [[]]);
 });
+
+test('«Вернуть»: удалённое на прежних местах, а сделанное с тех пор остаётся', () => {
+  const item = (id, text) => ({ id, rows: [[...text]], color: 0, hidden: false }), ids = (s) => s.items.map((i) => i.id);
+  const before = { ...G.start(), items: [item(1, 'x'), item(2, 'a'), item(3, 'b')], sliders: { a: G.slider() }, view: { x: 1, y: 1, sx: 9, sy: 9 }, tangent: { id: 2, x: 1 } };
+  const dropped = { ...before, items: [item(1, '7'), item(3, 'b'), item(4, 'x')], view: { x: 5, y: 5, sx: 9, sy: 9 }, tangent: null };
+  const back = G.restore(before, dropped);
+  assert.deepEqual(ids(back), [1, 2, 3, 4]);
+  assert.deepEqual(back.items[0].rows, [['7']]); // правка после удаления не пропала
+  assert.equal(back.view.x, 5);
+  assert.deepEqual(back.tangent, { id: 2, x: 1 });
+  const cleared = G.restore(before, G.start());
+  assert.deepEqual(cleared, before);
+  assert.deepEqual(ids(G.restore(before, { ...G.start(), items: [item(4, 'x')] })), [1, 2, 3, 4]);
+});

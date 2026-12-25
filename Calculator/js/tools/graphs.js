@@ -14,6 +14,7 @@
 //   fix(model, values)      подставить значения ползунков: тот же вид, но без букв. Углы в радианах уже после read
 //   value(text), text(v)    число ползунка из набранного (undefined — не число); число для показа, знак дроби по языку
 //   start(), clean(saved)   пустой список; починить прочитанное из хранилища
+//   restore(before, now)    «Вернуть» после удаления: удалённое на прежних местах, а сделанное с тех пор остаётся
 //   letters(items, angle)   все буквы видимых и скрытых формул по алфавиту
 //   slider(), limit(s)      ползунок по умолчанию; привести значение к границам и шагу
 //   view, move, zoom …      поле: { x, y, sx, sy } — центр и сколько px в единице
@@ -182,6 +183,12 @@
     return count.indexOf(Math.min(...count));
   };
   const sizeOf = (row) => row.reduce((n, c) => n + 1 + (typeof c === 'string' ? 0 : F.slots(c).reduce((m, k) => m + sizeOf(c[k]), 0)), 0);
+  function restore(before, now) {
+    const kept = new Map(now.items.map((i) => [i.id, i])), old = new Set(before.items.map((i) => i.id));
+    const items = [...before.items.map((i) => kept.get(i.id) ?? i), ...now.items.filter((i) => !old.has(i.id))].slice(0, MOST);
+    const known = (part) => (part && items.some((i) => i.id === part.id) ? part : null);
+    return { items, sliders: { ...before.sliders, ...now.sliders }, view: now.items.length ? now.view : before.view, tangent: known(now.tangent ?? before.tangent), area: known(now.area ?? before.area) };
+  }
   function clean(saved) {
     const out = start();
     if (!saved || typeof saved !== 'object') return out;
@@ -261,7 +268,7 @@
   }
 
   Calc.tools.graphs = {
-    MOST, COLORS, X, Y, read, classify, fix, put, has, literal, text, value, limit, slider, start, clean, letters, freeColor,
+    MOST, COLORS, X, Y, read, classify, fix, put, has, literal, text, value, limit, slider, start, clean, restore, letters, freeColor,
     box, home, zoom, fit, square, limitView, step, ticks, fromInput,
   };
 })();

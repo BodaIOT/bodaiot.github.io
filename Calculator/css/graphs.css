@@ -21,7 +21,7 @@
 .graphs-board { position: absolute; left: 0; top: 0; overflow: hidden; touch-action: none; cursor: grab; }
 .graphs-board:active { cursor: grabbing; }
 .graphs-board svg { display: block; touch-action: none; }
-.graphs-board text { font-family: "Roboto", sans-serif; font-size: 12px; user-select: none; pointer-events: none; }
+.graphs-board text { font-family: "Roboto", sans-serif; font-size: 12px; user-select: none; pointer-events: none; paint-order: stroke; stroke: var(--page); stroke-width: 3px; stroke-linejoin: round; }
 .graphs-field:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: -2px; }
 .graph-bar { position: absolute; right: 6px; bottom: 6px; display: flex; border-radius: 12px; background: var(--header); box-shadow: 0 0 4px var(--shadow); opacity: .94; }
 .graph-tag { position: absolute; padding: 3px 8px; border-radius: 6px; background: var(--popup); color: var(--text); font-size: 13px; line-height: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 0 4px var(--shadow-popup); pointer-events: none; }

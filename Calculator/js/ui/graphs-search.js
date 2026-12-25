@@ -1,11 +1,12 @@
 'use strict';
-// «Графики»: очередь поиска особых точек. Сам поиск в tools/graphs-points.js, точные значения — решатель в Worker.
+// «Графики»: очередь поиска особых точек, DOM нет. Сам поиск в tools/graphs-points.js, точные значения — решатель в Worker.
 //
-//   const search = Calc.ui.graphsSearch({ runner: () => Calc.ui.runner(…), found(groups, busy) });
+//   const search = Calc.ui.graphsSearch({ runner: () => Calc.ui.runner(…), found(groups, задача) });
 //   search.start({ lines, box, size, values, angle })     прежний поиск отменяется
 //       lines: [{ id, color, base, model }]   base — до подстановки ползунков, model — после
 //   search.now(задача)                 то же сразу, если прошлый раз занял немного: → группы или null
 //   search.stop()                      отменить
+// Ответ приходит вместе со своей задачей: к этому времени на поле может быть уже другое.
 //
 // Группа: { key, kind: 'cross' | 'zeros' | 'start' | 'peaks', title, colors, points, notes, extra }.
 // Считаем порциями, чтобы страница не замирала; когда точки найдены, решатель по одной паре даёт точные значения.
@@ -43,8 +44,8 @@
   function graphsSearch({ runner: create, found }) {
     let timer = 0, id = 0, cost = Infinity;
 
-    function assemble(tasks, results, job, busy) {
-      found(tasks.map((task, i) => results[i] && group(task, results[i], job)).filter((g) => g && shown(g)), busy);
+    function assemble(tasks, results, job) {
+      found(tasks.map((task, i) => results[i] && group(task, results[i], job)).filter((g) => g && shown(g)), job);
     }
     function ask(tasks, results, job, mine) {
       const queue = tasks.map((task, i) => [task, results[i]]).filter(([task, r]) => (task.kind === 'cross' || task.kind === 'zeros') && !r.same && !solved.has(question(task, job)));
@@ -59,7 +60,7 @@
             if (solved.size >= REMEMBER) solved.delete(solved.keys().next().value);
             solved.set(key, result);
             if (mine !== id) return;
-            assemble(tasks, results, job, false);
+            assemble(tasks, results, job);
             if (!(runner.inline && performance.now() - start > HEAVY)) next(); // без Worker долгий расчёт держал бы страницу
           },
         });
@@ -79,7 +80,7 @@
         const busy = results.length < tasks.length;
         if (busy) { timer = setTimeout(go, 0); return; }
         cost = spent;
-        assemble(tasks, results, job, false);
+        assemble(tasks, results, job);
         ask(tasks, results, job, mine);
       })();
     }
