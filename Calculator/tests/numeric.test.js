@@ -138,7 +138,7 @@ test('определённые интегралы', () => table([
 
 test('расходящиеся и неопределённые интегралы — undefined, а не число', () => table([
   'int(1/x,x,-1,1)', 'int(1/x,x,-1,2)', 'int(1/(x-0.3),x,-1,1)', 'int(1/x,x,0,1)', 'int(1/(x-1),x,1,2)', 'int(1/(x-1),x,0,1)', 'int(1/x,x,1,inf)', 'int(1/x^2,x,-1,2)', 'int(1/(x-pi/3)^2,x,0,3)', 'int(tan(x),x,0,pi)',
-  'int(sin(x),x,0,inf)', 'int(x,x,0,inf)', 'int(ln(x),x,-1,1)', 'int(x,x)', 'lim(x,x,0)',
+  'int(sin(x),x,0,inf)', 'int(x,x,0,inf)', 'int(x^2,x,0,inf)', 'int(x^3,x,0,inf)', 'int(x^3+1,x,-inf,inf)', 'int(ln(x),x,-1,1)', 'int(x,x)', 'lim(x,x,0)',
 ].map((t) => [t, undefined])));
 
 test('holds: уравнения, неравенства, системы', () => {

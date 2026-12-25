@@ -67,7 +67,13 @@
     const other = C.nonzero.filter((v) => X.isFree(v) && !fixed.has(X.key(v)));
     const list = other.length ? equation.conditions(other.map((v) => ({ op: '≠', v }))) : [];
     const all = [...signs, ...C.conditions];
-    const implied = (c) => !derive.envs(A.freeVars(A.system([c, ...all])), all, 200).some((env) => !numeric.holds(c, env)) && [0, 1, -1].every((a) => { const env = Object.fromEntries(A.freeVars(c).map((k) => [k, a])); return numeric.holds(c, env) || !all.every((q) => numeric.holds(q, env)); });
+    const implied = (c) => {
+      const keys = A.freeVars(c), at = c.l.t === 'sym' ? numeric.value(c.r) : undefined;
+      if (all.every((q) => q.op === '≠')) return false; // a ≠ 1/2 ничего не говорит об a = −1/2
+      if (keys.length === 1 && at !== undefined) return !all.filter((q) => A.freeVars(q).join() === keys[0]).every((q) => numeric.holds(q, { [keys[0]]: at }));
+      return dull(c);
+    };
+    const dull = (c) => !derive.envs(A.freeVars(A.system([c, ...all])), all, 200).some((env) => !numeric.holds(c, env)) && [0, 1, -1].every((a) => { const env = Object.fromEntries(A.freeVars(c).map((k) => [k, a])); return numeric.holds(c, env) || !all.every((q) => numeric.holds(q, env)); });
     for (const c of list) if (!all.some((x) => A.equal(x, c)) && !(all.length && implied(c))) all.push(c);
     return all;
   }
@@ -99,7 +105,9 @@
   // Условия, появившиеся внутри узла, со связанной буквой key: снаружи они не видны. Должны выполняться там, где узел читает функцию
   function scoped(from, key, holds) {
     const own = C.conditions.slice(from).filter((c) => A.freeVars(c).includes(key));
-    if (!own.every(holds)) throw failed();
+    const zeros = C.nonzero.filter((v) => A.freeVars(forms.toAst(v)).includes(key));
+    if (!own.every(holds) || !zeros.every((v) => holds(A.rel('≠', forms.toAst(v), 0)))) throw failed();
+    C.nonzero = C.nonzero.filter((v) => !zeros.includes(v));
     C.conditions = C.conditions.filter((c, i) => i < from || !own.includes(c));
   }
   const samples = (keys, extra = [], count = 48) => derive.envs(keys, [...conditions(), ...extra], count);
@@ -210,6 +218,7 @@
     if (l.wave || r.wave) return { none: true };
     if (l.inf && l.inf === r.inf) return l;
     if (l.v && r.v && equal(l, r)) return r;
+    if (l.v && r.v) { const gap = X.sub(l.v, r.v); if (X.isFree(gap)) C.nonzero.push(gap); } // a·|x|/x: при a = 0 стороны совпадут
     const node = (q) => (q.inf ? infinite(q.inf) : q.node);
     return { none: true, sides: [node(l), node(r)] };
   }
@@ -218,14 +227,24 @@
     tick();
     const letters = A.freeVars(A.add(f, isInf(to) ? A.num(0) : to)).filter((k) => k !== key), way = { to, side };
     const envs = () => { const list = samples(letters); return letters.length ? list.filter((_, i) => i % Math.max(1, Math.floor(list.length / 6)) === 0).slice(0, 6) : list; };
-    const empties = envs().slice(0, 3).map((env) => approach.confirm(f, key, way, { empty: true }, env));
-    if (empties.length && empties.every((x) => x === 'yes')) return { empty: true };
-    try { return found(f, key, way, letters, envs, (v) => v); } catch (e) { // sin²x + cos²x: сперва упростить
+    // Функции рядом с точкой нет: ни при каких буквах или только при некоторых (√(ax) при x → ∞ и a < 0)
+    const many = letters.length ? derive.dense(samples(letters), A.add(...letters.map((k) => A.sym(...k.split('_')))), letters[0]).slice(0, 40) : [{}];
+    if (letters.length === 1) for (let i = -20; i <= 20; i++) { const env = { [letters[0]]: i / 8 + 0.013 }; if (conditions().every((c) => numeric.holds(c, env))) many.push(env); }
+    const empties = [], start = performance.now();
+    let seen = 0;
+    for (const env of many) { if (performance.now() - start > 250) break; seen++; if (approach.confirm(f, key, way, { empty: true }, env, 60) === 'yes') empties.push(env); }
+    if (empties.length && empties.length === seen && seen >= Math.min(many.length, 12)) return { empty: true };
+    const whole = (r) => { // ответ верен не при всех буквах, а по нему самому этого не видно
+      if (!empties.length || (r.v && empties.every((env) => numeric.value(r.node, env) === undefined))) return r;
+      if (letters.length === 1 && !C.given.length) throw new limit.Need(value(A.sym(...letters[0].split('_'))));
+      throw failed();
+    };
+    try { return whole(found(f, key, way, letters, envs, (v) => v)); } catch (e) { // sin²x + cos²x: сперва упростить
       if (!(e instanceof Stop) || e.answer.kind !== 'failed' || !A.some(f, (n) => n.t === 'fn')) throw e;
       let same = true;
       try { same = X.same(value(f), evaluate.tidy(value(f))); } catch (q) { if (!soft(q)) throw q; }
       if (same) throw e;
-      return found(f, key, way, letters, envs, evaluate.tidy);
+      return whole(found(f, key, way, letters, envs, evaluate.tidy));
     }
   }
   function found(f, key, way, letters, envs, prepare) {
@@ -239,7 +258,7 @@
     let claim = r;
     if (r.v) { const v = settle(r.v), [node] = X.isFree(v) ? writings(v) : [forms.toAst(evaluate.tidy(v))]; r = { v, node }; claim = { v: node }; }
     const list = [], start = performance.now();
-    for (const env of envs()) { if (performance.now() - start > 500 && list.length >= 3) break; list.push(approach.confirm(f, key, way, claim, env)); }
+    for (const env of envs()) { const spent = performance.now() - start; if (spent > 500 && list.length >= 3) break; if (spent > 1000) throw failed(); list.push(approach.confirm(f, key, way, claim, env, letters.length ? 250 : 400)); }
     if (list.includes('no') || list.filter((x) => x === 'yes').length < (letters.length ? 2 : 1)) throw failed();
     return r;
   }
@@ -356,7 +375,8 @@
     return z <= lo ? (line.up ? 1 : -1) : z >= hi ? (line.up ? -1 : 1) : 0;
   }
   const bad = (r) => r.kind === 'failed';
-  const alike = (a, b) => a.kind === b.kind && a.main.length === b.main.length && a.main.every((x, i) => forms.same(x, b.main[i]));
+  const alike = (a, b) => a.kind === b.kind && a.main.length === b.main.length && a.main.every((x, i) => forms.same(x, b.main[i]))
+    && !a.sides === !b.sides && (a.sides || []).every((x, i) => forms.same(x, b.sides[i])); // lim a/x: при a < 0 стороны меняются местами
   function split(ast, given, until, nested, v) {
     const [key] = A.freeVars(forms.toAst(v)), line = linear(v, key), known = implied(v, line, given);
     if (known) return attempt(ast, [...given, { v, s: known, implied: true }], until, nested);
@@ -367,14 +387,21 @@
     const zero = attempt(derive.replace(ast, key, forms.toAst(line.at)), given, until, nested + 1);
     const at = A.rel('=', line.node, forms.toAst(line.at));
     const strip = (r) => { const at0 = given.filter((q) => !q.implied).length, rest = (r.conditions || []).filter((_, i) => i !== at0), { conditions: _, ...own } = r; return rest.length ? { ...own, conditions: rest } : own; };
-    const rest = (r) => A.system(strip(r).conditions || []);
+    const rest0 = (r) => A.system(r.conditions || []), rest = (r) => rest0(strip(r));
     if (alike(plus, less) && A.equal(rest(plus), rest(less))) {
       const own = strip(plus);
       if (!bad(zero) && alike(plus, zero)) return own;
       return { ...own, conditions: [A.rel('≠', line.node, at.r), ...(own.conditions || [])] };
     }
     if (bad(zero) || zero.kind === 'cases') return plus;
-    const list = [{ on: plus.conditions.slice(0, 1), result: strip(plus) }, { on: [at], result: zero }, { on: less.conditions.slice(0, 1), result: strip(less) }];
+    let list = [{ on: plus.conditions.slice(0, 1), result: strip(plus) }, { on: [at], result: zero }, { on: less.conditions.slice(0, 1), result: strip(less) }];
+    // Расходится и при a = 0, и при a < 0: одна строка a ≤ 0
+    const side = [0, 2].find((i) => ['>', '<'].includes(list[i].on[0]?.op) && alike(list[i].result, zero) && A.equal(rest0(list[i].result), rest0(zero)));
+    if (side !== undefined) {
+      const { on: [q], result: own } = list[side];
+      list[side] = { on: [A.rel(`${q.op}=`, q.l, q.r)], result: own };
+      list = [list[0], list[2]];
+    }
     return result('cases', { variable: line.node, cases: line.up ? list : list.reverse() });
   }
 

@@ -467,10 +467,16 @@
     const l = lead(v);
     if (!l) return { v: X.ZERO };
     const own = waves(l.c);
+    if (own.length) amplitude(l.c);
     if (l.e.p > 0n) { if (own.length) bounded(l.c); return { v: X.ZERO }; }
     if (l.e.p < 0n) return { inf: signAt(l.c) };
     if (own.length) return calm(l.c);
     return limInf(X.same(l.c, v) ? down(v) : l.c);
+  }
+  // (a + 2)·sin t: предела нет, только если a + 2 ≠ 0
+  function amplitude(c) {
+    const f = Calc.engine.forms.factorPoly(c.n);
+    for (const u of [...f.m.map(({ g }) => X.genPow(g)), ...f.sums.map(([P]) => X.fromPoly(P))]) if (X.isFree(u) && !has(u)) S.size.push(u);
   }
   // Волны только в числителе: 1/sin t не ограничена
   function bounded(c) {
@@ -486,13 +492,15 @@
     const flat = X.isZero(X.sub(c, X.fromPoly(c.n))) ? c.n : null;
     if (!flat) throw new Wave();
     let still = X.ZERO, moving = false;
+    const sizes = [];
     for (const q of flat.values()) {
       const own = q.m.filter((f) => derive.hasGen(f.g, T) && isWave(f.g)), rest = X.fromPoly(X.poly(q.c, q.m.filter((f) => !own.includes(f))));
       if (!own.length) { still = X.add(still, rest); continue; }
       if (own.some((f) => f.e.q !== 1n)) throw new Wave();
       const l = limInf(rest);
-      if (!(l.v && X.isZero(l.v))) moving = true;
+      if (!(l.v && X.isZero(l.v))) { moving = true; sizes.push(l.v && X.isFree(l.v) ? l.v : null); }
     }
+    if (moving && !sizes.includes(null)) S.size.push(sizes[0]); // a·sin t + b
     if (moving) return spread(c) || { wave: true };
     return limInf(still);
   }
@@ -597,15 +605,15 @@
 
   function find(v, key, to, side, options = {}) {
     if (!derive.has(v, key)) return { v };
-    S = { depth: 0, wide: false, terms: 3, until: options.until || performance.now() + 1500, given: options.signs || new Map(), nonzero: options.nonzero || [], mrv: new Map(), waves: new Map(), zero: new Map(), ratio: new Map(), lead: new Map(), signs: new Map(), done: new Map() };
+    S = { depth: 0, wide: false, terms: 3, until: options.until || performance.now() + 1500, given: options.signs || new Map(), nonzero: options.nonzero || [], mrv: new Map(), waves: new Map(), zero: new Map(), ratio: new Map(), lead: new Map(), signs: new Map(), done: new Map(), size: [] };
+    const wave = () => { if (S.free) throw new Need(S.free); S.nonzero.push(...S.size); return { wave: true }; };
     try {
       const at = to.inf ? X.scale(t(), Q(BigInt(to.inf))) : X.add(to.v, X.scale(X.inverse(t()), Q(side === '-' ? -1n : 1n)));
       const r = limInf(gather(plain(alike(derive.put(v, key, at)))));
-      if (r.wave && S.free) throw new Need(S.free);
-      return r;
+      return r.wave ? wave() : r;
     } catch (e) {
       if (e instanceof Empty) return { empty: true };
-      if (e instanceof Wave) { if (S.free) throw new Need(S.free); return { wave: true }; }
+      if (e instanceof Wave) return wave();
       if (e instanceof X.TooBig || e instanceof X.Unsure || e instanceof X.Undefined || e instanceof RangeError) throw new Hard(e.message);
       throw e;
     }

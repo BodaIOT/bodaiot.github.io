@@ -70,4 +70,18 @@ module.exports = {
     ['1/sin(10°)-sqrt(3)/cos(10°)', 'value 4'],
     ['tan(arctan(1/2)+arctan(2))', 'undefined'],
   ],
+  calculus: [
+    ['diff(x^3*sin(x),x)', 'value x^2*(x*cos(x)+3*sin(x)) alt x^3*cos(x)+3*x^2*sin(x)'],
+    ['diff(x^x,x)', 'value x^x*(ln(x)+1) alt x^x*ln(x)+x^x'],
+    ['int(x*e^x,x)', 'value x*e^x-e^x+C'],
+    ['int(x^2,x,0,3)', 'value 9'],
+    ['int(1/(2+cos(x)),x,0,2pi)', 'value 2*pi*sqrt(3)/3 alt ≈3.627599'],
+    ['int(1/x,x,-1,1)', 'diverges'],
+    ['int(e^(-x^2),x,0,1)', 'value ≈0.746824'],
+    ['lim(sin(x)/x,x,0)', 'value 1'],
+    ['lim((1+1/x)^x,x,inf)', 'value e alt ≈2.718282'],
+    ['lim(1/x,x,0)', 'nolimit'],
+    ['lim(sin(x),x,inf)', 'nolimit'],
+    ['diff(x^3,x)=3', 'x=-1 | x=1'],
+  ],
 };

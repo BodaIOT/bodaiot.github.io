@@ -6,6 +6,8 @@
 //            'warning'  задача не закончена     'busy' идёт расчёт
 //            'message'  ответа нет, в main одна строка со словами
 //            'answer'   есть ответ
+//   Анализ: kind 'diverges' (интеграл расходится), 'nolimit' (предела нет; sides — пределы слева и справа), у неопределённого
+//   интеграла в constants лежат его постоянные: «x²/2 + C, C ∈ ℝ».
 //   Разбор случаев (kind 'cases') — строка на случай: «при a > 0: x = −a/2».
 //     main, notes, alt — массивы строк. Строка — массив частей, между частями можно перенести:
 //            { row, label }  формула (элементы formula.js и layout.js) и её описание словами
@@ -81,6 +83,8 @@
   // Формы подряд через запятую; каждая форма — массив частей
   const flow = (forms) => forms.flatMap((parts, i) => (i < forms.length - 1 ? [...parts.slice(0, -1), withComma(parts.at(-1))] : parts));
   const words = (text) => [{ text }];
+  // Внутри случая фраза стоит после двоеточия, поэтому со строчной буквы
+  const inner = (r) => ({ none: r.real ? 'answer.noRealHere' : 'answer.noneHere', diverges: 'answer.divergesHere', nolimit: 'answer.nolimitHere', undefined: 'answer.undefinedHere' }[r.kind]);
 
   // У уравнений и систем главный ответ десятичный, точный уходит в альтернативную форму: x ≈ 158,222222, ниже 1424/9 и 158 2/9.
   // Ядро пишет обе записи в одном порядке, значения на всякий случай сверяем. Не трогаем: целые, ответы с буквами и сериями, углы 30°15′, корни, неразличимые в шести знаках.
@@ -144,7 +148,7 @@
     // При a > 0: x = −a/2; x = a. Решения одного случая идут подряд через запятую
     const choice = ({ on, result: own }) => {
       const conditions = either(on).map((p) => ({ ...p, soft: true })), last = conditions.at(-1), view = answer(own);
-      const lines = own.kind === 'none' ? [words(t(own.real ? 'answer.noRealHere' : 'answer.noneHere'))] : [...view.main, ...view.notes];
+      const lines = inner(own) ? [words(t(inner(own))), ...view.notes] : [...view.main, ...view.notes];
       return [{ text: t('answer.for') }, ...conditions.slice(0, -1), { ...last, row: [...last.row, { t: 'text', v: ':' }], label: `${last.label}:` }, ...flow(lines)];
     };
 
@@ -153,7 +157,10 @@
     const truth = (yes) => [{ text: t(yes ? 'answer.yes' : 'answer.no'), tone: yes ? 'yes' : 'no' }];
 
     switch (kind) {
-      case 'value': return view('answer', main.map((a) => [formula(a)]), notes, alt.length ? [flow(alt.map((a) => [formula(a)]))] : []);
+      case 'value': return view('answer', main.map((a) => {
+        const own = (result.constants || []).filter((c) => A.freeVars(a).includes(A.key(c)));
+        return own.length ? flow([[formula(a)], [{ row: [...names(own).row, { t: 'text', v: ' ∈ ℝ' }], label: `${names(own).label} ∈ ℝ`, soft: true }]]) : [formula(a)];
+      }), notes, alt.length ? [flow(alt.map((a) => [formula(a)]))] : []);
       case 'solutions': return view('answer', main.map(line), notes, alt.length ? [flow(alt.map((s) => [solution(s)]))] : []);
       case 'intervals': {
         const more = alt.length ? chunks(alt, main.length).map(either) : [];
@@ -168,6 +175,11 @@
         if (!result.variable && !result.variables) return view('answer', [truth(false)]);
         return view('answer', [words(t(complex.length || result.real ? 'answer.noReal' : 'answer.none'))], notes, roots);
       case 'undefined': return view('answer', [words(message('undefined'))], [], alt.length ? [flow(alt.map((a) => [formula(a)]))] : []);
+      case 'diverges': return view('answer', [words(t('answer.diverges'))], notes);
+      case 'nolimit': { // слева −∞, справа ∞
+        const [left, right] = result.sides || [];
+        return view('answer', [words(t('answer.nolimit'))], [...(left && right ? [flow([[{ text: t('answer.left') }, formula(left)], [{ text: t('answer.right') }, formula(right)]])] : []), ...notes]);
+      }
       case 'cases': return view('answer', result.cases.map(choice));
       case 'endless': { // tan x = x
         const spread = result.spread?.length ? [[{ text: t('answer.oneEach') }, ...series(either(result.spread), result.spread)]] : [];

@@ -147,6 +147,25 @@ test('история: разбор случаев и ближайшие корн
   }
 });
 
+test('история: ответы анализа сохраняются и рисуются теми же словами', () => {
+  const words = (r) => { const v = Calc.ui.answer(r); return [...v.main, ...v.notes].map((parts) => parts.map((p) => p.label || p.text).join(' ')); };
+  for (const text of ['int(2x,x)', 'int(x^n,x)', 'int(1/x,x,-1,1)', 'lim(1/x,x,0)', 'lim(sin(x),x,inf)', 'lim(1/x^2,x,0)', 'int(e^(-a*x),x,0,inf)', 'lim(e^(a*x),x,inf)', 'diff(x^2,x)', 'int(e^(-x^2),x,0,1)', 'diff(x^3,x)=3']) {
+    const a = area();
+    assert.ok(put(history(storage(() => a)), text), text);
+    const [e] = history(storage(() => a)).list();
+    assert.ok(e, `${text}: запись отброшена`);
+    assert.deepEqual(words(e.result), words(Calc.engine.solve(parse(text))), text);
+    assert.equal(Calc.core.print(formula.toAst(e.rows)), Calc.core.print(parse(text)), text);
+  }
+  const key = (a) => Object.keys(a.data).find((k) => k.endsWith('history'));
+  for (const [text, field] of [['lim(1/x,x,0)', 'sides'], ['int(2x,x)', 'constants']]) {
+    const a = area();
+    put(history(storage(() => a)), text);
+    a.data[key(a)] = a.data[key(a)].replace(new RegExp(`"${field}":\\[`), `"${field}":5,"zzz":[`);
+    assert.deepEqual(history(storage(() => a)).list(), [], text);
+  }
+});
+
 test('история: главный ответ тот же, что на экране, — десятичный', () => {
   const h = history(memory());
   for (const [text, want] of [['16/9=x/89', ['x ≈ 158,222222']], ['x^2=2', ['x ≈ −1,414214', 'x ≈ 1,414214']], ['x+y=1;x-y=1/3', ['(x; y) ≈ (0,666667; 0,333333)']], ['1/3+1/6', ['1/2']]]) {

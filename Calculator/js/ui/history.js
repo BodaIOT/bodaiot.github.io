@@ -16,12 +16,12 @@
   const { ast: A } = Calc.core;
   const LIMIT = 100, LINES = 8; // записей; решений в одной записи
   const UNSOLVED = 'unsolved'; // стёрто без ответа
-  const KINDS = [UNSOLVED, 'value', 'solutions', 'intervals', 'identity', 'none', 'undefined', 'cases', 'endless'];
+  const KINDS = [UNSOLVED, 'value', 'solutions', 'intervals', 'identity', 'none', 'undefined', 'cases', 'endless', 'diverges', 'nolimit'];
 
   const angular = (ast) => A.some(ast, (n) => n.t === 'deg' || (n.t === 'fn' && (A.TRIG.includes(n.name) || A.ARC.includes(n.name))));
   const isList = (v) => v === undefined || Array.isArray(v);
   // Ответ, который можно нарисовать; у разбора случаев внутри каждого случая свой ответ
-  const sound = (r, inner = false) => !!r && KINDS.includes(r.kind) && ['main', 'integer', 'conditions', 'free', 'variables', 'when', 'spread'].every((k) => isList(r[k])) && (r.when || []).every(Array.isArray)
+  const sound = (r, inner = false) => !!r && KINDS.includes(r.kind) && ['main', 'integer', 'conditions', 'free', 'variables', 'when', 'spread', 'sides', 'constants'].every((k) => isList(r[k])) && (r.when || []).every(Array.isArray)
     && (r.kind !== 'cases' || (!inner && Array.isArray(r.cases) && r.cases.length > 0 && r.cases.every((c) => Array.isArray(c?.on) && c.on.length > 0 && sound(c.result, true))));
   const good = (e) => !!e && typeof e === 'object' && typeof e.id === 'string' && Calc.editor.formula.valid(e.rows)
     && [undefined, 'rad', 'deg'].includes(e.angle) && sound(e.result);

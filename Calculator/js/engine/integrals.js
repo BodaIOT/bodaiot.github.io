@@ -123,7 +123,18 @@
   }
   const definite = (f, key, lo, hi) => {
     const letters = A.freeVars(f).filter((k) => k !== key).concat(A.freeVars(A.add(T.isInf(lo) ? zero : lo, T.isInf(hi) ? zero : hi)));
-    return letters.length ? lettered(f, key, lo, hi) : numbers(f, key, lo, hi);
+    if (!letters.length) return numbers(f, key, lo, hi);
+    const absent = () => { // при каких-то буквах функции на отрезке нет вовсе
+      const g = numeric.compile(f), envs = T.samples([...new Set(letters)]), end = (e, env) => (T.isInf(e) ? at(e) : numeric.value(e, env));
+      return envs.filter((env) => { const [a, b] = [end(lo, env), end(hi, env)].sort((p, q) => p - q); return a === undefined || b === undefined || (a < b && gaps((x) => g({ ...env, [key]: x }) ?? NaN, a, b)); }).length / envs.length;
+    };
+    try { return lettered(f, key, lo, hi); } catch (e) {
+      const diverges = e instanceof T.Stop && e.answer.kind === 'diverges', part = diverges ? absent() : 0;
+      if (!part) throw e;
+      if (part === 1) throw new T.Stop('undefined');
+      if (new Set(letters).size > 1 || T.C.given.length) throw T.failed();
+      throw new limit.Need(T.value(A.sym(...letters[0].split('_'))));
+    }
   };
 
   // ---- Числовые пределы ----
@@ -425,6 +436,7 @@
       const found = condition(f, key, lo, hi, out, envs, letters, tail);
       if (!found) continue;
       T.C.conditions.push(...found);
+      A.some(out, (n) => { if (n.t === 'div' && A.freeVars(n.b).length) for (const u of n.b.t === 'mul' ? n.b.args : [n.b]) { const w = A.freeVars(u).length && u.t !== 'num' ? guarded(() => T.value(u.t === 'pow' ? u.x : u)) : null; if (w && X.isFree(w)) T.C.nonzero.push(w); } return false; }); // (1 − cos πa)/a при a ≠ 0
       return plainAbs(out, found);
     }
     throw T.failed();

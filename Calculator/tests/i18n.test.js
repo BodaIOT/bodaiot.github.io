@@ -138,6 +138,7 @@ test('ответы по-английски', () => inside('en', () => {
     ['x^2=2', 'x ≈ −1.414214 | x ≈ 1.414214 #  # x = −sqrt(2) x = sqrt(2)'], ['x+y=1;2x+2y=2', '(x, y) = (1−y, y) # y — any number'],
     ['x^2+y^2=1;x=x', '(x, y) = (−sqrt(1−y^2), y) | (x, y) = (sqrt(1−y^2), y) # y — any number for which the answer is defined'],
     ['a*x+b=0', 'x = −b/a # for a ≠ 0'], ['x^2>4', 'x < −2 or x > 2 #  # (−∞, −2) ∪ (2, +∞)'], ['x/x=1', 'x — any number | x ≠ 0'],
+    ['int(2x,x)', 'x^2+C C ∈ ℝ'], ['int(1/x,x,-1,1)', 'The integral diverges'], ['lim(1/x,x,0)', 'The limit does not exist # from the left −∞ from the right ∞'], ['lim(sin(x),x,inf)', 'The limit does not exist'], ['int(e^(-a*x),x,0,inf)', 'for a > 0: 1/a | for a ≤ 0: the integral diverges'],
     ['2=2', 'True'], ['2>3', 'False'], ['x+1=x', 'No solutions'], ['sin(x)=2', 'No real solutions'], ['1/0', 'The expression is undefined'], ['x^5+a*x+1=0', 'We couldn’t solve this problem'],
     ['abs(x)=x+a', 'for a > 0: x = −a/2 | for a = 0: x ≥ 0 | for a < 0: no solutions'],
     ['x^2>a', 'for a ≥ 0: x < −sqrt(a) or x > sqrt(a) | for a < 0: x — any number'],

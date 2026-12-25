@@ -81,6 +81,10 @@ module.exports.letters = [
   ['lim(e^(a*x),x,inf)', 'a', { 1: 'inf', 0: '1', '-1': '0' }],
   ['lim(a*x,x,inf)', 'a', { 1: 'inf', 0: '0', '-1': '-inf' }],
   ['lim(x^a,x,inf)', 'a', { 0.5: 'inf', 0: '1', '-2': '0' }],
+  ['lim(a/x,x,0)', 'a', { 2: 'none -inf,inf', '-2': 'none inf,-inf', 0: '0' }],
+  ['lim(arctan(a/x),x,0)', 'a', { 2: 'none -pi/2,pi/2', '-2': 'none pi/2,-pi/2', 0: '0' }],
+  ['lim(a*abs(x)/x,x,0)', 'a', { 2: 'none -2,2', '-2': 'none 2,-2', 0: null }],
+  ['lim((abs(x)+a*x)/x,x,0)', 'a', { 2: 'none 1,3', 0: 'none -1,1' }],
   ['lim(sin(a*x),x,inf)', 'a', { 1: 'none', '-2': 'none', 0: null }],
   ['lim((x^2+1)/(a*x^2+x),x,inf)', 'a', { 2: '1/2', '-1': '-1', 0: null }],
 ];

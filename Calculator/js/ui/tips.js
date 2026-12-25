@@ -28,6 +28,9 @@
     sin: ['sin(30°)', '1/2'], cos: ['cos(60°)', '1/2'], tan: ['tan(45°)', '1'], cot: ['cot(45°)', '1'], sec: ['sec(60°)', '2'], csc: ['csc(30°)', '2'],
     arcsin: ['arcsin(1/2)', 'pi/6', '30°'], arccos: ['arccos(1/2)', 'pi/3', '60°'], arctan: ['arctan(1)', 'pi/4', '45°'], arccot: ['arccot(1)', 'pi/4', '45°'], arcsec: ['arcsec(2)', 'pi/3', '60°'], arccsc: ['arccsc(2)', 'pi/6', '30°'],
     sinh: ['sinh(0)', '0'], cosh: ['cosh(0)', '1'], tanh: ['tanh(0)', '0'], coth: ['coth(ln(3))', '5/4'], sech: ['sech(0)', '1'], csch: ['csch(ln(2))', '4/3'],
+    lim: ['lim(sin(x)/x,x,0)', '1'], 'lim+': ['lim(1/x,x,0,+)', 'inf'], 'lim-': ['lim(1/x,x,0,-)', '-inf'], '∞': ['lim(1/x,x,inf)', '0'],
+    diff: ['diff(x^2,x)', '2x'], 'diff-v': ['diff(t^3,t)', '3t^2'], 'diff-n': ['diff(x^3,x,2)', '6x'],
+    int: ['int(2x,x)', 'x^2+C'], 'int-v': ['int(3t^2,t)', 't^3+C'], 'int-ab': ['int(2x,x,0,3)', '9'],
     arsinh: ['arsinh(3/4)', 'ln(2)'], arcosh: ['arcosh(5/4)', 'ln(2)'], artanh: ['artanh(3/5)', 'ln(2)'], arcoth: ['arcoth(5/4)', 'ln(3)'], arsech: ['arsech(4/5)', 'ln(2)'], arcsch: ['arcsch(4/3)', 'ln(2)'],
   };
 

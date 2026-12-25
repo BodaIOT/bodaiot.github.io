@@ -459,6 +459,7 @@
     }
     if (a === -Infinity) return integral((x) => f(-x), -b, Infinity);
     if (b === Infinity) { // [a; a+1] и x = a + 1/t для остального
+      if (Math.abs(f(1e40)) * 1e40 > 1e3 * Math.abs(f(1e20)) * 1e20) return undefined; // x² на [0; ∞): t кончается на 10⁻⁶⁰, и сумма выглядит сошедшейся
       const near = integral(f, a, a + 1), far = integral((t) => f(a + 1 / t) / (t * t), 0, 1, 1e-60);
       return near === undefined || far === undefined ? undefined : near + far;
     }

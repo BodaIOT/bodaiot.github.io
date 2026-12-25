@@ -40,7 +40,8 @@ function sameUpToConstant(r, want, key, note) {
   }
   assert.ok(good >= 3, `${note}: сверилось точек ${good}`);
 }
-const outcome = (r) => ({ nolimit: 'none', diverges: 'diverges', undefined: 'undefined' }[r.kind]);
+const outcome = (r) => // слово вместо числа
+   ({ nolimit: 'none', diverges: 'diverges', undefined: 'undefined' }[r.kind]);
 
 test(`производные: ${cases.derivatives.length} эталонов`, () => {
   for (const [text, want] of cases.derivatives) {
@@ -107,7 +108,11 @@ test('ответ зависит от буквы: случаи и условия'
       const own = fit[0].result;
       if (!holds(own, env)) { assert.equal(want, null, note); continue; }
       if (want === null) assert.fail(`${note}: при этом числе ответа быть не должно`);
-      if (outcome(own)) { assert.equal(outcome(own), want, note); continue; }
+      if (outcome(own)) {
+        assert.equal(outcome(own), want.split(' ')[0], note);
+        if (want.startsWith('none ')) want.slice(5).split(',').forEach((s, i) => assert.ok(near(numeric.value(own.sides[i], env), numeric.value(parse(s))), note));
+        continue;
+      }
       const at = (function put(n) { return n.t === 'sym' && A.key(n) === key ? parse(`(${v})`) : A.children(n).length ? A.map(n, put) : n; })(own.main[0]);
       if (own.constants) sameUpToConstant({ main: [at], constants: own.constants }, parse(want), 'x', note); else same({ main: [at] }, parse(want), note);
     }

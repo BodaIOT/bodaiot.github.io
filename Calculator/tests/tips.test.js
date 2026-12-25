@@ -56,6 +56,7 @@ test('примеры верны: их считает ядро, в радиана
       const ast = parse(from), r = Calc.engine.solve(ast, { angle });
       if (ast.t === 'rel') { assert.equal(r.main.map(print).join(), print(parse(want)), `${id} ${angle}`); continue; }
       assert.equal(r.kind, 'value', id);
+      if (['diff', 'int', 'lim'].includes(ast.t)) { assert.equal(print(r.main[0]), print(parse(want)), `${id} ${angle}`); continue; } // сами ответы проверяет calculus.test.js
       const right = numeric.value(parse(want), {}, { angle });
       assert.ok(near(numeric.value(r.main[0], {}, { angle }), right), `${id} ${angle}: ${print(r.main[0])}`);
       assert.ok(near(numeric.value(ast, {}, { angle }), right), `${id} ${angle}`);
