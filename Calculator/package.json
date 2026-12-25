@@ -1,0 +1,6 @@
+{
+  "name": "calculator",
+  "private": true,
+  "description": "Инженерный калькулятор. Зависимостей и сборки нет, package.json нужен только для npm test.",
+  "scripts": { "test": "node --test \"tests/**/*.test.js\"" }
+}

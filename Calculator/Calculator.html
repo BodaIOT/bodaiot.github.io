@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Калькулятор</title>
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+  <main id="app">
+    <p class="stub">Калькулятор: каркас готов, интерфейс появится на этапах 7–9 (см. PLAN.md).</p>
+  </main>
+
+  <!-- Порядок важен. Тесты (tests/load.js) берут список файлов отсюда;
+       скрипты с data-ui работают с DOM и в Node не загружаются. -->
+  <script src="vendor/nerdamer/nerdamer.js"></script>
+  <script src="js/namespace.js"></script>
+</body>
+</html>
