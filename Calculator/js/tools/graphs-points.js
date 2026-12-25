@@ -9,7 +9,7 @@
 //   AXIS.x, AXIS.y              оси как строки списка: нули — meet(линия, AXIS.x)
 //   peaks(model, box)           вершины y = f(x): [{ x, y, type: 'min' | 'max', exact }]
 //   holds(model, x, y, size)    лежит ли точка на линии: подстановка в исходную формулу
-//   tangent(model, x)           { x, y, slope } или null         area(a, b, from, to)   { size, signed } или null
+//   tangent(model, x)           { x, y, slope, shift, exact } или null   area(a, b, from, to)   { size, signed } или null
 //   exactly(models, angle)      система для Calc.engine.solve;   match(points, result, models, …)   точные значения из её ответа
 //   extent(models)              прямоугольник, где есть на что смотреть («Показать всё»)
 //
@@ -442,7 +442,7 @@
   function tangent(m, x) {
     if (m.kind !== 'fx' || m.region) return null;
     const slope = numeric.derivative(m.f, 'x'), y = numeric.value(m.f, { x }), k = slope && numeric.value(slope, { x });
-    return y === undefined || k === undefined || k === null || !Number.isFinite(y) || !Number.isFinite(k) ? null : { x, y, slope: k, shift: y - k * x };
+    return y === undefined || k === undefined || k === null || !Number.isFinite(y) || !Number.isFinite(k) ? null : { x, y, slope: k, shift: y - k * x, exact: [m.f, slope].every((a) => ratio(put(a, { x: literal(x) }))) };
   }
   const CALLS = 60000;
   function area(a, b, from, to) {
@@ -469,7 +469,7 @@
   // Уравнения берём как набраны (углы градусов не раскрыты), буквы заменены числами
   const exactly = (a, b, values) => A.system([a, b].map((m) => put(m.rel, Object.fromEntries(Object.entries(values).map(([k, v]) => [k, literal(v)])))));
   const plain = (a) => (a.approx ? { ...a, approx: false } : a);
-  const SERIES = 60, LONG = 26;
+  const SERIES = 60, LONG = 48;
   // → { points, extra, infinite }: у точек появились exactX, exactY (AST); extra — решения за краем поля
   function match(points, result, models, box, size, angle) {
     const out = { points: points.map((p) => ({ ...p })), extra: [], infinite: result.kind === 'endless' || (result.kind === 'solutions' && result.integer.length > 0) };

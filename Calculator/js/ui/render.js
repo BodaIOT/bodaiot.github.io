@@ -4,7 +4,7 @@
 //   render.ready                    обещание: шрифты загружены. До него ширины неточные, поэтому рисовать после него
 //   render.formula(что, options)    → <svg>; что: AST, строка ввода (['x', …]) или rows. options: mode, size, label
 //                                   mode: 'input' 'answer' 'alt' 'key' (клавиши: пустые места квадратами из точек)
-//   render.input(el, ed)            → поле ввода { draw(), hit(clientX, clientY) }. draw() вызывать после каждой команды.
+//   render.input(el, ed, { placeholder(), size })   → поле ввода { draw(), hit(clientX, clientY) }. draw() вызывать после каждой команды.
 //                                   Нажатие само ставит курсор, перерисовывает и шлёт на el событие 'cursormove'
 //   render.answer(el, result)   рисует ответ целиком, со всеми состояниями; result из solve
 //                                   или { kind: 'empty' | 'busy' | 'unsupported' }
@@ -88,7 +88,7 @@
   }
 
   // ---- Ввод ----
-  function input(el, ed) {
+  function input(el, ed, { placeholder = () => t('app.placeholder'), size = SIZE.input } = {}) {
     let b = null, svg = null;
     el.classList.add('math-field');
     scrollable(el);
@@ -98,13 +98,13 @@
         b = svg = null;
         const hint = document.createElement('span');
         hint.className = 'math-placeholder';
-        hint.textContent = t('app.placeholder');
+        hint.textContent = placeholder();
         el.replaceChildren(hint);
         el.scrollLeft = 0;
         return;
       }
       const { ast } = ed.read();
-      b = layout(ed.rows, { mode: 'input', cursor: ed.cursor, active: ed.active(), size: SIZE.input * scaleOf(el), measure });
+      b = layout(ed.rows, { mode: 'input', cursor: ed.cursor, active: ed.active(), size: size * scaleOf(el), measure });
       svg = paint(b, { mode: 'input', label: ast ? Calc.ui.answer.speak(ast) : t('app.unfinished') });
       el.replaceChildren(svg);
       reveal();

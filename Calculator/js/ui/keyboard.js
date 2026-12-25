@@ -1,7 +1,9 @@
 'use strict';
 // Экранная клавиатура: ряд действий, вкладки, сетки клавиш, буквы, долгое нажатие.
 //
-//   const kb = Calc.ui.keyboard(el, { host, run, action });
+//   const kb = Calc.ui.keyboard(el, { host, run, action, keys, prefix, signal });
+//     keys, prefix     раскладка (обычно Calc.ui.keys) и начало id вкладок: клавиатур на странице две, вторая в «Графиках»
+//     signal           прерван — клавиатура больше не слушает страницу
 //     run(команда)     команда редактора      action('history')   действия панели, которые клавиатура сама не делает
 //     host             элемент, внутри которого показывается меню
 //   kb.setAngle('rad' | 'deg')   надпись на клавише rad; само переключение приходит как action('angle')
@@ -18,10 +20,10 @@
 (function () {
   const LONG = 350, REPEAT_AFTER = 420, REPEAT_EVERY = 65, FLASH = 90;
   const WHOLE = 500; // с такой ширины и одна группа не листается вбок, а буквы стоят в четыре ряда
-  const { keys, icons, popup, groups, tips, tooltip } = Calc.ui;
+  const { icons, popup, groups, tips, tooltip } = Calc.ui;
   const { t } = Calc.i18n;
 
-  function keyboard(el, { host, run, action }) {
+  function keyboard(el, { host, run, action, keys = Calc.ui.keys, prefix = '', signal }) {
     const known = new Map(); // кнопка → клавиша из keys.js
     let menu = null, menuOwner = null, shift = false, angle = 'rad';
     let state = groups.START, plan = null, drawn = ''; // что выбрано, что из этого видно и по какой раскладке нарисовано
@@ -60,15 +62,15 @@
     const tabButtons = {};
     for (const k of keys.tabs) {
       const b = tabButtons[k.id] = button(k, 'tab', tabs);
-      b.id = `tab-${k.id}`;
+      b.id = `${prefix}tab-${k.id}`;
       b.setAttribute('role', 'tab');
-      b.setAttribute('aria-controls', `page-${k.id}`);
+      b.setAttribute('aria-controls', `${prefix}page-${k.id}`);
       b.innerHTML = icons.tab(k.id);
     }
     const toggles = make('div', 'toggles', body), toggleButtons = {}; // дополнительный столбец
     for (const k of keys.toggles) {
       const b = toggleButtons[k.id] = button(k, 'tab', toggles);
-      b.setAttribute('aria-controls', `page-${k.id}`);
+      b.setAttribute('aria-controls', `${prefix}page-${k.id}`);
       b.innerHTML = icons.tab(k.id);
     }
     const grids = {}, captions = {};
@@ -76,7 +78,7 @@
       const caption = captions[id] = make('div', 'caption', body); // название группы, над которой нет вкладок
       caption.setAttribute('aria-hidden', 'true'); // то же сказано в aria-label группы
       const frame = grids[id] = make('div', `page page-${id}`, body);
-      frame.id = `page-${id}`;
+      frame.id = `${prefix}page-${id}`;
       if (layout.scroll) { // у мыши нет жеста вбок, колесо прокручивает
         frame.addEventListener('wheel', (e) => {
           if (!frame.classList.contains('page-scroll') || e.deltaX || e.shiftKey) return;
@@ -266,23 +268,23 @@
       if (t?.menu && t.menu === menu) menu.close();
     }
     let swallow = false; // нажатие закрыло меню: его click не должен ставить курсор в формулу
-    document.addEventListener('pointerdown', down, true);
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', up);
-    document.addEventListener('pointercancel', cancel);
-    document.addEventListener('click', (e) => { if (swallow && e.detail) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    document.addEventListener('pointerdown', down, { capture: true, signal });
+    document.addEventListener('pointermove', move, { signal });
+    document.addEventListener('pointerup', up, { signal });
+    document.addEventListener('pointercancel', cancel, { signal });
+    document.addEventListener('click', (e) => { if (swallow && e.detail) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, { capture: true, signal });
     const release = () => { for (const id of [...touches.keys()]) stop(id); menu?.close(); };
-    window.addEventListener('blur', release);
+    window.addEventListener('blur', release, { signal });
     let size = `${innerWidth}×${innerHeight}`;
     window.addEventListener('resize', () => { // меню привязано к месту клавиши
       const now = `${innerWidth}×${innerHeight}`;
       if (size !== now) release();
       size = now;
-    });
-    document.addEventListener('visibilitychange', release);
+    }, { signal });
+    document.addEventListener('visibilitychange', release, { signal });
 
     // Клавиши не забирают фокус при нажатии: иначе Enter и пробел нажимали бы их ещё раз
-    host.addEventListener('mousedown', (e) => { if (e.target.closest('button, a')) e.preventDefault(); });
+    host.addEventListener('mousedown', (e) => { if (e.target.closest('button, a')) e.preventDefault(); }, { signal });
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (known.has(b) && (e.detail === 0 || known.get(b).onClick)) fire(known.get(b));
@@ -292,7 +294,7 @@
       e.preventDefault();
       const b = document.activeElement; // клавиша меню на клавиатуре
       if (!touches.size && !menu && e.button !== 2 && known.get(b)?.menu) openMenu(b, known.get(b));
-    });
+    }, { signal });
 
     arrange();
     new ResizeObserver(arrange).observe(el);

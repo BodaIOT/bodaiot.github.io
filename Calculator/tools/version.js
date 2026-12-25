@@ -14,7 +14,8 @@ const read = () => fs.readFileSync(page, 'utf8');
 const links = (html = read()) => [...html.matchAll(LINK)].map(([, , file, version]) => ({ file, version }));
 function version(html = read()) {
   const hash = crypto.createHash('sha256');
-  for (const file of [...links(html).map((l) => l.file), 'js/worker.js']) { // git меняет концы строк, на отпечаток это влиять не должно
+  for (const file of [...links(html).map((l) => l.file), 'js/worker.js', 'vendor/jsxgraph/jsxgraphcore.js']) { // этих двух нет в разметке, их загружают скрипты
+    // git меняет концы строк, на отпечаток это влиять не должно
     hash.update(file).update(fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n'));
   }
   return hash.digest('hex').slice(0, 8);

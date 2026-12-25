@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Calc = require('./load.js');
 const { i18n } = Calc;
-const { keys, tips, sections } = Calc.ui;
+const { keys, tips, sections, graphsKeys } = Calc.ui;
 const { parse, print, numeric } = Calc.core;
 
 const all = Object.values(keys.pages).flatMap((p) => p.rows.flat()).filter(Boolean).flatMap((k) => k.menu ? [k, ...k.menu] : [k]);
@@ -12,7 +12,9 @@ const each = (fn) => { for (const lang of i18n.langs) { i18n.use(lang); try { fn
 
 test('у каждой клавиши, вкладки и действия есть название и описание', () => each((lang) => {
   const states = [{}, { angle: 'deg' }, { upper: true }];
-  for (const k of [...all, ...keys.tabs, ...keys.toggles, ...keys.panel]) for (const state of states) {
+  const own = [...graphsKeys.pages.main.rows.flat(), ...graphsKeys.full.rows.flat()].flatMap((k) => k.menu ?? [k]); // раскладка «Графиков»
+  assert.ok(own.every(Boolean));
+  for (const k of [...all, ...keys.tabs, ...keys.toggles, ...keys.panel, ...own, ...graphsKeys.panel]) for (const state of states) {
     const tip = tips.key(k, state), name = `${lang} ${k.id}`;
     for (const text of [tip.title, tip.text, k.label]) {
       assert.ok(text, name);

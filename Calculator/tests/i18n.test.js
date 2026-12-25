@@ -54,7 +54,7 @@ test('русских строк вне словарей нет: js/ui, js/tools,
 test('каждый ключ, который просит код, есть в словаре', () => {
   let n = 0;
   const known = (key, at) => { n++; assert.notEqual(i18n.find(key), undefined, `${at}: ${key}`); };
-  for (const file of files) for (const m of code(file).matchAll(/'((?:sections|app|answer|history|settings|tip|chrome|tabs|prices|pair|converter|currency|screens)\.[\w.]+)'/g)) known(m[1], file);
+  for (const file of files) for (const m of code(file).matchAll(/'((?:sections|app|answer|history|settings|tip|chrome|tabs|prices|pair|converter|currency|screens|graphs)\.[\w.]+)'/g)) known(m[1], file);
   for (const m of fs.readFileSync(path.join(root, 'Calculator.html'), 'utf8').matchAll(/data-(?:text|label)="([^"]+)"/g)) known(m[1], 'Calculator.html');
   for (const [, name] of Calc.ui.settings.ACCENTS) known(`colors.${name}`, 'цвета');
   assert.ok(n > 100, String(n));

@@ -140,7 +140,7 @@ test('вершины', () => {
 });
 
 test('касательная', () => {
-  assert.deepEqual(P.tangent(line('x^2'), 1), { x: 1, y: 1, slope: 2, shift: -1 });
+  assert.deepEqual(P.tangent(line('x^2'), 1), { x: 1, y: 1, slope: 2, shift: -1, exact: true });
   assert.equal(P.tangent(line('abs(x)'), 0), null);
   assert.equal(P.tangent(line('1/x'), 0), null);
   assert.equal(P.tangent(line('sqrt(x)'), 0), null); // касательная вертикальна

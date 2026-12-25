@@ -15,7 +15,7 @@
 
   // ---- Расчёт ----
   const here = document.currentScript.src;
-  const runner = Calc.ui.runner({
+  const newRunner = () => Calc.ui.runner({
     create() {
       const w = new Worker(new URL(`../worker.js${new URL(here).search}`, here));
       w.postMessage({ scripts: needed([...document.scripts].map((s) => s.src)) });
@@ -23,12 +23,22 @@
     },
     solve: Calc.engine.solve,
   });
+  const runner = newRunner();
   let kind = 'empty', warning = 0, keep = 0;
   let last = null, drawn = ''; // результат на экране; при какой ширине и каком размере формул он нарисован
   const metrics = () => `${entry.clientWidth} ${getComputedStyle(entry).getPropertyValue('--scale')}`;
   let solved = null; // ответ на экране: { rows, ast, result, angle }, пока не записан в историю
 
+  // Ввод можно нарисовать — под ответом кнопка в «Графики»
+  const plot = Calc.ui.parts.button('plot', () => { Calc.ui.graphs.add(plottable()); go('graphs'); }, Calc.ui.parts.sign('graphs', ''), document.createElement('span'));
+  const plottable = () => Calc.tools.graphs.fromInput(ed.rows, prefs.value.angle);
+  const plotWords = () => { plot.lastChild.textContent = Calc.i18n.t('graphs.plot'); };
+  plotWords();
+  plot.hidden = true;
+  output.after(plot);
+
   function show(result) {
+    plot.hidden = ['empty', 'busy', 'unsupported', 'incomplete'].includes(result.kind) || !plottable().length;
     if (result.kind === 'empty' && kind === 'empty') return;
     kind = result.kind;
     last = result;
@@ -103,6 +113,7 @@
   const menu = Calc.ui.menu($('menu'), { go });
   const screens = Calc.ui.frames($('stage'), { calculator: $('section-calculator') }, {
     choose(request) { Calc.ui.picker.ask(request); route.open('pick'); },
+    runner: newRunner,
   });
   const route = Calc.ui.route({
     history: window.history,
@@ -155,6 +166,7 @@
     Calc.ui.translate();
     heading(route.now.section);
     menu.words();
+    plotWords();
     kb.words();
     field?.draw();
     if (last) render.answer(output, last);

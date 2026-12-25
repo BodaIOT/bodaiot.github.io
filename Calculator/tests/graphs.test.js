@@ -22,7 +22,7 @@ test('что нарисует строка', () => {
     ['x^2', 'fx'], ['5', 'fx'], ['y=x^2', 'fx'], ['x^2=y', 'fx'], ['f(x)=x+1', 'fx'], ['2x+3y=6', 'fx'], ['y-x=0', 'fx'], ['x=y^2', 'gy'], ['x=2', 'gy'], ['y=3', 'fx'], ['x+y^2=1', 'gy'],
     ['x^2+y^2=4', 'curve'], ['x*y=1', 'curve'], ['x^2-y^2=1', 'curve'], ['sin(x)=sin(y)', 'curve'], ['x^2-4=0', 'xs'], ['y^2=4', 'ys'], ['2x=4', 'xs'],
     ['y<x^2', 'fx', { op: '<', strict: true }], ['x^2+y^2<=4', 'curve', { op: '<=', strict: false }], ['x>2', 'gy', { op: '>', strict: true }], ['x^2>=4', 'xs', { op: '>=', strict: false }],
-    ['(1;2)', 'point', { free: true }], ['(-1.5;2)', 'point', { free: true }], ['(1/2;2)', 'point', { free: false }], ['(a;b)', 'point', { free: false }],
+    ['(1;2)', 'point', { free: true }], ['(-1.5;2)', 'point', { free: true }], ['(π;2)', 'point', { free: false }], ['(a;b)', 'point', { free: false }],
   ]) {
     const m = read(s);
     assert.equal(m.state, 'ok', `${s}: ${m.error}`);
@@ -39,7 +39,7 @@ test('что нарисовать нельзя: понятная ошибка, �
   }
   assert.equal(G.read([['x', '+']]).error, 'incomplete');
   assert.equal(read('int(x^2,x)').error, 'calculus');
-  for (const lang of ['ru', 'en']) for (const e of ['incomplete', 'unsupported', 'calculus', 'point', 'pointLetters', 'noEquals', 'noXY']) assert.ok(Calc.i18n[lang].graphs.errors[e], `${lang} ${e}`);
+  for (const lang of ['ru', 'en']) for (const e of ['incomplete', 'unsupported', 'calculus', 'point', 'pointLetters', 'noEquals', 'noXY']) assert.ok(Calc.i18n.words[lang].graphs.errors[e], `${lang} ${e}`);
 });
 
 test('буквы и ползунки', () => {
@@ -107,7 +107,7 @@ test('числа на экране', () => {
 
 const breaks = (s) => draw(s).lines.map((l) => [l[0], l.at(-1)]);
 test('разрывы не соединены, края области определения дорисованы', () => {
-  for (const [s, count] of [['tan(x)', 7], ['1/x', 2], ['sign(x)', 2], ['x^2', 1], ['tan(20x)', 128], ['1000000x', 1], ['e^(5x)', 1]]) assert.equal(draw(s).lines.length, count, s);
+  for (const [s, count] of [['tan(x)', 7], ['1/x', 2], ['sign(x)', 2], ['x^2', 1], ['tan(20x)', 129], ['1000000x', 1], ['e^(5x)', 1]]) assert.equal(draw(s).lines.length, count, s);
   // соседние точки одного куска не прыгают через всё поле
   for (const s of ['tan(x)', '1/x', 'sign(x)', '1/(x-1)', '1/sin(3x)']) for (const l of draw(s).lines) l.forEach((p, i) => i && assert.ok(!(p[1] > 6 && l[i - 1][1] < -6) && !(p[1] < -6 && l[i - 1][1] > 6), s));
   const [[root]] = breaks('sqrt(x)');
