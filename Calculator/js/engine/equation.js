@@ -3,6 +3,13 @@
 //
 //   equation.solve(rel, { angle })   результат (вид — в docs/ARCHITECTURE.md, раздел «Результат solve»)
 //
+// Для inequality.js и system.js (этап 4). Порядок: open(…), затем остальное; настройки exact.context общие на всю задачу.
+//   equation.open(ast, options, letters)   начинает расчёт: выбирает основание логарифмов, заводит общий task
+//   equation.items(rel, node, options)     { items, all, conditions }: корни относительно буквы node, проверенные и
+//                                          дополненные перебором; Hard, если полнота не установлена
+//   equation.display(node, item, { k, only })  [главные строки, строки ниже] для одного корня
+//   equation.conditions(list)              [{ op, v }] → узлы условий a ≠ 0
+//
 // Ход решения:
 //   1. F = левая − правая часть как точное значение exact.js. Числитель раскладываем на множители и сводим
 //      к многочлену от одной образующей (x, 2^x, ln x, sin x, √(x+3)…), затем обращаем её.
@@ -107,7 +114,10 @@
       if (f.sums.length) parts = f.sums.map(([S]) => S).filter(inPoly);
     }
     if (parts.length > 1) return union(...own, ...parts.map((S) => attempt(() => polynomial(S, approx))));
-    return union(...own, attempt(() => (G.length === 1 && G[0].name !== 'sign' ? single(parts[0], G[0], approx) : several(parts[0], G, approx))));
+    const found = attempt(() => (G.length === 1 && G[0].name !== 'sign' ? single(parts[0], G[0], approx) : several(parts[0], G, approx)));
+    // sin(x³) = 4: синус столько не бывает, искать корни перебором незачем
+    if (!own.length && task.depth === 1 && G.length === 1 && ['sin', 'cos'].includes(G[0].name) && found.complete && !found.items.length && !found.all) task.empty = true;
+    return union(...own, found);
   }
 
   const zeroOf = (g) => {
@@ -878,6 +888,26 @@
     }
     return false;
   }
+  // Меняет ли функция знак далеко за пределами перебора: ⁴√x·sin x = −5 имеет корни только при x > 625
+  function wavesFar(reach, wide) {
+    for (const n of trigNodes(task.ast)) {
+      const at = numeric.compile(n.x, task.options), g = (x) => at({ [task.key]: x });
+      for (const s of [-1, 1]) for (const k of [1, 3, 10, 1e2, 1e4, 1e6, 1e8]) {
+        const x = s * k * reach, h = 1e-6 * reach * k, a = g(x), b = g(x + h);
+        if (a === undefined || b === undefined || a === b) continue;
+        const turn = (2 * Math.PI * wide * h) / Math.abs(b - a);
+        if (turn > 0.1 * Math.abs(x)) continue; // колебаний здесь уже нет
+        let last = 0;
+        for (let i = 0; i <= 60; i++) {
+          const r = task.safe(x + (turn * i) / 40);
+          if (!r || !Number.isFinite(r.v) || Math.abs(r.v) <= 4 * r.e) continue;
+          if (last && Math.sign(r.v) !== last) return true;
+          last = Math.sign(r.v);
+        }
+      }
+    }
+    return false;
+  }
   function commonPeriod(ast) { // x входит только в линейные аргументы тригонометрии с соизмеримыми периодами
     const outside = (a) => (a.t === 'fn' && A.TRIG.includes(a.name) ? false : a.t === 'sym' ? A.key(a) === task.key : A.children(a).some(outside));
     if (outside(ast)) return null;
@@ -932,6 +962,7 @@
         };
         if (A.some(task.ast, pole)) throw new Hard('разрывы без периода');
         if (0.05 / speed < reach / 60000) throw new Hard('слишком частые колебания');
+        if (wavesFar(reach, wide)) throw new Hard('корни за пределами перебора');
       }
       points = roots.grid({ from: -reach, to: reach, step: Math.max(reach / 60000, Math.min(0.01 * wide * slow, 0.05 / speed)), far: 0 });
       limit = reach / 2;
@@ -966,6 +997,8 @@
       if ([-1, 1].some((k) => flat(x + k * shift) && flat(x + 1.7 * k * shift))) throw new Hard('корни заполняют промежуток');
       extra.push({ x, kind });
     }
+    // (x + e)·⁴√(x·cos x) = 2: далёкие корни прижаты к краям ОДЗ, и перебор видит их не все
+    if (limit < Infinity && extra.length > 5 && extra.some((t) => Math.abs(t.x) > 0.4 * limit)) throw new Hard('бесконечно много корней');
     if (extra.length > MAX_ROOTS) throw new Hard('слишком много корней');
     return extra.map(({ x, kind }) => ({ ...recognize(x, kind), ...(period ? { p: period } : {}) }));
   }
@@ -1133,6 +1166,7 @@
     const node = rootNode(t.v);
     if (X.isFree(t.v)) return [[equalTo(node)], []];
     const close = forms.approx(number(t.v));
+    if (!close) { if (unwieldy(node)) throw new Hard('число не записать'); return [[equalTo(node)], []]; } // e^90000 в double не помещается
     if (unwieldy(node)) return [[equalTo(close)], Calc.core.print(node).length < 120 ? [equalTo(node)] : []];
     return [[equalTo(node)], [equalTo(close)]];
   }
@@ -1176,13 +1210,18 @@
     return result('solutions', { main, alt, integer: items.some((t) => t.p) ? [task.k.name] : [], exact: main.every((x) => !x.approx), ...extra });
   }
 
+  // x, y, z, дальше по алфавиту
+  function rank(a, b) {
+    const at = (k) => { const i = ['x', 'y', 'z'].indexOf(k); return i < 0 ? 3 : i; };
+    return at(a) - at(b) || (a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : a < b ? -1 : 1);
+  }
+
   function solve(ast, options = {}) {
     options = { angle: options.angle === 'deg' ? 'deg' : 'rad' };
     const letters = A.freeVars(ast);
     if (A.some(ast, (n) => ['diff', 'int', 'lim'].includes(n.t) || (n.t === 'const' && n.name === 'i'))) return failed();
     if (!letters.length) return constant(ast, options);
-    const rank = (k) => { const i = ['x', 'y', 'z'].indexOf(k); return i < 0 ? 3 : i; };
-    letters.sort((a, b) => rank(a) - rank(b) || (a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : a < b ? -1 : 1));
+    letters.sort(rank);
     const hole = A.some(ast, (n) => !['rel', 'sym'].includes(n.t) && !A.freeVars(n).length && numeric.estimate(n, {}, options) === undefined);
     if (hole) return result('undefined'); // x + 1/0 = 2
     for (const key of letters) {
@@ -1227,13 +1266,21 @@
   function begin(ast, key, letters, options) {
     evaluate.start(ast, options);
     chooseUnit(ast);
+    const F = prepare(ast, key, letters, options, performance.now() + LIMIT);
+    if (F === undefined) return null;
+    const parameters = letters.filter((k) => k !== key);
+    if (parameters.length) return withParameters(F, parameters);
+    try { return withNumbers(F); } catch (e) { if (soft(e)) return failed(); throw e; }
+  }
+
+  // Заводит task. Возвращает F = левая − правая часть, null (не вычислилось) или undefined (неизвестная сокращается)
+  function prepare(ast, key, letters, options, until) {
     const decimals = A.some(ast, (n) => (n.t === 'num' && n.v.includes('.')) || n.t === 'pct');
     X.context.decimalArgs = decimals;
     let node = null;
     A.some(ast, (n) => { if (n.t === 'sym' && A.key(n) === key) node = n; return !!node; });
-    const parameters = letters.filter((k) => k !== key);
     task = {
-      ast, key, node, options, decimals, x: X.symGen(node), conditions: [], depth: 0, until: performance.now() + LIMIT,
+      ast, key, node, options, decimals, x: X.symGen(node), conditions: [], depth: 0, until,
       exists: null,
       k: A.sym(['k', 'n', 'm', 'j'].find((n) => !letters.includes(n))),
     };
@@ -1241,22 +1288,31 @@
     try { F = X.sub(evaluate.toValue(ast.l), evaluate.toValue(ast.r)); } catch (e) { if (!soft(e)) throw e; }
     if (F && !inside(F) && X.isFree(F)) { // x сокращается: 0·x + a = b
       F = evaluate.tidy(F);
-      if (!X.isZero(F)) return null;
+      if (!X.isZero(F)) return undefined;
     }
     const angle = (a) => a.t === 'deg' || (!(a.t === 'fn' || a.t === 'mul' || a.t === 'pow') || (a.t === 'mul' && a.args.every((x) => x.t !== 'sym' || A.key(x) !== key)) ? A.children(a).some(angle) : false);
     const bare = (a) => (a.t === 'sym' ? A.key(a) === key : a.t !== 'fn' && A.children(a).some(bare));
     task.angular = options.angle === 'deg' && (angle(ast.l) || angle(ast.r)) && (bare(ast.l) || bare(ast.r)); // но в arccos x = 60° сама x — не угол
     task.minutes = A.some(ast, (n) => n.t === 'deg' && !!n.m);
-    if (parameters.length) return withParameters(F, parameters);
+    if (letters.length > 1) return F;
     const side = (a) => numeric.compile(a, options);
     const l = side(ast.l), r = side(ast.r), difference = A.sub(ast.l, ast.r);
     task.f = (x) => { const env = { [key]: x }, a = l(env), b = r(env); return a === undefined || b === undefined ? undefined : a - b; };
     task.safe = (x) => numeric.estimate(difference, { [key]: x }, options);
-    try { return withNumbers(F); } catch (e) { if (soft(e)) return failed(); throw e; }
+    return F;
   }
 
   function withNumbers(F) {
     if (A.some(task.ast, (n) => n.t === 'fact' && A.freeVars(n).length)) return factorials();
+    const found = candidates(F);
+    if (found.all) { const r = regions(found); if (r) return r; }
+    if (!found.complete && huge(task.ast)) return failed();
+    const { items, whole } = collected(found);
+    return solutions(items, items.length || !F || !whole ? {} : { complex: complexRoots(F) });
+  }
+  // e^800 в double — бесконечность: численный поиск ничего не увидит, и «нет решений» было бы неправдой
+  const huge = (ast) => A.some(ast, (n) => { if (['rel', 'system'].includes(n.t) || A.freeVars(n).length) return false; const v = numeric.value(n, {}, task.options); return Math.abs(v) > 1e300; });
+  function candidates(F) {
     let found = F ? zeros(F) : { items: [], all: false, complete: false };
     if (F && !found.complete) { // sin²x + cos²x, arcsin x + arccos x
       const short = attempt(() => { const v = evaluate.tidy(F); return X.same(v, F) ? { ...none(), complete: false } : zeros(v); });
@@ -1265,9 +1321,7 @@
     if (!found.complete) { // область из отдельных точек, √(−x²) = 0: перебор её не увидит, поэтому пробуем края ОДЗ
       for (const a of breakpoints(task.ast)) found.items.push(...attempt(() => zeros(evaluate.toValue(a))).items);
     }
-    if (found.all) { const r = regions(found); if (r) return r; }
-    const { items, whole } = collected(found);
-    return solutions(items, items.length || !F || !whole ? {} : { complex: complexRoots(F) });
+    return found;
   }
 
   // Приближённый корень многочлена уточняем по исходному уравнению
@@ -1293,7 +1347,7 @@
     // у многочленов и дробей потерять корень нельзя: они решены на целых числах
     const period = commonPeriod(task.ast);
     const algebraic = found.complete && !task.rough && !A.some(task.ast, (n) => ['fn', 'log', 'root', 'abs'].includes(n.t) || (n.t === 'pow' && !(A.rational(n.n)?.q === 1n)));
-    if (!algebraic) {
+    if (!algebraic && !(task.empty && found.complete && !found.items.length)) {
       const extra = search([...sets, ...points], period, rejected, found.complete);
       for (const t of extra) if (t.p) for (const u of refine(t)) (u.p ? many : points).push(u); else points.push(t);
       if (extra.some((t) => t.p)) sets = [...unite(many.filter((t) => !t.approx)), ...many.filter((t) => t.approx)];
@@ -1310,7 +1364,7 @@
     for (const t of points.sort((a, b) => !!a.approx - !!b.approx)) { // точный вид важнее приближённого
       const x = key(t);
       if (bounds.some((s) => covers(s, x, false))) continue;
-      if (shown.some((s) => (t.approx || s.approx ? Math.abs(key(s) - x) <= 1e-9 * Math.max(1e-6, Math.abs(x)) : X.same(s.v, t.v) || Math.abs(key(s) - x) <= 1e-14 * Math.abs(x)))) continue;
+      if (shown.some((s) => (t.approx || s.approx ? Math.abs(key(s) - x) <= 1e-9 * Math.max(1e-6, Math.abs(x)) : X.same(s.v, t.v) || (Number.isFinite(x) && Math.abs(key(s) - x) <= 1e-14 * Math.abs(x))))) continue;
       shown.push(t);
     }
     const order = (a, b) => key(a) - key(b);
@@ -1498,7 +1552,61 @@
     return { ...r, conditions: side.except ? side.except.map((k) => A.rel('≠', task.k, k)) : [A.rel(side.k > 0 ? '>=' : '<=', task.k, 0)] };
   }
 
+  // ---- Для неравенств и систем ----
+
+  function open(ast, options, letters) {
+    evaluate.start(ast, options);
+    chooseUnit(ast);
+    const node = A.sym('x');
+    const decimals = A.some(ast, (n) => (n.t === 'num' && n.v.includes('.')) || n.t === 'pct');
+    X.context.decimalArgs = decimals;
+    const bareAngle = (a) => a.t === 'deg' || (a.t !== 'fn' && A.children(a).some(bareAngle));
+    task = {
+      ast, key: 'x', node, options, decimals, x: X.symGen(node), conditions: [], depth: 0, until: performance.now() + LIMIT, exists: null,
+      k: A.sym(['k', 'n', 'm', 'j'].find((n) => !letters.includes(n))),
+      angular: options.angle === 'deg' && bareAngle(ast), minutes: A.some(ast, (n) => n.t === 'deg' && !!n.m),
+    };
+  }
+
+  function items(ast, node, options) {
+    const outer = task, key = A.key(node), letters = A.freeVars(ast);
+    if (A.some(ast, (n) => n.t === 'fact' && A.freeVars(n).length)) throw new Hard('факториал');
+    if (!letters.includes(key)) return { items: [], all: false, conditions: [] };
+    try {
+      const F = prepare(ast, key, letters, options, outer.until);
+      if (F === undefined) return { items: [], all: false, conditions: [] };
+      if (letters.length === 1) {
+        const found = candidates(F);
+        if (found.all) {
+          if (!found.complete) throw new Hard('границы');
+          return { items: found.items, all: true, conditions: [] };
+        }
+        const r = collected(found);
+        if (task.conditions.some((c) => c.k)) throw new Hard('серия в одну сторону');
+        return { items: r.items, all: false, conditions: [] };
+      }
+      if (!F) throw new Hard('не вычислилось');
+      const found = zeros(F);
+      if (!found.complete || found.all) throw new Hard('параметры');
+      const list = [];
+      for (const t of found.items) if (!list.some((s) => X.same(s.v, t.v) && (!t.p || X.same(s.p, t.p)))) list.push(t.p ? normal(t) : t);
+      return { items: list, all: false, conditions: task.conditions };
+    } finally { task = outer; X.context.decimalArgs = outer.decimals; }
+  }
+
+  // Выполняет f, временно подменив поля task
+  function within(change, f) {
+    const outer = task;
+    task = { ...task, ...change };
+    try { return f(); } finally { task = outer; }
+  }
+
   Calc.engine.equation = {
     solve(ast, options) { task = null; return finish(solve(ast, options)); },
+    open, items, breakpoints: (ast, node) => within({ key: A.key(node) }, () => breakpoints(ast)),
+    display: (node, t, { k = task.k, only = false } = {}) => within({ node, k }, () => lines(t, only)),
+    conditions: (list) => within({ conditions: list }, conditionNodes),
+    series: (t, k) => within({ k }, () => seriesNode(t, t.approx)),
+    integerRoots, number, near, soft, tick, rootNode, Hard, unwieldy, chooseUnit, rank,
   };
 })();

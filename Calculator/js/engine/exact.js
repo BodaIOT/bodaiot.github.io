@@ -536,8 +536,14 @@
     if (q) return q.p < 0n ? -1 : 1;
     if (isFree(v)) return undefined;
     const r = Calc.core.numeric.estimate(Calc.engine.forms.toAst(v), {}, { angle: context.angle });
-    if (!r || !(Math.abs(r.v) > 4 * r.e)) throw new Unsure('знак числа');
-    return Math.sign(r.v);
+    if (r && Math.abs(r.v) > 4 * r.e) return Math.sign(r.v);
+    const n = termsSign(v.n), d = termsSign(v.d); // e^800 в double не помещается, но положительно
+    if (!n || !d) throw new Unsure('знак числа');
+    return n * d;
+  }
+  function termsSign(P) { // все слагаемые одного знака
+    const signs = [...P.values()].map((t) => (t.m.every(({ g, e }) => evenPower(e) || genNonneg(g)) ? (t.c.p < 0n ? -1 : 1) : 0));
+    return signs.every((s) => s === signs[0]) ? signs[0] : 0;
   }
   const polySign = (P) => sign({ n: P, d: ONE });
 

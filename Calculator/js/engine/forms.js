@@ -242,6 +242,8 @@
     if (!plain(rest)) return base;
     const gens = X.gens(X.fromPoly(rest));
     if (gens.length > 4) return base;
+    // много букв и высокая степень: разложение заняло бы секунды
+    if (gens.length > 2 && rest.size > (gens.length > 3 ? 6 : 8) && Math.max(...[...rest.values()].map((t) => t.m.reduce((s, f) => s + Number(f.e.p), 0))) > 8) return base;
     const names = gens.map((g, i) => A.sym('t', i + 1));
     const back = new Map(names.map((n, i) => [X.symGen(n), gens[i]]));
     const node = A.add(...[...rest.values()].map((t) => A.mul(A.num(t.c.p), ...t.m.map(({ g, e }) => A.pow(names[gens.indexOf(g)], A.num(e.p))))));

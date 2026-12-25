@@ -28,7 +28,7 @@ test('бесконечно много непериодических корне�
 });
 
 test('каждый корень эталона подставляется в уравнение; приближённый — со сменой знака рядом', () => {
-  const angles = [...Object.entries(groups).filter(([n]) => n !== 'parameters').flatMap(([, rows]) => rows.map(([t]) => [t, 'rad'])), ...degrees.map(([t]) => [t, 'deg'])];
+  const angles = [...Object.entries(groups).filter(([n]) => n !== 'parameters' && n !== 'huge').flatMap(([, rows]) => rows.map(([t]) => [t, 'rad'])), ...degrees.map(([t]) => [t, 'deg'])];
   for (const [text, angle] of angles) {
     const ast = parse(text), r = solve(ast, { angle });
     if (r.kind !== 'solutions' || A.some(ast, (n) => n.t === 'fact')) continue;

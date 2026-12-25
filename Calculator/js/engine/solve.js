@@ -4,21 +4,24 @@
 //   options.angle: 'rad' (по умолчанию) или 'deg'
 //   ast null или undefined: ввод пуст или не закончен → 'incomplete' (так отвечает редактор)
 //
-// Сейчас решаются выражения и уравнения (equation.js). Неравенства, системы, производные, интегралы и пределы: 'failed'.
+// Уравнения решает equation.js, неравенства inequality.js, системы system.js. Производные, интегралы и пределы: 'failed'.
 //
 // Каждый ответ и каждая альтернативная форма сверяются с исходным выражением через core.numeric.
 // Главный ответ не прошёл проверку: 'failed'. Не прошла альтернативная форма: она просто не показывается.
 (function () {
   const { ast: A, numeric } = Calc.core;
   const X = Calc.engine.exact;
-  const { evaluate, forms, equation } = Calc.engine;
+  const { evaluate, forms, equation, inequality, system } = Calc.engine;
   const MAX_NUMBER = 40; // цифр в точном ответе; длиннее показываем приближённо
 
   const result = (kind, extra) => ({ kind, main: [], alt: [], complex: [], integer: [], exact: true, ...extra });
 
   function solve(ast, options = {}) {
     if (!ast) return result('incomplete');
-    if (ast.t === 'rel' && ast.op === '=') return equation.solve(ast, options);
+    if (ast.t === 'rel' || ast.t === 'system') {
+      const r = ast.t === 'system' ? system.solve(ast, options) : ast.op === '=' ? equation.solve(ast, options) : inequality.solve(ast, options);
+      return r.kind === 'intervals' ? { ...r, sets: inequality.sets(r.main) } : r;
+    }
     try { return expression(ast, { angle: options.angle === 'deg' ? 'deg' : 'rad' }); } catch (e) {
       if (e instanceof X.TooBig || e instanceof X.Unsure || e instanceof evaluate.Unsupported || e instanceof RangeError) return result('failed');
       throw e;
