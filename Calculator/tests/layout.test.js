@@ -28,7 +28,7 @@ test('вложенные дроби и степени не мельче пред
   for (const text of ['1/(1+1/(1+1/(1+1/(1+1/x))))', '2^(3^(4^(5^x)))', 'x^(1/(1+1/(y^2)))']) {
     for (const mode of ['input', 'answer', 'alt']) {
       const { size } = layout.MODES[mode], small = Math.min(...texts(plain(text, mode)).map((o) => o.s));
-      assert.ok(small >= size * 0.58 - 1e-9 && small >= 10.5, `${text} ${mode}: ${small}`);
+      assert.ok(small >= size * 0.6 - 1e-9 && small >= 10.5 - 1e-9, `${text} ${mode}: ${small}`);
     }
   }
 });

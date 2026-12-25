@@ -24,7 +24,7 @@
 (function () {
   const F = Calc.editor.formula;
   const ASC = 0.94, DESC = 0.26, AXIS = 0.34;
-  const SCRIPT = 0.68, INNER_FRAC = 0.84, SMALLEST = 0.58; // мельче SMALLEST от основного размера шрифт не бывает
+  const SCRIPT = 0.68, INNER_FRAC = 0.84, SMALLEST = 0.6; // мельче SMALLEST от основного размера шрифт не бывает
   // op, math, minus: цвет знаков отношения, действий и минуса у числа
   // pad: поля знаков; up, down: от черты до строк; thick: черта; pen: скобки; grow: насколько скобки выше содержимого
   const MODES = {
