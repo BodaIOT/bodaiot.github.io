@@ -421,14 +421,16 @@
         const v = forms.toAst(t.v), row = replace(ast, { [A.key(node)]: v });
         const holds = (a) => numeric.holds(row, { [param]: a }, { ...options, tolerance: 1e-8 });
         const points = [];
-        for (const e of [...equation.breakpoints(row, other), row.l, row.r]) for (const u of equation.items(A.rel('=', e, 0), other, options).items) {
+        for (const e of [...equation.breakpoints(row, other), row.l, row.r].map(bare)) for (const u of equation.items(A.rel('=', e, 0), other, options).items) {
           if (u.p) return null;
           points.push({ v: u.v, approx: u.approx, x: number(u.v), marks: [] });
         }
         const cut = merged(points);
         if (cut.some((q) => q.approx)) return null;
         const open = Array.from({ length: cut.length + 1 }, (_, j) => {
-          const list = inside(cut, j).filter((a) => Math.abs(a) < 1e4).map(holds);
+          const check = (top) => inside(cut, j).filter((a) => Math.abs(a) < top).map(holds);
+          let list = check(1e4);
+          if (list.some((x) => x !== list[0])) list = check(100); // a + √(a² + 4) при a = −5000 теряет в double все знаки
           if (!list.length || list.some((x) => x !== list[0])) throw new Hard('пропущена граница');
           return list[0];
         });
@@ -437,7 +439,8 @@
         if (r.kind === 'none') continue;
         if (r.kind !== 'identity' && r.main.length > 1) return null;
         // a ≥ −1/4 и так видно по корню в ответе
-        const seen = (q) => q.op !== '=' && q.op !== '≠' && numeric.value(v, { [param]: numeric.value(q.r, {}, options) + (q.op[0] === '>' ? -1e-6 : 1e-6) }, options) === undefined && q.op.endsWith('=');
+        const past = (q, d) => numeric.value(v, { [param]: numeric.value(q.r, {}, options) + (q.op[0] === '>' ? -d : d) }, options) === undefined;
+        const seen = (q) => ['>=', '<='].includes(q.op) && [1e-6, 0.01, 0.3, 1, 2.1, 4.3, 9, 31, 1000].every((d) => past(q, d)); // √(a² − 4) есть и при a < −2
         main.push(A.rel('=', node, equation.rootNode(t.v)));
         when.push(r.main.flatMap((q) => (q.t === 'system' ? q.rows : [q])).filter((q) => !seen(q)));
       }
@@ -457,6 +460,12 @@
       return result('solutions', { main, when, variable: node });
     } catch (e) { if (!soft(e)) throw e; }
     return null;
+  }
+
+  // Нули √f, |f| и −f те же, что у f, а найти их у f проще: √(a·x₁ + 1) вдали почти нуль, и перебор принимал это за сплошные корни
+  function bare(e) {
+    const index = e.t === 'root' ? A.rational(e.n) : null;
+    return e.t === 'abs' || e.t === 'neg' || (index && index.q === 1n && index.p > 0n) ? bare(e.x) : e;
   }
 
   function symbol(ast, key) { let node = null; A.some(ast, (n) => { if (n.t === 'sym' && A.key(n) === key) node = n; return !!node; }); return node; }

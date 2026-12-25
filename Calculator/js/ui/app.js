@@ -7,11 +7,10 @@
   const KEEP = 2000; // столько ответ должен продержаться, чтобы попасть в историю
   const { PAUSE, needed } = Calc.ui.runner;
 
-  // ---- Незаконченный ввод ----
-  // У каждой вкладки свой (sessionStorage), а новая вкладка продолжает последний набранный
-  const own = Calc.ui.storage(() => sessionStorage);
-  const ed = Calc.editor.create(own.get('draft') ?? store.get('draft'));
-  function saveDraft() { own.set('draft', ed); store.set('draft', ed); }
+  // Страница открывается с пустым вводом (просьба пользователя). Прежние версии хранили его и список товаров: убираем
+  const ed = Calc.editor.create();
+  for (const key of ['draft', 'prices']) store.drop(key);
+  Calc.ui.storage(() => sessionStorage).drop('draft');
   let field = null;
 
   // ---- Расчёт ----
@@ -72,14 +71,17 @@
     field?.draw();
     entry.classList.toggle('filled', !ed.isEmpty);
     clear.hidden = ed.isEmpty;
-    saveDraft();
     const now = JSON.stringify(ed.rows);
     if (now === shown) return; // курсор передвинулся, задача та же
     shown = now;
     solve();
   }
   const run = (command) => { ed.run(command); changed(); };
-  const wipe = () => { record(); run('clear'); }; // решённое остаётся в истории
+  function wipe() { // стёрли случайно — задача ждёт в истории, даже недописанная
+    record();
+    if (!ed.isEmpty) history.keep(structuredClone(ed.rows), ed.read().ast, prefs.value.angle);
+    run('clear');
+  }
 
   // ---- Панели ----
   const history = Calc.ui.history(store);
@@ -167,7 +169,6 @@
   $('menu-button').innerHTML = Calc.ui.icons.sign('menu');
   $('menu-button').addEventListener('click', () => route.open('menu'));
   clear.addEventListener('click', wipe);
-  entry.addEventListener('cursormove', saveDraft);
 
   document.addEventListener('keydown', (e) => { // при открытой панели сюда ничего не доходит: см. sheet.js
     if (route.now.section !== 'calculator') return; // в других разделах свои поля

@@ -18,12 +18,13 @@
   // ---- История ----
   function historyPanel({ history, pick, close }) {
     function row(entry, again) {
-      const { state, ast } = Calc.editor.formula.read(entry.rows);
-      if (state !== 'ready') return null;
+      const { ast } = Calc.editor.formula.read(entry.rows);
       const card = button('past', '', () => { pick(entry); close(); });
-      const line = make('div', 'past-line', render.formula(entry.rows, { mode: 'input', label: Calc.ui.answer.speak(ast) }));
+      const line = make('div', 'past-line', render.formula(entry.rows, { mode: 'input', label: ast ? Calc.ui.answer.speak(ast) : t('app.unfinished') }));
       card.append(line);
-      try { card.append(...render.brief(entry.result)); } catch { return null; } // запись испорчена
+      if (entry.result.kind === 'unsolved') card.append(make('div', 'past-note', t('history.unsolved')));
+      else if (!ast) return null; // запись испорчена
+      else try { card.append(...render.brief(entry.result)); } catch { return null; }
       if (entry.angle === 'deg') card.append(make('div', 'past-note', t('history.degrees')));
       const drop = button('past-drop', icons.sign('cross'), () => {
         const at = [...item.parentElement.children].indexOf(item), byKey = document.activeElement === drop;

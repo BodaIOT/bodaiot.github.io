@@ -12,6 +12,7 @@ function area({ room = Infinity, data = {} } = {}) {
   return {
     data, room,
     getItem(k) { return Object.hasOwn(data, k) ? data[k] : null; },
+    removeItem(k) { delete data[k]; },
     setItem(k, v) {
       const size = Object.entries(data).reduce((n, [key, text]) => n + (key === k ? 0 : text.length), v.length);
       if (size > this.room) throw new Error('QuotaExceededError');
@@ -55,6 +56,40 @@ test('история: новые сверху, повтор не дублиру�
   assert.deepEqual(shown(h), ['1+2', 'x^2=4']);
   h.clear();
   assert.deepEqual(h.list(), []);
+});
+
+test('история: стёртое записывается, даже недописанное, и возвращается целиком', () => {
+  const h = history(memory()), type = (...keys) => { const ed = create(); for (const k of keys) ed.run(k); return ed; };
+  const keep = (ed, angle = 'rad') => h.keep(structuredClone(ed.rows), ed.read().ast, angle), kinds = () => h.list().map((e) => e.result.kind);
+  const cut = type('x', '+', 'frac', '2');
+  assert.notEqual(cut.read().state, 'ready');
+  keep(cut);
+  assert.deepEqual(kinds(), ['unsolved']);
+  const back = create();
+  back.load(h.list()[0].rows);
+  assert.deepEqual(back.rows, cut.rows);
+  keep(cut);
+  assert.equal(h.list().length, 1, 'то же самое второй раз не появляется');
+  keep(type('5'));
+  assert.deepEqual(kinds(), ['unsolved', 'unsolved'], 'одно число тоже');
+  put(h, '1+2');
+  put(h, '3*4');
+  keep({ rows: rowsOf('1+2'), read: () => ({ ast: parse('1+2') }) });
+  assert.deepEqual(kinds(), ['value', 'value', 'unsolved', 'unsolved'], 'решённая поднимается вместе с ответом');
+  assert.equal(shown({ list: () => h.list().slice(0, 1) })[0], '1+2');
+  keep({ rows: rowsOf('7*8'), read: () => ({ ast: parse('7*8') }) });
+  assert.equal(put(h, '7*8'), true);
+  assert.deepEqual(kinds(), ['value', 'value', 'value', 'unsolved', 'unsolved'], 'решили стёртую: запись одна, с ответом');
+});
+
+test('хранилище: удаление ключа не трогает остальные и не бросает исключений', () => {
+  const a = area({ data: { draft: 'чужое', 'calculator.draft': '1', 'calculator.history': '[]' } });
+  storage(() => a).drop('draft');
+  assert.deepEqual(a.data, { draft: 'чужое', 'calculator.history': '[]' });
+  const s = storage(denied);
+  s.set('k', 1);
+  s.drop('k');
+  assert.equal(s.get('k'), undefined);
 });
 
 test('история: не больше 100, старые уходят', () => {
@@ -183,7 +218,7 @@ test('акцентный цвет: готовых девять, розовый �
   assert.equal(visible(DEFAULTS.accent, '#ffffff'), DEFAULTS.accent);
 });
 
-test('незаконченный ввод и курсор переживают перезагрузку, негодный курсор не мешает', () => {
+test('ввод и курсор восстанавливаются из записи, негодный курсор не мешает', () => {
   const s = memory(), ed = create();
   for (const c of ['x', 'sq', '+', '1', 'frac', 'enter', 'sqrt', '2', 'left']) ed.run(c);
   s.set('draft', ed);

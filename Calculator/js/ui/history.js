@@ -4,6 +4,7 @@
 //   const history = Calc.ui.history(store);
 //   history.list()                      записи { id, rows, angle, result }
 //   history.add(rows, ast, result, angle)   false, если такое не записываем
+//   history.keep(rows, ast, angle)      ввод стирают: записать любой, даже незаконченный (ast тогда null)
 //   history.remove(id), history.clear()
 //
 // rows     ввод в том виде, как набран.   result — ответ solve без альтернативных форм: их видно, вернув задачу
@@ -14,14 +15,16 @@
 (function () {
   const { ast: A } = Calc.core;
   const LIMIT = 100, LINES = 8; // записей; решений в одной записи
-  const KINDS = ['value', 'solutions', 'intervals', 'identity', 'none', 'undefined'];
+  const UNSOLVED = 'unsolved'; // стёрто без ответа
+  const KINDS = [UNSOLVED, 'value', 'solutions', 'intervals', 'identity', 'none', 'undefined'];
 
   const angular = (ast) => A.some(ast, (n) => n.t === 'deg' || (n.t === 'fn' && (A.TRIG.includes(n.name) || A.ARC.includes(n.name))));
   const isList = (v) => v === undefined || Array.isArray(v);
   const good = (e) => !!e && typeof e === 'object' && typeof e.id === 'string' && Calc.editor.formula.valid(e.rows)
     && [undefined, 'rad', 'deg'].includes(e.angle) && KINDS.includes(e.result?.kind)
     && ['main', 'integer', 'conditions', 'free', 'variables', 'when'].every((k) => isList(e.result[k])) && (e.result.when || []).every(Array.isArray);
-  const same = (a, b) => a.angle === b.angle && JSON.stringify(a.rows) === JSON.stringify(b.rows);
+  const typed = (a, b) => JSON.stringify(a.rows) === JSON.stringify(b.rows);
+  const same = (a, b) => typed(a, b) && (a.angle === b.angle || [a, b].some((e) => e.result.kind === UNSOLVED)); // решили то, что стирали: запись одна
 
   function short(result) {
     const { alt, complex, sets, main: exact, ...rest } = result;
@@ -32,6 +35,8 @@
     if (main.length > LINES) out.more = main.length - LINES;
     return out;
   }
+
+  const label = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   function history(store) {
     function list() {
@@ -47,12 +52,19 @@
       list,
       add(rows, ast, result, angle) {
         if (!KINDS.includes(result.kind) || result.trivial) return false;
-        const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), rows, result: short(result) };
+        const entry = { id: label(), rows, result: short(result) };
         if (angular(ast)) entry.angle = angle;
         const before = list();
-        if (before.length && same(before[0], entry)) return false;
+        if (before.length && same(before[0], entry) && before[0].result.kind !== UNSOLVED) return false;
         save([entry, ...before.filter((e) => !same(e, entry))].slice(0, LIMIT));
         return true;
+      },
+      keep(rows, ast, angle) {
+        const before = list(), entry = { id: label(), rows, result: { kind: UNSOLVED, main: [] } };
+        if (ast && angular(ast)) entry.angle = angle;
+        const old = before.find((e) => typed(e, entry) && (e.angle === entry.angle || e.result.kind === UNSOLVED)); // уже решена: поднимаем вместе с ответом
+        const top = old && old.result.kind !== UNSOLVED ? old : entry;
+        save([top, ...before.filter((e) => e !== old)].slice(0, LIMIT));
       },
       remove(id) { save(list().filter((e) => e.id !== id)); },
       clear() { save([]); },

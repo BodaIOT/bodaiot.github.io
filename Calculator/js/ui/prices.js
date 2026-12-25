@@ -4,12 +4,13 @@
 // Строки списка не пересоздаются при вводе: меняются тексты под полями, поэтому курсор и прокрутка остаются на месте.
 // Скринридеру сравнение сообщается одной фразой и только после паузы во вводе (.quiet), сама таблица молчит.
 (function () {
-  const { icons, store } = Calc.ui;
+  const { icons } = Calc.ui;
   const { t } = Calc.i18n;
   const { stored, shown } = Calc.tools.number;
   const { clean, compare, names, speech, blank, LIMIT, LONG } = Calc.tools.prices;
-  const KEY = 'prices', SAY = 1200; // мс тишины перед объявлением результата
+  const SAY = 1200; // мс тишины перед объявлением результата
   let count = 0;
+  let kept; // список живёт, пока открыта страница: раздел создаётся заново при смене языка
 
   function make(tag, className, ...children) { const el = document.createElement(tag); el.className = className; el.append(...children); return el; }
   function button(className, onclick, ...children) {
@@ -29,9 +30,9 @@
   const price = (lines, className) => make('span', className, ...lines.flatMap((text, i) => (i ? [' ', make('span', 'price-also', text)] : [make('span', 'price-main', text)])));
 
   Calc.ui.screens.prices = ({ body, column, signal }) => {
-    // В хранилище числа без языка, на экране по его правилам: см. number.js
+    // В kept числа без языка, на экране по его правилам: см. number.js
     const each = (list, fn) => list.map(({ cost, amount }) => ({ cost: fn(cost), amount: fn(amount) }));
-    const load = () => each(clean(store.get(KEY)), shown), save = () => store.set(KEY, each(items, stored));
+    const load = () => each(clean(kept), shown), save = () => { kept = each(items, stored); };
     let items = load(), rows = [], say = 0, said = '';
 
     // ---- Список ----
@@ -206,12 +207,6 @@
     clearTimeout(say); // при открытии молчим
     said = speech(compare(items));
 
-    window.addEventListener('storage', (e) => { // список изменили в другой вкладке
-      if (e.key !== null && e.key !== Calc.ui.storage.PREFIX + KEY) return;
-      store.fresh(KEY);
-      items = load();
-      sync();
-    }, { signal });
     return {};
   };
 })();

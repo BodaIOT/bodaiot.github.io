@@ -20,8 +20,8 @@ Calc.i18n.words.en = {
   },
 
   history: {
-    degrees: 'in degrees', drop: 'Delete entry', clear: 'Clear', cancel: 'Cancel', remove: 'Delete', ask: 'Delete all entries?',
-    empty: 'Nothing here yet', about: 'Solved problems are saved here automatically. Tap a problem to bring it back.',
+    degrees: 'in degrees', drop: 'Delete entry', clear: 'Clear', cancel: 'Cancel', remove: 'Delete', unsolved: 'cleared without an answer', ask: 'Delete all entries?',
+    empty: 'Nothing here yet', about: 'Solved and cleared problems are saved here automatically. Tap a problem to bring it back.',
     more: { one: 'and {n} more solution', other: 'and {n} more solutions' },
   },
 
@@ -41,7 +41,7 @@ Calc.i18n.words.en = {
   chrome: {
     menu: ['Sections', 'Calculator, price comparison, unit converter and currencies.'],
     settings: ['Settings', 'Theme, color, angles and language.'],
-    clear: ['Clear input', 'A solved problem stays in the history.'],
+    clear: ['Clear input', 'What you typed stays in the history.'],
     calculator: ['Calculator', 'Arithmetic, equations, inequalities and systems.'],
     prices: ['Price comparison', 'Shows which item is the better deal when package sizes differ.'],
     converter: ['Converter', 'Length, mass, time, temperature and more.'],
@@ -51,7 +51,7 @@ Calc.i18n.words.en = {
     right: ['Cursor right', 'Steps out of a fraction, power or root. Hold to keep moving.'],
     enter: ['New line', 'Adds another equation or inequality to the system.'],
     backspace: ['Delete', 'Erases what is to the left of the cursor. Hold to keep erasing.'],
-    wipe: ['Clear all', 'Clears the whole input. A solved problem stays in the history.'],
+    wipe: ['Clear all', 'Clears the whole input. What you typed stays in the history.'],
   },
   tabs: {
     main: ['Digits and operations', 'Fractions, roots, powers and comparison signs.'],

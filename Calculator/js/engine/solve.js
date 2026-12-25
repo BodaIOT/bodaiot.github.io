@@ -40,7 +40,20 @@
     const start = performance.now(), r = system.definite(ast, options) || equation.solve(ast, options);
     // √(x + 1) = x + a: общее условие 1 ≥ √(5 − 4a) верно лишь там, где есть оба корня. Ищем своё для каждого
     const joint = r.kind === 'solutions' && r.main.length > 1 && (r.conditions || []).some((c) => c.op.endsWith('=') && c.op !== '=' && A.some(c, (n) => n.t === 'root'));
-    return ((r.kind === 'failed' || joint) && performance.now() - start < 1000 && inequality.split(ast, options)) || r;
+    const wrong = !joint && r.kind === 'solutions' && !fits(ast, r, options);
+    return ((r.kind === 'failed' || joint || wrong) && performance.now() - start < 1000 && inequality.split(ast, options)) || (wrong ? result('failed') : r);
+  }
+  // Квадратный корень и один параметр: корень уравнения обязан подходить ровно тогда, когда выполнено его условие.
+  // √(ax + 1) = x + 1: x = 0 годится при любом a, а условие a ≥ 1 нужно лишь второму корню
+  const PROBES = [-23.7, -8.1, -4.7, -3.3, -2.6, -1.7, -0.9, -0.33, -0.07, 0.05, 0.41, 0.77, 1.3, 2.2, 2.9, 3.6, 5.7, 19.3];
+  function fits(ast, r, options) {
+    const letters = A.freeVars(ast), even = (n) => { const q = n.t === 'root' && A.rational(n.n); return !!q && q.p % 2n === 0n && A.freeVars(n.x).length > 0; };
+    if (letters.length !== 2 || !r.variable || r.integer.length || !A.some(ast, even)) return true;
+    const key = A.key(r.variable), param = letters.find((k) => k !== key), meets = (list, env) => (list || []).every((c) => numeric.holds(c, env, options));
+    return PROBES.every((a) => r.main.every((row, i) => {
+      const env = { [param]: a }, x = numeric.value(row.r, env, options);
+      return x === undefined || numeric.holds(ast, { ...env, [key]: x }, { ...options, tolerance: 1e-8 }) === (meets(r.conditions, env) && meets(r.when?.[i], env));
+    }));
   }
 
   function expression(ast, options) {

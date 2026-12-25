@@ -4,6 +4,7 @@
 //   const store = Calc.ui.storage(() => localStorage);   обращение само может бросить исключение, поэтому функция
 //   store.get('history')          прочитанное из JSON или undefined: ключа нет, данные битые, доступ запрещён
 //   store.set('history', value)   false, если записать не удалось (запрет, нет места)
+//   store.drop('draft')          удалить ключ
 //   store.fresh('history')        другая вкладка записала своё: значение из памяти вкладки больше не нужно
 //
 // Незаписанное остаётся в памяти вкладки, и get его возвращает: до перезагрузки всё работает как обычно.
@@ -23,6 +24,7 @@
         memory.delete(key);
         return true;
       },
+      drop(key) { memory.delete(key); try { area().removeItem(PREFIX + key); } catch { /* доступа нет, значит и записи нет */ } },
       fresh(key) { memory.delete(key); },
     };
   }

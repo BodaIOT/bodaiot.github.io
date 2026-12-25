@@ -148,7 +148,7 @@ Calc.ui.screens.prices = ({ body, column, choose, signal }) => {   // один �
 - Числа читать и печатать через `Calc.tools.number`: `read`, `format`, `mul`, `div`. Не `parseFloat`: 0,1 + 0,2.
 - Общие классы `tools.css`: `.field` (поле с подписью), `.tool-head`, `.tool-title`, `.tool-note`, `.hint`, `.verdict`, `.quiet` (текст только для скринридера). Две части рядом: `split` на `body`, внутри `.pane.pane-main` и `.pane.pane-side` с `.pane-inner`.
 - Экранная клавиатура телефона: `screens.js` ставит `--covered`, раздел заканчивается над ней. Блок, который должен остаться виден целиком вместе с полем, пометить `data-keep`.
-- Данные хранить через `Calc.ui.store` (`calculator.prices`), прочитанное проверять.
+- Данные хранить через `Calc.ui.store` (кроме того, что должно пропадать при закрытии: ввод калькулятора, список товаров), прочитанное проверять.
 - `#app` запрещает выделение текста, для `input` и `textarea` оно включено обратно, контекстное меню там обычное. У `button` и `a` отменён `mousedown`: нажатие не забирает фокус у поля ввода.
 - `keydown` в этих разделах никто не перехватывает.
 - Выбор из списка поверх экрана: `choose({ title, items, current, choose, find })`, описание в `picker.js`. «Назад», фокус и Escape уже работают. Нажатия клавиш панель получает через `key(e)` из `fill`: до неё самой `keydown` не доходит, см. `sheet.js`.
@@ -329,7 +329,7 @@ nerdamer на этом этапе только раскладывает мног
 
 ## Хранение
 
-Ключи `localStorage`: `calculator.settings`, `calculator.history`, `calculator.prices`, `calculator.converter`, `calculator.currency` (выбор), `calculator.rates` (курсы и время загрузки), `calculator.draft` (ещё и в `sessionStorage`: у каждой вкладки свой ввод). Обращаться только через `Calc.ui.storage`: на домене живут другие страницы пользователя. Прочитанное всегда проверяется: `settings` чинит отдельные поля, `history` отбрасывает негодные записи, `editor.create` негодный ввод, `prices.clean` чинит список товаров, `pair.clean` поля конвертеров, `currency.clean` проверяет курсы той же проверкой, что и ответ сети. Не удалось записать — значение живёт в памяти вкладки.
+Ключи `localStorage`: `calculator.settings`, `calculator.history`, `calculator.converter`, `calculator.currency` (выбор), `calculator.rates` (курсы и время загрузки). Ввод калькулятора и список товаров не хранятся: страница открывается пустой. Обращаться только через `Calc.ui.storage`: на домене живут другие страницы пользователя. Прочитанное всегда проверяется: `settings` чинит отдельные поля, `history` отбрасывает негодные записи, `editor.create` негодный ввод, `prices.clean` чинит список товаров, `pair.clean` поля конвертеров, `currency.clean` проверяет курсы той же проверкой, что и ответ сети. Не удалось записать — значение живёт в памяти вкладки.
 
 ## Пределы времени в тестах
 
