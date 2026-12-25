@@ -4,6 +4,8 @@
 //   numeric.value(ast, env, options)    число или undefined (не определено, вне ОДЗ, нет значения переменной)
 //   numeric.compile(ast, options)       → f(env): то же самое, но быстрее при многих вызовах
 //   numeric.holds(ast, env, options)    верно ли уравнение, неравенство или вся система (true/false)
+//   numeric.estimate(ast, env, options) { v, e }: значение и оценка его погрешности; undefined — не определено;
+//                                       { v: NaN, e: Infinity } — точности double не хватает (знаменатель неотличим от 0)
 //   numeric.derivative(ast, key)        AST производной без упрощения или null (для проверок)
 //   numeric.integral(f, a, b)           квадратура функции JS; undefined, если расходится или не сошлась
 //
@@ -148,12 +150,7 @@
       default: throw new TypeError('Неизвестный узел ' + a.t);
     }
   }
-  const degrees = (a) => {
-    const parts = [a.d];
-    if (a.m) parts.push(A.div(a.m, 60));
-    if (a.s) parts.push(A.div(a.s, 3600));
-    return A.div(A.mul(A.add(...parts), A.constant('pi')), 180);
-  };
+  const degrees = (a) => A.div(A.mul(A.degrees(a), A.constant('pi')), 180); // только для режима rad, см. ast.toRadians
 
   function realPower(a) {
     const f = real(a.x);
@@ -491,6 +488,63 @@
   }
   const value = (ast, env, options) => compile(ast, options)(env);
 
+  // Значение с оценкой погрешности: каждый узел пересчитывается при аргументах, сдвинутых на их погрешность.
+  const UNSURE = { v: NaN, e: Infinity };
+  function spread(g, args) {
+    if (args.some((a) => Number.isNaN(a.v))) return UNSURE;
+    const at = args.map((a) => a.v), v = g(...at);
+    let e = 4 * EPS * Math.abs(v), seen = !Number.isNaN(v);
+    args.forEach((a, i) => {
+      if (!a.e) return;
+      const d = [-a.e, a.e].map((h) => g(...at.map((x, j) => (j === i ? x + h : x)))).filter((x) => !Number.isNaN(x));
+      if (d.length) seen = true;
+      e += d.length ? Math.max(...d.map((x) => Math.abs(x - v))) : Infinity;
+    });
+    if (Number.isNaN(v)) return seen ? UNSURE : undefined;
+    return Number.isNaN(e) || e === Infinity ? UNSURE : { v, e };
+  }
+  function estimate(ast, env = {}, options = {}) {
+    const hole = Symbol('undefined');
+    const go = (a) => { const r = node(a); if (!r) throw hole; return r; };
+    const literal = (v) => ({ v, e: Number.isSafeInteger(v) ? 0 : EPS * Math.abs(v) });
+    function node(a) {
+      switch (a.t) {
+        case 'num': return literal(Number(a.v));
+        case 'const': { const v = { pi: PI, e: Math.E, inf: Infinity }[a.name]; return v && { v, e: v === Infinity ? 0 : EPS * v }; }
+        case 'sym': { const v = env[A.key(a)]; return typeof v === 'number' ? { v, e: 0 } : undefined; }
+        case 'add': {
+          const x = a.args.map(go), v = sum(x.map((r) => r.v));
+          if (Number.isNaN(v)) return x.some((r) => Number.isNaN(r.v)) ? UNSURE : undefined;
+          return { v, e: x.reduce((s, r) => s + r.e + 4 * EPS * Math.abs(r.v), 0) };
+        }
+        case 'mul': return a.args.map(go).reduce((p, q) => (p.v === 0 && !p.e && !Number.isNaN(q.v) && Math.abs(q.v) !== Infinity ? p : spread((x, y) => x * y, [p, q])), { v: 1, e: 0 });
+        case 'neg': { const x = go(a.x); return { v: -x.v, e: x.e }; }
+        case 'abs': { const x = go(a.x); return { v: Math.abs(x.v), e: x.e }; }
+        case 'pct': return spread((x) => x / 100, [go(a.x)]);
+        case 'fact': return spread(factorial, [go(a.x)]);
+        case 'div': {
+          const x = go(a.a), y = go(a.b);
+          return y.e && Math.abs(y.v) <= y.e ? UNSURE : spread(divide, [x, y]);
+        }
+        case 'mixed': return node(A.add(a.n, A.div(a.a, a.b)));
+        case 'deg': return node(degrees(a));
+        case 'root': return spread(nthRoot, [go(a.x), go(a.n)]);
+        case 'log': return spread(logarithm, [go(a.base), go(a.x)]);
+        case 'fn': {
+          const x = go(a.x);
+          return A.TRIG.includes(a.name) && !(x.e < 0.1) ? UNSURE : spread(REAL[a.name], [x]);
+        }
+        case 'pow': {
+          const x = go(a.x);
+          if (A.rational(a.n)) { const f = realPower(A.pow(A.sym('t'), a.n)); return spread((t) => f({ t }), [x]); }
+          return spread((t, n) => power(t, t < 0 && Math.abs(n - Math.round(n)) <= 1e-12 * Math.abs(n) ? Math.round(n) : n), [x, go(a.n)]);
+        }
+        default: { const v = real(a)(env); return Number.isNaN(v) ? undefined : { v, e: 1e-6 * Math.max(1, Math.abs(v)) }; }
+      }
+    }
+    try { return go(options.angle === 'deg' ? A.toRadians(ast) : ast); } catch (e) { if (e === hole) return undefined; throw e; }
+  }
+
   // options.tolerance: допустимая невязка равенства относительно величины сторон, по умолчанию 1e-9.
   // Строгие и нестрогие неравенства различаются только в пределах этой невязки.
   function holds(ast, env, options = {}) {
@@ -510,5 +564,5 @@
     }
   }
 
-  Calc.core.numeric = { value, compile, holds, derivative, integral };
+  Calc.core.numeric = { value, compile, holds, estimate, derivative, integral };
 })();

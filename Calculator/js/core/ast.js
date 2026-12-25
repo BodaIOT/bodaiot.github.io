@@ -200,30 +200,31 @@
     }
   }
 
-  // Режим deg: аргумент sin…csc в градусах, ответ arcsin…arccsc в градусах.
-  // Знак ° внутри аргумента тригонометрии ничего не меняет (sin(30°) = sin(30)), вне его 30° = 30·π/180.
+  // Режим deg: аргумент sin…csc в градусах, ответ arcsin…arccsc в градусах, а 30° это просто 30
+  // (30°15′ = 30,25), поэтому sin(30°) = sin(30) = 1/2 и arcsin(1/2) + 30° = 60.
   // Производные, интегралы и пределы всегда в радианах и остаются как есть.
   function toRadians(ast) {
     const PI = constant('pi');
-    return (function go(a, angle) {
+    return (function go(a) {
       if (a.t === 'diff' || a.t === 'int' || a.t === 'lim') return a;
-      if (a.t === 'fn' && TRIG.includes(a.name)) return fn(a.name, div(mul(go(a.x, true), PI), 180));
-      if (a.t === 'fn' && ARC.includes(a.name)) return div(mul(180, fn(a.name, go(a.x, false))), PI);
-      if (a.t === 'deg' && angle) {
-        const parts = [go(a.d, false)];
-        if (a.m) parts.push(div(go(a.m, false), 60));
-        if (a.s) parts.push(div(go(a.s, false), 3600));
-        return add(...parts);
-      }
-      const linear = ['add', 'mul', 'neg', 'div', 'pct', 'abs', 'mixed'].includes(a.t);
-      return map(a, (c) => go(c, angle && linear));
-    })(ast, false);
+      if (a.t === 'fn' && TRIG.includes(a.name)) return fn(a.name, div(mul(go(a.x), PI), 180));
+      if (a.t === 'fn' && ARC.includes(a.name)) return div(mul(180, fn(a.name, go(a.x))), PI);
+      if (a.t === 'deg') return degrees(map(a, go));
+      return map(a, go);
+    })(ast);
+  }
+  // 30°15′20″ → 30 + 15/60 + 20/3600
+  function degrees(a) {
+    const parts = [a.d];
+    if (a.m) parts.push(div(a.m, 60));
+    if (a.s) parts.push(div(a.s, 3600));
+    return add(...parts);
   }
 
   Calc.core.ast = {
     num, sym, constant, add, sub, mul, neg, abs, fact, pct, div, mixed, pow, root, sqrt, fn, log, deg,
     rel, system, diff, int, lim,
-    children, map, some, equal, key, freeVars, rational, toRadians,
+    children, map, some, equal, key, freeVars, rational, toRadians, degrees,
     SLOTS, FUNCTIONS, CONSTANTS, RELATIONS, TRIG, ARC, HYP, ARH,
   };
 })();

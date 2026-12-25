@@ -85,12 +85,7 @@
     switch (a.t) {
       case 'pct': return lower(A.div(a.x, 100));
       case 'mixed': return lower(A.add(a.n, A.div(a.a, a.b)));
-      case 'deg': {
-        const parts = [a.d];
-        if (a.m) parts.push(A.div(a.m, 60));
-        if (a.s) parts.push(A.div(a.s, 3600));
-        return lower(A.div(A.mul(A.add(...parts), pi), 180));
-      }
+      case 'deg': return lower(A.div(A.mul(A.degrees(a), pi), 180));
       case 'root': return isNum(a.n, '2') ? A.map(a, lower) : lower(A.pow(a.x, A.div(1, a.n)));
       case 'fn':
         if (a.name === 'arccot') return lower(A.sub(A.div(pi, 2), A.fn('arctan', a.x))); // наш arccot в (0; π)
