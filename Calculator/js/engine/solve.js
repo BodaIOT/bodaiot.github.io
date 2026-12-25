@@ -4,20 +4,22 @@
 //   options.angle: 'rad' (по умолчанию) или 'deg'
 //   ast null или undefined: ввод пуст или не закончен → 'incomplete' (так отвечает редактор)
 //
-// Уравнения решает equation.js, неравенства inequality.js, системы system.js. Производные, интегралы и пределы: 'failed'.
+// Уравнения решает equation.js, неравенства inequality.js, системы system.js. Есть производная, интеграл
+// или предел: calculus.js вычисляет эти узлы и возвращает сюда обычное выражение или уравнение.
 //
 // Каждый ответ и каждая альтернативная форма сверяются с исходным выражением через core.numeric.
 // Главный ответ не прошёл проверку: 'failed'. Не прошла альтернативная форма: она просто не показывается.
 (function () {
   const { ast: A, numeric, precise } = Calc.core;
   const X = Calc.engine.exact;
-  const { evaluate, forms, equation, inequality, system, cases } = Calc.engine;
+  const { evaluate, forms, equation, inequality, system, cases, calculus } = Calc.engine;
   const MAX_NUMBER = 40; // цифр в точном ответе; длиннее показываем приближённо
 
   const result = (kind, extra) => ({ kind, main: [], alt: [], complex: [], integer: [], exact: true, ...extra });
 
   function solve(ast, options = {}) {
     if (!ast) return result('incomplete');
+    if (calculus.present(ast)) return calculus.solve(ast, options);
     if (ast.t === 'rel' || ast.t === 'system') {
       const r = ast.t === 'system' ? system.solve(ast, options) : ast.op === '=' ? equality(ast, options) : unequal(ast, options);
       if (r.kind === 'none' && !r.complex.length && beyond(ast)) return { ...r, real: true };

@@ -274,7 +274,7 @@ module.exports.failed = [
   'sin(x^(1/5))=1/x',
   'x^5+a*x+1=0',
   'log(2,x)=a*x',
-  'diff(x^2,x)=4',
+  'diff(x!,x)=4',
   'int(x,x)=2',
   'i*x=1',
 ];

@@ -110,10 +110,17 @@
   const polyGen = (kind, base) => gen(kind, pkey(base), { base }, pfree(base));
 
   const refresh = () => { work = 0; }; // новый запас работы для следующего шага той же задачи
+  // hold(f): пока f работает, вложенные задачи (begin) не очищают таблицу образующих, и прежние значения остаются годными
+  let held = 0;
+  function hold(f) {
+    const before = { ...context };
+    held++;
+    try { return f(); } finally { held--; Object.assign(context, before); }
+  }
   function begin(options = {}) {
     work = 0;
     Object.assign(context, DEFAULTS, options);
-    if (registry.size > 20000) { registry.clear(); resets.forEach((f) => f()); }
+    if (registry.size > 20000 && !held) { registry.clear(); resets.forEach((f) => f()); }
   }
 
   // ---- Многочлены ----
@@ -841,7 +848,7 @@
   const gens = (v) => { const s = new Set(); for (const P of [v.n, v.d]) for (const t of P.values()) for (const f of t.m) s.add(f.g); return [...s]; };
 
   Calc.engine.exact = {
-    Undefined, TooBig, Unsure, context, begin, refresh, onReset: (f) => { resets.push(f); }, spend, MAX_BITS,
+    Undefined, TooBig, Unsure, context, begin, hold, refresh, onReset: (f) => { resets.push(f); }, spend, MAX_BITS,
     Q, Q0, Q1, HALF, qadd, qsub, qneg, qmul, qdiv, qcmp, qeq, qfloor, qpowInt, gcd, lcm, bits, isOdd, isqrt, factorInt,
     prime, constGen, symGen, fnGen, powGen, genPow, genNonneg, gens,
     poly, genPoly, padd, pmul, pscale, polyPow, pconst, pkey, pfree, isNumeric, content, minv, mmul, sorted, cmpTerm, leadSign, onlyGen, ONE,

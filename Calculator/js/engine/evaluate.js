@@ -627,5 +627,5 @@
     }
   }
 
-  Calc.engine.evaluate = { toValue, start, tidy, turned: (name, c) => TURN[name](c), magnitude, power, log, call, halfTurn, splitTurn, Unsupported };
+  Calc.engine.evaluate = { toValue, start, tidy, turned: (name, c) => TURN[name](c), magnitude, power, log, call, halfTurn, splitTurn, harmonics, replaceSquares, commonAngle, multiples, Unsupported };
 })();
