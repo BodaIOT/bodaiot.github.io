@@ -51,7 +51,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-ui); out
 .entry { position: relative; flex: 0 1 auto; min-height: 0; max-height: 62%; display: flex; flex-direction: column; }
 .entry .math-field { flex: 0 1 auto; min-height: 0; touch-action: pan-x pan-y; }
 .clear { position: absolute; right: 4.7px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--text-muted); touch-action: manipulation; }
-.clear .cross { fill: none; stroke: var(--page); stroke-width: 4.4; stroke-linecap: round; }
+.clear .cross, .panel-wide .cross { fill: none; stroke: var(--page); stroke-width: 4.4; stroke-linecap: round; }
 .work .math-divider { flex: none; visibility: hidden; }
 .entry.filled + .math-divider { visibility: visible; }
 .result { flex: 1 1 0; min-height: 0; overflow: hidden auto; scrollbar-width: none; touch-action: pan-x pan-y; padding-bottom: 14px; }
@@ -65,6 +65,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-ui); out
 }
 .panel { display: grid; grid-template-columns: repeat(6, 1fr); height: var(--panel); background: var(--key); border-radius: 18px 18px 0 0; overflow: hidden; }
 .panel-key { display: grid; place-items: center; height: calc(var(--panel) * .84); touch-action: none; border-radius: 12px; }
+.panel-wide { display: none; grid-auto-flow: column; justify-content: center; gap: 2px; padding-right: 6px; }
+.panel-wide .cross { stroke: var(--key); }
+.panel-wide .icon { width: 28px; height: 28px; }
+.panel-text { font-size: 13px; line-height: 16px; font-weight: 500; }
 .pages { position: relative; }
 .tabs { display: grid; grid-template-columns: repeat(var(--tabs-count, 4), 1fr); gap: 9.33px; height: calc(var(--tabs) + 1px); margin-top: -1px; padding: 1px 4.67px calc(var(--tabs) * .21); background: var(--key); }
 .tab { display: grid; place-items: center; min-width: 0; border: 1px solid var(--tab-border); border-radius: 99px; color: var(--text-soft); touch-action: none; }
@@ -204,13 +208,20 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-ui); out
    Ряд панели общий: над первой группой действия, каждое над своей колонкой клавиш, над остальными название
    или вкладки. --units — ширина всех групп в клавишах, --gutters — сколько промежутков между группами. */
 .keyboard { --gutter: 8px; }
-.many .panel { grid-template-columns: repeat(6, calc((100% - var(--gutters) * var(--gutter)) / var(--units))); }
+.many { --key-width: calc((100% - var(--gutters) * var(--gutter)) / var(--units)); }
+.many .panel { grid-template-columns: repeat(6, var(--key-width)) calc(2 * var(--key-width)); }
+.many .panel-wide { display: grid; margin-left: var(--gutter); }
 .many .panel-key { height: 100%; }
 .many .panel-key[aria-pressed="true"] { background: var(--tab-active); color: var(--tab-active-text); height: calc(var(--panel) * .72); margin: 0 6px; border-radius: 99px; align-self: center; }
 .many .pages { display: grid; grid-template-rows: var(--panel) auto; column-gap: var(--gutter); margin-top: calc(-1 * var(--panel)); pointer-events: none; }
-.many .pages > * { pointer-events: auto; }
+.many .pages > :not(.caption) { pointer-events: auto; } /* под названием группы лежит «Стереть» */
 .many .page { grid-row: 2; }
 .many .tabs { grid-row: 1; align-self: center; width: 100%; height: calc(var(--panel) * .72); margin: 0; padding: 0 6px; background: none; }
+/* Две группы: рядом вкладки, для подписи места нет */
+.two-groups .panel { grid-template-columns: repeat(6, var(--key-width)) var(--key-width); }
+.two-groups .panel-wide { padding: 0; }
+.two-groups .panel-text { display: none; }
+.two-groups .tabs { padding-left: calc(100% / 7 + 2px); }
 .many .page-letters .grid { grid-auto-rows: calc(var(--row) - var(--gap)); }
 .caption { grid-row: 1; align-self: center; text-align: center; font-size: 13px; line-height: 16px; font-weight: 500; color: var(--text-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 

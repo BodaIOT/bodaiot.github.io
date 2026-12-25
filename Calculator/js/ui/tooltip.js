@@ -9,18 +9,16 @@
 //   tooltip.hide()
 //
 // КОГДА ВИДНА
-//   Мышь стоит PAUSE. Подсказка уже видна или пропала меньше NEAR назад — у соседней клавиши сразу.
-//   Любое нажатие мыши или клавиши прячет её, и ещё CALM новых нет: при наборе щелчками ничего не мелькает.
-//   Нажатая клавиша покажет подсказку, только когда мышь уйдёт и вернётся. Пальцем и пером не вызывается.
+//   Мышь стоит на элементе HOVER, у каждой следующей клавиши отсчёт заново: пока человек работает, ничего не мешает.
+//   Выбор с клавиатуры (Tab, стрелки в меню) — через FOCUS.
+//   Любое нажатие мыши или клавиши прячет подсказку и отменяет ожидание. Нажатая клавиша покажет подсказку, только когда мышь уйдёт и вернётся. Пальцем и пером не вызывается.
 // У элемента нет title: системная подсказка была бы второй. Скринридер читает её через aria-describedby, это ставится
 // сразу при фокусе, без паузы.
 (function () {
-  const PAUSE = 400, NEAR = 300, CALM = 1500;
+  const HOVER = 2000, FOCUS = 400; // мс
   const GAP = 8, EDGE = 6; // px до клавиши и до края экрана
   const known = new WeakMap(); // элемент → { tip, side, around }
   let box = null, host = null, target = null, timer = 0;
-  let gone = -Infinity, pressed = -Infinity;
-  const now = () => performance.now();
   const make = (className, text) => { const el = document.createElement('p'); el.className = className; el.textContent = text; return el; };
 
   function write() {
@@ -58,20 +56,18 @@
   }
   function hide() {
     clearTimeout(timer);
-    if (box?.classList.contains('shown')) { box.classList.remove('shown'); gone = now(); }
+    box?.classList.remove('shown');
   }
   function leave() {
     hide();
     if (target?.getAttribute('aria-describedby') === box.id) target.removeAttribute('aria-describedby');
     target = null;
   }
-  function enter(el) {
+  function enter(el, pause) {
     leave();
     target = el;
-    const near = now() - gone < NEAR;
-    timer = setTimeout(show, Math.max(near ? 0 : PAUSE, pressed + CALM - now()));
+    timer = setTimeout(show, pause);
   }
-  function press() { pressed = now(); hide(); }
 
   function start() {
     host = document.getElementById('app');
@@ -84,15 +80,15 @@
     document.addEventListener('pointerover', (e) => {
       const el = e.pointerType === 'mouse' && !e.buttons ? owner(e.target) : null;
       if (el === target) return;
-      if (el) enter(el); else leave();
+      if (el) enter(el, HOVER); else leave();
     });
     document.documentElement.addEventListener('pointerleave', leave);
-    document.addEventListener('pointerdown', press, true);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key === 'Shift') hide(); else press(); }, true);
+    document.addEventListener('pointerdown', hide, true);
+    document.addEventListener('keydown', hide, true);
     document.addEventListener('wheel', hide, { capture: true, passive: true });
     document.addEventListener('focusin', (e) => {
       if (!known.has(e.target) || !e.target.matches(':focus-visible')) return;
-      enter(e.target);
+      enter(e.target, FOCUS);
       describe();
     });
     document.addEventListener('focusout', (e) => { if (e.target === target) leave(); });
@@ -103,7 +99,7 @@
   Calc.ui.tooltip = {
     start,
     add(el, tip, options) { known.set(el, { tip, ...options }); },
-    point(el) { pressed = -Infinity; enter(el); },
+    point(el) { enter(el, FOCUS); },
     hide,
   };
 })();

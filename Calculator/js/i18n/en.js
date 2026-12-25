@@ -4,7 +4,7 @@ Calc.i18n.words.en = {
   sections: { calculator: 'Calculator', prices: 'Price comparison', converter: 'Converter', currency: 'Currencies' },
 
   app: {
-    menu: 'Sections', settings: 'Settings', history: 'History', clear: 'Clear input', closeMenu: 'Close menu', back: 'Back',
+    menu: 'Sections', settings: 'Settings', history: 'History', clear: 'Clear input', wipe: 'Clear', closeMenu: 'Close menu', back: 'Back',
     placeholder: 'Type a math problem…', unfinished: 'Unfinished expression', layouts: 'Keyboard layouts', letters: 'Letters',
   },
 
@@ -53,6 +53,7 @@ Calc.i18n.words.en = {
     right: ['Cursor right', 'Steps out of a fraction, power or root. Hold to keep moving.'],
     enter: ['New line', 'Adds another equation or inequality to the system.'],
     backspace: ['Delete', 'Erases what is to the left of the cursor. Hold to keep erasing.'],
+    wipe: ['Clear all', 'Clears the whole input. A solved problem stays in the history.'],
   },
   tabs: {
     main: ['Digits and operations', 'Fractions, roots, powers and comparison signs.'],

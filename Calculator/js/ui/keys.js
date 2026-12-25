@@ -10,6 +10,7 @@
 //     action             вместо run: действие экрана ('angle' переключает rad/deg, 'shift', 'letters', 'history')
 //     onClick            срабатывает по click, а не при касании: открывает панель, и отпускание не должно нажать то, что в ней
 //     off: true          серая, не нажимается        digit: true   серый фон
+//     wide: true         только когда рядом несколько групп; caption — ключ видимой подписи
 //     repeat: true       удержание повторяет         upper         команда при нажатом Shift
 //   Пустая клетка: null.
 (function () {
@@ -101,6 +102,7 @@
     command('letters', { icon: 'abc', action: 'letters' }), command('history', { action: 'history', onClick: true }),
     command('left', { run: 'left', repeat: true }), command('right', { run: 'right', repeat: true }),
     command('enter', { run: 'enter' }), command('backspace', { run: 'backspace', repeat: true }),
+    command('wipe', { icon: 'clear', action: 'clear', caption: 'app.wipe', wide: true }),
   ];
 
   Calc.ui.keys = { CALCULUS, pages: { main, functions, trig, calculus: calculusPage, letters }, tabs, panel };

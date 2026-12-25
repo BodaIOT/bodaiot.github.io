@@ -37,7 +37,8 @@ test('раскладки: состав, порядок и серые клави�
   }
   assert.deepEqual(all.filter((k) => k.digit).map((k) => k.run).sort(), [...'0123456789']);
   assert.deepEqual(keys.tabs.map((t) => t.id), ['main', 'functions', 'trig', 'calculus']);
-  assert.deepEqual(keys.panel.map((k) => k.id), ['letters', 'history', 'left', 'right', 'enter', 'backspace']);
+  assert.deepEqual(keys.panel.map((k) => k.id), ['letters', 'history', 'left', 'right', 'enter', 'backspace', 'wipe']);
+  assert.deepEqual(keys.panel.filter((k) => k.wide).map((k) => k.id), ['wipe'], 'на телефоне панель прежняя');
   assert.deepEqual(keys.panel.filter((k) => k.repeat).map((k) => k.id), ['left', 'right', 'backspace']);
 });
 

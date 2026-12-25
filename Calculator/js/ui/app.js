@@ -79,6 +79,7 @@
     solve();
   }
   const run = (command) => { ed.run(command); changed(); };
+  const wipe = () => { record(); run('clear'); }; // решённое остаётся в истории
 
   // ---- Панели ----
   const history = Calc.ui.history(store);
@@ -135,6 +136,7 @@
     run,
     action(name) {
       if (name === 'angle') prefs.set({ angle: prefs.value.angle === 'rad' ? 'deg' : 'rad' });
+      if (name === 'clear') wipe();
       if (name === 'history') { record(); route.open('history'); } // решённое только что уже должно быть в списке
     },
   });
@@ -164,7 +166,7 @@
   $('settings').addEventListener('click', () => route.open('settings'));
   $('menu-button').innerHTML = Calc.ui.icons.sign('menu');
   $('menu-button').addEventListener('click', () => route.open('menu'));
-  clear.addEventListener('click', () => { record(); run('clear'); });
+  clear.addEventListener('click', wipe);
   entry.addEventListener('cursormove', saveDraft);
 
   document.addEventListener('keydown', (e) => { // при открытой панели сюда ничего не доходит: см. sheet.js

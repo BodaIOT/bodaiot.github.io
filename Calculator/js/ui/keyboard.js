@@ -44,6 +44,7 @@
     }
     function words() {
       for (const [b, k] of known) name(b, k);
+      for (const k of keys.panel) if (k.caption) panelButtons[k.id].lastChild.textContent = t(k.caption);
       tabs.setAttribute('aria-label', t('app.layouts'));
       for (const id of Object.keys(grids)) {
         const title = t(id === 'letters' ? 'app.letters' : `tabs.${id}.0`);
@@ -59,6 +60,8 @@
     for (const k of keys.panel) {
       const b = panelButtons[k.id] = button(k, 'panel-key', panel);
       b.innerHTML = icons.sign(k.icon);
+      if (k.wide) b.classList.add('panel-wide');
+      if (k.caption) make('span', 'panel-text', b);
     }
     const body = make('div', 'pages', el);
     const tabs = make('div', 'tabs', body);
@@ -116,6 +119,7 @@
     function arrange() {
       const { columns, tabs: names, tab, letters } = groups.plan(count, { page, slot: lastTab }), many = count > 1;
       el.classList.toggle('many', many);
+      el.classList.toggle('two-groups', count === 2); // вкладки начинаются сразу за действиями: место «Стереть» отнимаем у них
       el.style.setProperty('--units', groups.unitsOf(count));
       el.style.setProperty('--gutters', count - 1);
       body.style.gridTemplateColumns = many ? columns.map((c) => `minmax(0, ${c.units}fr)`).join(' ') : '';
