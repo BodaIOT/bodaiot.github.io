@@ -21,7 +21,7 @@
 // Корень внутри: { v, p?, approx? }, где v — значение exact.js, p — период серии v + p·k. У приближённого
 // корня v это рациональное число, близкое к настоящему, а в вычислениях с ним используется только double.
 (function () {
-  const { ast: A, numeric } = Calc.core;
+  const { ast: A, numeric, precise } = Calc.core;
   const X = Calc.engine.exact;
   const { evaluate, forms, roots } = Calc.engine;
   const { Q, Q1, HALF } = X;
@@ -44,13 +44,14 @@
     if (q) return ratio(q);
     const r = numeric.estimate(forms.toAst(v), {}, task.options);
     if (!r) return NaN;
-    return r.e <= 1e-9 * Math.abs(r.v) ? r.v : X.precise(v) ?? r.v;
+    return r.e <= 1e-9 * Math.abs(r.v) ? r.v : X.precise(v) ?? finer(v)?.v ?? r.v;
   };
+  const finer = (v) => { const p = precise(forms.toAst(v), {}, task.options); return p && p.e <= 1e-7 * Math.abs(p.v) ? p : null; };
   // Хватает ли точности на шесть верных знаков: в 5·10⁶ − √(25·10¹² − 1) у double их не остаётся
   const vague = (v) => {
     if (X.ratOf(v)) return false;
     const r = numeric.estimate(forms.toAst(v), {}, task.options);
-    return !!r && !(r.e <= 1e-7 * Math.abs(r.v)) && X.precise(v) === null;
+    return !!r && !(r.e <= 1e-7 * Math.abs(r.v)) && X.precise(v) === null && !finer(v);
   };
   function ratio(q) { // без переполнения на длинных дробях
     const shift = Math.max(0, X.bits(q.p) - 1000, X.bits(q.q) - 1000);
@@ -1277,7 +1278,9 @@
       if (!soft(e)) throw e;
     }
     const d = Math.abs(a.v - b.v);
-    return d > 4 * (a.e + b.e) ? result('none') : failed();
+    if (d > 4 * (a.e + b.e)) return result('none');
+    const p = precise(A.sub(ast.l, ast.r), {}, { ...options, far: true }); // e^(π√163) = 262537412640768744
+    return p && p.e < Math.abs(p.v) ? result('none') : failed();
   }
 
   // Логарифм в ответе по основанию степеней: 2^x = 7 → x = log₂7

@@ -411,6 +411,49 @@
   }
   // g² → plus + s·h²
   const replaceSquares = (v, g, h, plus, s) => squareTo(v, g, X.add(X.int(plus), X.scale(X.powInt(X.genPow(h), 2n), Q(s))));
+  // Каждое слагаемое — сумма синусов и косинусов без произведений: у равных многочленов от синусов запись одна и та же
+  const HARMONICS = 8; // множителей в слагаемом
+  function harmonics(P) {
+    let r = X.ZERO;
+    for (const t of P.values()) {
+      const waves = t.m.filter(({ g, e }) => g.kind === 'f' && (g.name === 'sin' || g.name === 'cos') && e.q === 1n && e.p > 0n);
+      const rest = X.fromPoly(X.poly(t.c, t.m.filter((f) => !waves.includes(f))));
+      const list = waves.flatMap(({ g, e }) => { if (e.p > BigInt(HARMONICS)) throw new TooBig('степень'); return Array(Number(e.p)).fill(g); });
+      if (list.length > HARMONICS) throw new TooBig('степень');
+      let sum = new Map([['', { c: Q1, name: 'cos', u: X.ZERO }]]);
+      for (const g of list) {
+        const next = new Map(), b = g.args[0];
+        const put = (name, u, c) => { const k = name + X.key(u), old = next.get(k); next.set(k, { name, u, c: old ? X.qadd(old.c, c) : c }); };
+        for (const { c, name, u } of sum.values()) {
+          const h = X.qmul(c, X.HALF), plus = X.add(u, b), minus = X.sub(u, b);
+          if (name === g.name) { put('cos', minus, h); put('cos', plus, name === 'cos' ? h : X.qneg(h)); } // cos·cos, sin·sin
+          else { put('sin', plus, h); put('sin', minus, name === 'sin' ? h : X.qneg(h)); } // sin·cos, cos·sin
+        }
+        sum = next;
+      }
+      for (const { c, name, u } of sum.values()) r = X.add(r, X.scale(X.mul(rest, trig(name, u)), c));
+    }
+    return r;
+  }
+  // Углы кратны общему θ → { u: θ, n: Map(ключ угла → кратность) }
+  function commonAngle(args) {
+    const q = args.map((u) => X.ratOf(X.div(u, args[0])));
+    if (!q.every((x) => x && x.p)) return null;
+    const step = q.reduce((s, x) => Q(X.gcd(s.p * x.q, x.p * s.q), s.q * x.q)), n = q.map((x) => Number(X.qdiv(x, step).p));
+    return n.some((k) => Math.abs(k) > 9) || n.every((k) => Math.abs(k) === 1) ? null : { u: X.scale(args[0], step), n: new Map(args.map((u, i) => [X.key(u), n[i]])) };
+  }
+  // sin nθ и cos nθ через sin θ и cos θ; квадрат функции name убираем
+  function multiples(v, { u, n }, name) {
+    const s = X.fnGen('sin', u), c = X.fnGen('cos', u), S = X.genPow(s), C = X.genPow(c);
+    const lower = (w) => (name === 'cos' ? replaceSquares(w, c, s, 1, -1n) : replaceSquares(w, s, c, 1, -1n));
+    return lower(X.mapGens(v, (g) => {
+      if (g.kind !== 'f' || (g.name !== 'sin' && g.name !== 'cos')) return undefined;
+      const k = n.get(X.key(g.args[0]));
+      let [co, si] = [X.UNIT, X.ZERO];
+      for (let i = Math.abs(k); i > 0; i--) [co, si] = [lower(X.sub(X.mul(co, C), X.mul(si, S))), lower(X.add(X.mul(si, C), X.mul(co, S)))];
+      return g.name === 'cos' ? co : k < 0 ? X.neg(si) : si;
+    }));
+  }
   function rewrites(v) {
     const list = [];
     const all = X.gens(v).filter((g) => g.kind === 'f');
@@ -471,6 +514,12 @@
     for (const g of all) { // arcsin x + arccos x = π/2
       const pair = { arccos: 'arcsin', arccot: 'arctan', arcsec: 'arccsc' }[g.name];
       if (pair && all.includes(X.fnGen(pair, g.args[0]))) list.push(() => X.mapGens(v, (h) => (h === g ? X.sub(X.scale(halfTurn(), X.HALF), f(pair, g.args[0])) : undefined)));
+    }
+    const circular = all.filter((g) => g.name === 'sin' || g.name === 'cos');
+    if (circular.length > 1) {
+      list.push(() => X.div(harmonics(v.n), harmonics(v.d))); // произведения → суммы: sin 3x·cos x − cos 3x·sin x = sin 2x
+      const base = commonAngle([...new Map(circular.map((g) => [X.key(g.args[0]), g.args[0]])).values()]);
+      if (base) list.push(() => multiples(v, base, 'cos'), () => multiples(v, base, 'sin')); // (sin 3x + sin x)/cos x = 2 sin 2x
     }
     const facts = all.filter((g) => g.name === 'fact');
     for (const a of facts) for (const b of facts) {
@@ -562,6 +611,11 @@
         const x = go(a.x), r = A.rational(a.n);
         const n = r ? { v: Number(r.p) / Number(r.q), e: 0 } : Calc.core.numeric.estimate(a.n, {}, { angle: context.angle });
         if (!x || !n || !Number.isFinite(n.v) || n.e * Math.abs(x.log) > 1e-8 || (x.s < 0 && !Number.isSafeInteger(n.v)) || !x.s) return null;
+        const base = Calc.core.numeric.estimate(a.x, {}, { angle: context.angle }); // 1 + 10⁻¹⁵ известно в double с ошибкой, степень 10¹⁵ её раздует
+        if (base && Number.isFinite(base.v) && (base.e / Math.abs(base.v)) * Math.abs(n.v) > 1e-7) {
+          const p = Calc.core.precise(A.fn('ln', A.abs(a.x)), {}, { angle: context.angle, far: true }), log = p ? (p.v * n.v) / LN10 : NaN;
+          return Math.abs(log) < 1e7 && x.s > 0 ? { s: 1, log } : null;
+        }
         return { s: x.s < 0 && n.v % 2 ? -1 : 1, log: x.log * n.v };
       }
       case 'fact': {

@@ -605,6 +605,8 @@
     if (r && Math.abs(r.v) > 4 * r.e) return Math.sign(r.v);
     const p = precise(v);
     if (p) return Math.sign(p);
+    const s = Calc.core.precise(Calc.engine.forms.toAst(v), {}, { angle: context.angle, far: true }); // e^(π√163) − 262537412640768744
+    if (s && s.e < Math.abs(s.v)) return Math.sign(s.v);
     const n = termsSign(v.n), d = termsSign(v.d); // e^800 в double не помещается, но положительно
     if (!n || !d) throw new Unsure('знак числа');
     return n * d;

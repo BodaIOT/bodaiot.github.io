@@ -9,7 +9,7 @@
 // Каждый ответ и каждая альтернативная форма сверяются с исходным выражением через core.numeric.
 // Главный ответ не прошёл проверку: 'failed'. Не прошла альтернативная форма: она просто не показывается.
 (function () {
-  const { ast: A, numeric } = Calc.core;
+  const { ast: A, numeric, precise } = Calc.core;
   const X = Calc.engine.exact;
   const { evaluate, forms, equation, inequality, system } = Calc.engine;
   const MAX_NUMBER = 40; // цифр в точном ответе; длиннее показываем приближённо
@@ -82,7 +82,7 @@
     if (q) return rational(ast, q, options);
     const main = forms.toAst(v);
     if (!agrees(ast, main, options, v)) return result('failed');
-    const r = numeric.estimate(main, {}, options), x = r && r.e < 1e-8 * Math.abs(r.v) ? r.v : X.precise(v);
+    const r = precise.sure(main, {}, options), x = r && r.e < 1e-8 * Math.abs(r.v) ? r.v : X.precise(v);
     const near = x === null ? null : forms.approx(x);
     return result('value', { main: [main], alt: near ? [near] : [] });
   }
@@ -111,7 +111,7 @@
   // Точный ответ не получен: слишком большое число или не установлен знак.
   function approximate(ast, options, error) {
     if (A.freeVars(ast).length) return result('failed');
-    const r = numeric.estimate(ast, {}, options);
+    const r = precise.sure(ast, {}, options);
     if (r && Number.isFinite(r.v) && r.e < 1e-8 * Math.abs(r.v)) return result('value', { main: [forms.approx(r.v)], exact: false });
     const m = error instanceof X.TooBig ? evaluate.magnitude(ast) : null;
     if (!m || !m.s || !(Math.abs(m.log) < 1e11)) return result('failed');
@@ -121,7 +121,7 @@
 
   function notDefined(ast, options) {
     if (A.freeVars(ast).length || A.some(ast, (n) => n.t === 'const' && n.name === 'inf')) return result('undefined');
-    const r = numeric.estimate(ast, {}, options);
+    const r = precise.sure(ast, {}, options);
     if (r && Number.isFinite(r.v) && r.e < 1e-6 * Math.max(1, Math.abs(r.v))) return result('failed'); // numeric видит обычное число
     return result('undefined', { alt: complexForm(ast, options) });
   }
@@ -180,10 +180,11 @@
   // v: точное значение числа, в котором double теряет цифры: (1 − √2)³¹ = 54608393 − … сравниваем через него.
   function agrees(ast, node, options, v) {
     let compared = 0;
-    for (const env of samples(A.freeVars(ast))) {
-      const a = numeric.estimate(ast, env, options);
+    const letters = A.freeVars(ast), estimate = letters.length ? numeric.estimate : precise.sure;
+    for (const env of samples(letters)) {
+      const a = estimate(ast, env, options);
       if (!a || !Number.isFinite(a.v)) continue;
-      let b = numeric.estimate(node, env, options);
+      let b = estimate(node, env, options);
       if (!b) return false;
       if (v && !(b.e <= 1e-9 * Math.abs(b.v))) { const x = X.precise(v); if (x !== null) b = { v: x, e: 0 }; }
       if (!Number.isFinite(b.v)) continue; // не хватает точности double
@@ -194,7 +195,7 @@
   }
 
   function agreesRational(ast, q, options) {
-    const r = numeric.estimate(ast, {}, options);
+    const r = precise.sure(ast, {}, options);
     if (!r) return false;
     if (Number.isFinite(r.v)) {
       const x = ratio(q);
