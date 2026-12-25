@@ -24,7 +24,8 @@
   const same = (a, b) => a.angle === b.angle && JSON.stringify(a.rows) === JSON.stringify(b.rows);
 
   function short(result) {
-    const { alt, complex, sets, main, ...rest } = result;
+    const { alt, complex, sets, main: exact, ...rest } = result;
+    const { main } = result.kind === 'solutions' ? Calc.ui.answer.decimalFirst(exact, alt || []) : { main: exact }; // без alt десятичную запись уже не найти
     const out = { ...rest, main: main.slice(0, LINES) };
     if (rest.when) out.when = rest.when.slice(0, LINES);
     if (complex?.length) out.real = true; // «Нет действительных решений»

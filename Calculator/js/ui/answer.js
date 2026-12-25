@@ -167,5 +167,5 @@
     }
   }
 
-  Calc.ui.answer = Object.assign(answer, { speak });
+  Calc.ui.answer = Object.assign(answer, { decimalFirst, speak });
 })();

@@ -88,6 +88,17 @@ test('история: ответ без альтернативных форм, �
   assert.ok(e.result.main.length < 10);
 });
 
+test('история: главный ответ тот же, что на экране, — десятичный', () => {
+  const h = history(memory());
+  for (const [text, want] of [['16/9=x/89', ['x ≈ 158,222222']], ['x^2=2', ['x ≈ −1,414214', 'x ≈ 1,414214']], ['x+y=1;x-y=1/3', ['(x; y) ≈ (0,666667; 0,333333)']], ['1/3+1/6', ['1/2']]]) {
+    put(h, text);
+    const { result, rows } = h.list()[0], screen = Calc.ui.answer(Calc.engine.solve(parse(text)));
+    const main = (v) => v.main.map((parts) => parts.map((p) => p.label || p.text).join(' '));
+    assert.deepEqual(main(Calc.ui.answer(result, { ast: formula.toAst(rows) })), want, text);
+    assert.deepEqual(main(screen), want, text);
+  }
+});
+
 test('история: две вкладки не затирают записи друг друга', () => {
   const a = area(), one = history(storage(() => a)), two = history(storage(() => a));
   put(one, '1+1');
