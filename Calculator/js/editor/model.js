@@ -121,9 +121,9 @@
 
     // Строка или слот по пути; undefined, если такого нет.
     at(path) {
-      let row = Array.isArray(path) ? this.rows[path[0]] : undefined;
+      let row = Array.isArray(path) && Number.isInteger(path[0]) ? this.rows[path[0]] : undefined;
       for (let i = 1; row && i < path.length; i += 2) {
-        const item = row[path[i]];
+        const item = Number.isInteger(path[i]) ? row[path[i]] : undefined;
         row = item && slots(item).includes(path[i + 1]) ? item[path[i + 1]] : undefined;
       }
       return row;

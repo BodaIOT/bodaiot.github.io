@@ -171,6 +171,7 @@
         return;
       }
       settle();
+      if (k.onClick) { touches.set(e.pointerId, { b, k, calm: flash(b) }); return; }
       const t = { b, k, x: e.clientX, y: e.clientY, calm: flash(b) };
       touches.set(e.pointerId, t);
       if (k.menu) {
@@ -228,7 +229,7 @@
     host.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button');
-      if (e.detail === 0 && known.has(b)) fire(known.get(b));
+      if (known.has(b) && (e.detail === 0 || known.get(b).onClick)) fire(known.get(b));
     });
     host.addEventListener('contextmenu', (e) => {
       e.preventDefault();

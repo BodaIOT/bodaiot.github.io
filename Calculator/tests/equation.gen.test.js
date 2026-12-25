@@ -4,6 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Calc = require('./load.js');
+const { timed } = require('./time.js');
 const { ast: A, parse, print, numeric } = Calc.core;
 const { solve } = Calc.engine;
 const { check, cases, randomExpression } = require('./gen/random.js');
@@ -52,9 +53,8 @@ function run(kind, seed, stats) {
     seed, count: 300, make: (r) => makers[kind](r), show: (t) => `${t.text}${t.angle === 'deg' ? ' (deg)' : ''} корни ${t.roots}`,
     test: (t) => {
       const ast = parse(t.text), options = { angle: t.angle || 'rad' }, env = t.env || {};
-      const start = performance.now();
-      const result = solve(ast, options);
-      stats.slowest = Math.max(stats.slowest, performance.now() - start);
+      const [result, ms] = timed(() => solve(ast, options));
+      stats.slowest = Math.max(stats.slowest, ms);
       stats.total++;
       if (result.kind === 'failed') { stats.failed.push(t.text); return; }
       if (t.roots === null) return; // вырожденные значения параметров
@@ -115,7 +115,7 @@ test('уравнения: произвольные выражения', () => {
       }
     },
     test: (ast) => {
-      const start = performance.now(), result = solve(ast), ms = performance.now() - start;
+      const [result, ms] = timed(() => solve(ast));
       if (ms > stats.slowest) { stats.slowest = ms; stats.slow = print(ast); }
       if (!(result.kind in stats)) { stats.other++; return; }
       stats[result.kind]++;

@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Calc = require('./load.js');
+const { timed } = require('./time.js');
 const { ast: A, parse, print, numeric } = Calc.core;
 const { solve, roots } = Calc.engine;
 const { equations } = require('./cases/golden.js');
@@ -85,7 +86,7 @@ test('громадные входы: до 3 с и без исключений', 
     'x^x^x=2', '2^2^2^x=2^16', 'x^(10^9)=2', '(x+1)^1000=x', 'sin(x)^50=x', 'sin(1000x)=x', '9^9^9^x=2', 'x=10^400', 'x/10^400=1', 'sin(97x)+cos(89x)=1/7',
     'abs(abs(abs(abs(x-1)-2)-3)-4)=1', 'sqrt(x)+sqrt(x+1)+sqrt(x+2)+sqrt(x+3)+sqrt(x+5)=10', 'root(7,x^3+x)=x^2', '(x+a)^5=b', 'a^x+b^x=c'];
   for (const text of heavy) {
-    const start = performance.now(), r = solve(parse(text)), ms = performance.now() - start;
+    const [r, ms] = timed(() => solve(parse(text)));
     assert.ok(ms < 3000, `${text}: ${Math.round(ms)} мс`);
     assert.ok(r.kind, text);
   }

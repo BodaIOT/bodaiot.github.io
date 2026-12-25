@@ -1,0 +1,180 @@
+'use strict';
+// Всё, что хранится между запусками: localStorage, история, настройки, незаконченный ввод.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Calc = require('./load.js');
+const { storage, history, settings } = Calc.ui;
+const { parse } = Calc.core;
+const { create, formula } = Calc.editor;
+
+// Поддельный localStorage: room — сколько знаков помещается
+function area({ room = Infinity, data = {} } = {}) {
+  return {
+    data, room,
+    getItem(k) { return Object.hasOwn(data, k) ? data[k] : null; },
+    setItem(k, v) {
+      const size = Object.entries(data).reduce((n, [key, text]) => n + (key === k ? 0 : text.length), v.length);
+      if (size > this.room) throw new Error('QuotaExceededError');
+      data[k] = v;
+    },
+  };
+}
+const memory = () => { const a = area(); return storage(() => a); };
+const denied = () => { throw new Error('SecurityError'); };
+const BROKEN = ['', '{', 'null', '0', '"x"', '[]', '{}', '[null,1,"a",{}]', 'undefined', '{"rows":5}', '{"rows":[["§"]]}', '{"__proto__":1}'];
+const rowsOf = (text) => formula.fromAst(parse(text));
+const put = (h, text, angle = 'rad') => { const ast = parse(text); return h.add(rowsOf(text), ast, Calc.engine.solve(ast, { angle }), angle); };
+const shown = (h) => h.list().map((e) => Calc.core.print(formula.toAst(e.rows)));
+
+test('хранилище: приставка, чужие ключи целы, битое и запрет не бросают исключений', () => {
+  const a = area({ data: { history: 'чужое', 'calculator.bad': '{' } }), s = storage(() => a);
+  assert.equal(s.set('history', [1]), true);
+  assert.deepEqual(a.data, { history: 'чужое', 'calculator.bad': '{', 'calculator.history': '[1]' });
+  assert.deepEqual(s.get('history'), [1]);
+  assert.equal(s.get('bad'), undefined);
+  assert.equal(s.get('none'), undefined);
+  for (const lost of [storage(denied), storage(() => null), storage(() => area({ room: 0 }))]) {
+    assert.equal(lost.get('k'), undefined);
+    assert.equal(lost.set('k', { a: 1 }), false);
+    assert.deepEqual(lost.get('k'), { a: 1 }, 'до перезагрузки значение живёт в памяти');
+  }
+});
+
+test('история: новые сверху, повтор не дублируется, без ответа не записывается', () => {
+  const h = history(memory());
+  assert.equal(put(h, '1+2'), true);
+  assert.equal(put(h, '1+2'), false);
+  put(h, 'x^2=4');
+  put(h, '3*4');
+  assert.deepEqual(shown(h), ['3*4', 'x^2=4', '1+2']);
+  put(h, '1+2');
+  assert.deepEqual(shown(h), ['1+2', '3*4', 'x^2=4'], 'повтор старой поднимается наверх');
+  assert.equal(put(h, '5'), false, 'одно число');
+  assert.equal(h.add(rowsOf('1+1'), parse('1+1'), { kind: 'failed', main: [] }, 'rad'), false);
+  h.remove(h.list()[1].id);
+  assert.deepEqual(shown(h), ['1+2', 'x^2=4']);
+  h.clear();
+  assert.deepEqual(h.list(), []);
+});
+
+test('история: не больше 100, старые уходят', () => {
+  const h = history(memory()), result = Calc.engine.solve(parse('1+1'));
+  for (let i = 0; i < 130; i++) h.add(rowsOf(`1+${i}`), parse(`1+${i}`), result, 'rad');
+  assert.equal(h.list().length, 100);
+  assert.equal(shown(h)[0], '1+129');
+  assert.equal(shown(h)[99], '1+30');
+});
+
+test('история: режим углов запоминается, только если ответ от него зависит', () => {
+  const h = history(memory());
+  put(h, 'sin(30)', 'rad');
+  put(h, 'sin(30)', 'deg');
+  put(h, 'arctan(1)', 'deg');
+  put(h, '2+2', 'deg');
+  put(h, 'sinh(1)', 'deg');
+  assert.deepEqual(h.list().map((e) => e.angle), [undefined, undefined, 'deg', 'deg', 'rad']);
+});
+
+test('история: ответ без альтернативных форм, длинный список урезан, слова ответа те же', () => {
+  const h = history(memory());
+  put(h, 'x^2+1=0');
+  let [e] = h.list();
+  assert.equal(e.result.alt, undefined);
+  assert.equal(Calc.ui.answer(e.result, { ast: formula.toAst(e.rows) }).main[0][0].text, 'Нет действительных решений');
+  const main = Array.from({ length: 30 }, (_, i) => parse(`x=${i}`));
+  h.add(rowsOf('x=x'), parse('x=x'), { kind: 'solutions', main, alt: [], complex: [], integer: [] }, 'rad');
+  [e] = h.list();
+  assert.equal(e.result.main.length + e.result.more, 30);
+  assert.ok(e.result.main.length < 10);
+});
+
+test('история: две вкладки не затирают записи друг друга', () => {
+  const a = area(), one = history(storage(() => a)), two = history(storage(() => a));
+  put(one, '1+1');
+  put(two, '2+2');
+  put(one, '3+3');
+  assert.deepEqual(shown(two), ['3+3', '2+2', '1+1']);
+  two.remove(two.list()[2].id);
+  assert.deepEqual(shown(one), ['3+3', '2+2']);
+});
+
+test('история: нет места — уходят старые; запрет — живёт в памяти', () => {
+  const a = area({ room: 3000 }), h = history(storage(() => a)), result = Calc.engine.solve(parse('1+1'));
+  for (let i = 0; i < 60; i++) h.add(rowsOf(`1+${i}`), parse(`1+${i}`), result, 'rad');
+  const list = shown(h);
+  assert.equal(list[0], '1+59');
+  assert.ok(list.length > 3 && list.length < 60, String(list.length));
+  assert.ok(a.data['calculator.history'].length <= 3000);
+  assert.deepEqual(shown(history(storage(() => a))), list, 'записано то же, что видно');
+  const m = history(storage(denied));
+  for (let i = 0; i < 5; i++) m.add(rowsOf(`1+${i}`), parse(`1+${i}`), result, 'rad');
+  assert.equal(m.list().length, 5);
+});
+
+test('битый localStorage: история пуста или без плохих записей, настройки по умолчанию, ввод пуст', () => {
+  for (const text of BROKEN) {
+    const data = { 'calculator.history': text, 'calculator.settings': text, 'calculator.draft': text };
+    const s = storage(() => area({ data }));
+    const h = history(s);
+    assert.deepEqual(h.list(), [], text);
+    assert.equal(put(h, '1+1'), true, text);
+    assert.equal(h.list().length, 1, text);
+    assert.deepEqual(settings(s).value, settings.DEFAULTS, text);
+    assert.equal(create(s.get('draft')).isEmpty, true, text);
+  }
+  const s = memory(), h = history(s);
+  put(h, '1+1');
+  const [good] = h.list();
+  s.set('history', [{ ...good, rows: [['?']] }, { ...good, result: null }, { ...good, result: { kind: 'value', main: 5 } }, { ...good, angle: 'x' }, { ...good, id: 7 }, good]);
+  assert.deepEqual(h.list(), [good]);
+});
+
+test('настройки: негодное поле не портит остальные, изменения доходят до слушателей', () => {
+  const a = area({ data: { 'calculator.settings': '{"theme":"dark","accent":"red;}","angle":"grad","more":1}' } });
+  const s = settings(storage(() => a)), log = [];
+  assert.deepEqual(s.value, { theme: 'dark', accent: '#bf0c34', angle: 'rad' });
+  s.watch((v, before) => log.push([before.angle, v.angle, v.accent]));
+  s.set({ angle: 'deg' });
+  s.set({ angle: 'deg' });
+  s.set({ angle: 'turn', accent: '#12' });
+  assert.deepEqual(log, [['rad', 'deg', '#bf0c34']]);
+  s.set({ accent: '#ABCDEF' }, { keep: false }); // цвет ещё выбирают
+  assert.equal(JSON.parse(a.data['calculator.settings']).accent, '#bf0c34');
+  s.set({ accent: '#abcdef' });
+  assert.equal(JSON.parse(a.data['calculator.settings']).accent, '#abcdef');
+  const other = settings(storage(() => a));
+  other.set({ theme: 'system' });
+  s.reload();
+  assert.equal(s.value.theme, 'system');
+  assert.equal(settings(storage(denied)).value.theme, 'light');
+});
+
+test('акцентный цвет: готовых восемь, любой становится виден на обеих темах', () => {
+  const { ACCENTS, DEFAULTS, visible, contrast } = settings;
+  assert.equal(new Set(ACCENTS.map(([c]) => c)).size, 8);
+  assert.equal(ACCENTS[0][0], DEFAULTS.accent);
+  assert.ok(Math.abs(contrast('#000000', '#ffffff') - 21) < 0.01);
+  for (const page of ['#ffffff', '#121214']) {
+    for (const c of [...ACCENTS.map(([v]) => v), '#ffffff', '#fefefe', '#000000', '#010101', '#ffff00', '#0000ff', '#121214']) {
+      const v = visible(c, page);
+      assert.match(v, /^#[0-9a-f]{6}$/);
+      assert.ok(contrast(v, page) >= 3, `${c} на ${page}: ${v}`);
+    }
+  }
+  assert.equal(visible(DEFAULTS.accent, '#ffffff'), DEFAULTS.accent);
+});
+
+test('незаконченный ввод и курсор переживают перезагрузку, негодный курсор не мешает', () => {
+  const s = memory(), ed = create();
+  for (const c of ['x', 'sq', '+', '1', 'frac', 'enter', 'sqrt', '2', 'left']) ed.run(c);
+  s.set('draft', ed);
+  const again = create(s.get('draft'));
+  assert.deepEqual(JSON.parse(JSON.stringify(again)), JSON.parse(JSON.stringify(ed)));
+  for (const cursor of [null, 5, {}, { path: 'x', pos: 0 }, { path: [9], pos: 0 }, { path: [0, 0, 'zz'], pos: 0 }, { path: [0], pos: 99 }, { path: [], pos: 0 }, { path: [0, 'length'], pos: 0 }]) {
+    const e = create({ rows: ed.rows, cursor });
+    assert.deepEqual(e.rows, ed.rows);
+    e.run('1');
+    e.run('backspace');
+    assert.deepEqual(e.rows, ed.rows, JSON.stringify(cursor));
+  }
+});

@@ -9,7 +9,7 @@ const root = path.join(__dirname, '..');
 
 test('все файлы, подключённые в Calculator.html, существуют', () => {
   const html = fs.readFileSync(path.join(root, 'Calculator.html'), 'utf8');
-  const files = [...html.matchAll(/(?:src|href)="([^"#:]+)"/g)].map((m) => m[1]);
+  const files = [...html.matchAll(/(?:src|href)="([^"#:]+)"/g)].map((m) => m[1].replace(/\?v=.*/, ''));
   assert.ok(files.length >= 3);
   for (const f of files) assert.ok(fs.existsSync(path.join(root, f)), f);
   const css = fs.readFileSync(path.join(root, 'css/theme.css'), 'utf8');

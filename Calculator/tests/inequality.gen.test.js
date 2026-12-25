@@ -4,6 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Calc = require('./load.js');
+const { timed } = require('./time.js');
 const { ast: A, parse, print, numeric } = Calc.core;
 const { solve } = Calc.engine;
 const { check, cases, randomExpression } = require('./gen/random.js');
@@ -81,7 +82,7 @@ for (const [i, kind] of Object.keys(inequalities).entries()) {
     check({
       seed: 1500000 + i * 10000, count, make: (r) => inequalities[kind](r), show: (t) => t,
       test: (text) => {
-        const ast = parse(text), start = performance.now(), result = solve(ast), ms = performance.now() - start;
+        const ast = parse(text), [result, ms] = timed(() => solve(ast));
         stats.total++;
         if (ms > stats.slowest) { stats.slowest = ms; stats.slow = text; }
         if (result.kind === 'failed') { stats.failed.push(text); return; }
@@ -108,7 +109,7 @@ test('неравенства: произвольные выражения', () =
       }
     },
     test: (ast) => {
-      const start = performance.now(), result = solve(ast), ms = performance.now() - start;
+      const [result, ms] = timed(() => solve(ast));
       if (ms > stats.slowest) { stats.slowest = ms; stats.slow = print(ast); }
       stats[result.kind]++;
       if (result.kind !== 'failed' && result.kind !== 'undefined') verify(ast, result);

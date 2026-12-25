@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
+const bare = (src) => src.replace(/\?v=.*/, ''); // номер версии для Node лишний
 
 function scripts() {
   const html = fs.readFileSync(path.join(root, 'Calculator.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
@@ -14,8 +15,8 @@ function scripts() {
 
 for (const { src, ui } of scripts()) {
   if (ui) continue;
-  const exported = require(path.join(root, src));
-  if (src.endsWith('nerdamer.js')) globalThis.nerdamer = exported;
+  const exported = require(path.join(root, bare(src)));
+  if (bare(src).endsWith('nerdamer.js')) globalThis.nerdamer = exported;
 }
 
 module.exports = globalThis.Calc;

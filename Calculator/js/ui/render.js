@@ -8,6 +8,7 @@
 //                                   Нажатие само ставит курсор, перерисовывает и шлёт на el событие 'cursormove'
 //   render.answer(el, result, { ast })   рисует ответ целиком, со всеми состояниями; result из solve
 //                                   или { kind: 'empty' | 'busy' | 'unsupported' }
+//   render.brief(result, { ast })   → [элементы] главный ответ для истории
 (function () {
   const { layout } = Calc.ui;
   const NS = 'http://www.w3.org/2000/svg';
@@ -136,11 +137,11 @@
     el.append(...children);
     return el;
   };
-  function line(parts, mode, className = '') {
+  function line(parts, mode, className = '', size) {
     const out = element('div', `answer-line ${className}`);
     parts.forEach((p, i) => {
       if (i) out.append(' ');
-      out.append(p.row ? formula(p.row, { mode: p.soft ? 'alt' : mode, label: p.label }) : element('span', 'answer-text', p.text));
+      out.append(p.row ? formula(p.row, { mode: p.soft ? 'alt' : mode, label: p.label, size }) : element('span', 'answer-text', p.text));
     });
     return out;
   }
@@ -164,5 +165,12 @@
     return undefined;
   }
 
-  Calc.ui.render = { ready, formula, input, answer };
+  // Главный ответ без альтернативных форм, строками: история
+  function brief(result, options) {
+    const { main, notes } = Calc.ui.answer(result, options), out = main.map((parts) => line(parts, 'answer', 'past-line', 17.5));
+    if (result.more) out.push(element('div', 'past-note', `и ещё ${result.more}`));
+    return [...out, ...notes.map((parts) => line(parts, 'alt', 'past-line answer-note', 15))];
+  }
+
+  Calc.ui.render = { ready, formula, input, answer, brief };
 })();

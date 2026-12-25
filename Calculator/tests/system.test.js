@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Calc = require('./load.js');
+const { timed } = require('./time.js');
 const { ast: A, parse, print, numeric } = Calc.core;
 const { solve } = Calc.engine;
 const { line } = require('./line.js');
@@ -89,7 +90,7 @@ test('громадные и неудобные системы: до 3 с и бе
     'x^2+y^2+z^2=14;x*y*z=6;x+y+z=6', '99999999999999999999x+y=1;x-88888888888888888888y=2', 'sqrt(x+sqrt(y))=2;sqrt(y+sqrt(x))=2', 'sin(y^3)=2;y+x+sqrt(y)=root(5,y)',
     'x^4+y^4+z^4=3;x^3+y^3+z^3=3;x+y*z=2', 'abs(x-abs(y))=1;abs(y-abs(x))=2', 'e^(x*y)=2;ln(x+y)=1', Array.from({ length: 30 }, (_, i) => `x>${i}`).join(';'),
   ]) {
-    const start = performance.now(), r = solve(parse(text)), ms = performance.now() - start;
+    const [r, ms] = timed(() => solve(parse(text)));
     assert.ok(ms < 3000, `${text}: ${Math.round(ms)} мс`);
     assert.ok(typeof r.kind === 'string', text);
     if (process.env.CALC_STATS) console.log(text, r.kind, Math.round(ms), line(r).slice(0, 200));

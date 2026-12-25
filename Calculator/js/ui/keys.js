@@ -6,6 +6,7 @@
 //   Клавиша: { id, icon, run, label }          run — команда редактора (Calc.editor.commands)
 //     menu: [пункт, …]   долгое нажатие; пункт устроен так же, первый совпадает с коротким нажатием
 //     action             вместо run: действие экрана ('angle' переключает rad/deg, 'shift', 'letters', 'history')
+//     onClick            срабатывает по click, а не при касании: открывает панель, и отпускание не должно нажать то, что в ней
 //     off: true          серая, не нажимается        digit: true   серый фон
 //     repeat: true       удержание повторяет         upper         команда при нажатом Shift
 //   Пустая клетка: null.
@@ -92,7 +93,7 @@
     { id: 'trig', label: 'Тригонометрия' }, { id: 'calculus', label: 'Анализ' },
   ];
   const panel = [
-    { id: 'letters', icon: 'abc', action: 'letters', label: 'Буквы' }, { id: 'history', icon: 'history', action: 'history', label: 'История' },
+    { id: 'letters', icon: 'abc', action: 'letters', label: 'Буквы' }, { id: 'history', icon: 'history', action: 'history', onClick: true, label: 'История' },
     { id: 'left', icon: 'left', run: 'left', label: 'Курсор влево', repeat: true }, { id: 'right', icon: 'right', run: 'right', label: 'Курсор вправо', repeat: true },
     { id: 'enter', icon: 'enter', run: 'enter', label: 'Новая строка' }, { id: 'backspace', icon: 'backspace', run: 'backspace', label: 'Удалить', repeat: true },
   ];

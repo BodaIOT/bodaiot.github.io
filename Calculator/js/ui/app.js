@@ -1,33 +1,74 @@
 'use strict';
-// Сборка экрана: редактор, поле ввода, ответ, экранная и физическая клавиатура.
-// Этап 9 заменит здесь расчёт (сейчас он идёт прямо в странице) и подключит историю и настройки.
+// Сборка экрана: редактор, поле ввода, расчёт, ответ, клавиатуры, история и настройки.
 (function () {
-  const { render, keyboard, physical } = Calc.ui;
+  const { render, keyboard, physical, prefs, store } = Calc.ui;
   const $ = (id) => document.getElementById(id);
   const app = $('app'), entry = $('entry'), output = $('answer'), clear = $('clear');
-  const DELAY = 150; // пауза после последнего нажатия
+  const KEEP = 2000; // столько ответ должен продержаться, чтобы попасть в историю
+  const { PAUSE, needed } = Calc.ui.runner;
 
-  const ed = Calc.editor.create();
-  let angle = 'rad', field = null, timer = 0;
+  // ---- Незаконченный ввод ----
+  // У каждой вкладки свой (sessionStorage), а новая вкладка продолжает последний набранный
+  const own = Calc.ui.storage(() => sessionStorage);
+  const ed = Calc.editor.create(own.get('draft') ?? store.get('draft'));
+  function saveDraft() { own.set('draft', ed); store.set('draft', ed); }
+  let field = null;
 
-  function solve() {
-    clearTimeout(timer);
-    const { state, ast } = ed.read();
-    // Старый ответ под изменённым вводом не остаётся
-    render.answer(output, { kind: state === 'ready' ? 'empty' : state }, { ast });
-    if (state !== 'ready') return;
-    timer = setTimeout(() => {
-      let result;
-      try { result = Calc.engine.solve(ast, { angle }); } catch (e) { console.error(e); result = { kind: 'failed' }; }
-      render.answer(output, result, { ast });
-      output.parentElement.scrollTop = 0;
-    }, DELAY);
+  // ---- Расчёт ----
+  const here = document.currentScript.src;
+  const runner = Calc.ui.runner({
+    create() {
+      const w = new Worker(new URL(`../worker.js${new URL(here).search}`, here));
+      w.postMessage({ scripts: needed([...document.scripts].map((s) => s.src)) });
+      return w;
+    },
+    solve: Calc.engine.solve,
+  });
+  let kind = 'empty', warning = 0, keep = 0;
+  let solved = null; // ответ на экране: { rows, ast, result, angle }, пока не записан в историю
+
+  function show(result, ast) {
+    if (result.kind === 'empty' && kind === 'empty') return;
+    kind = result.kind;
+    render.answer(output, result, { ast });
+    output.parentElement.scrollTop = 0;
   }
+  function record() {
+    clearTimeout(keep);
+    if (solved) history.add(solved.rows, solved.ast, solved.result, solved.angle);
+    solved = null;
+  }
+  function solve() {
+    clearTimeout(warning);
+    clearTimeout(keep);
+    solved = null;
+    const { state, ast } = ed.read(), { angle } = prefs.value;
+    if (state !== 'ready') {
+      runner.cancel();
+      if (state === kind) return; // то же предупреждение остаётся на месте
+      show({ kind: 'empty' });
+      // Предупреждение ждёт той же паузы, что и расчёт: иначе при наборе 1+2+3 оно мигало бы после каждого знака
+      if (state !== 'empty') warning = setTimeout(show, PAUSE, { kind: state });
+      return;
+    }
+    show({ kind: 'empty' }); // старый ответ под изменённым вводом не остаётся
+    const rows = structuredClone(ed.rows);
+    runner.run(ast, { angle }, {
+      busy: () => show({ kind: 'busy' }),
+      done(result) {
+        show(result, ast);
+        solved = { rows, ast, result, angle };
+        keep = setTimeout(record, KEEP);
+      },
+    });
+  }
+
   let shown = '';
   function changed() {
     field?.draw();
     entry.classList.toggle('filled', !ed.isEmpty);
     clear.hidden = ed.isEmpty;
+    saveDraft();
     const now = JSON.stringify(ed.rows);
     if (now === shown) return; // курсор передвинулся, задача та же
     shown = now;
@@ -35,23 +76,48 @@
   }
   const run = (command) => { ed.run(command); changed(); };
 
+  // ---- Панели ----
+  const history = Calc.ui.history(store);
+  const sheet = Calc.ui.sheet(app, Calc.ui.panels({
+    history,
+    prefs,
+    close: () => sheet.close(),
+    pick(past) {
+      record();
+      ed.load(past.rows);
+      if (past.angle) prefs.set({ angle: past.angle }); // ответ должен получиться тот же
+      changed();
+    },
+  }));
+  window.addEventListener('storage', (e) => {
+    if (e.key !== null && e.key !== Calc.ui.storage.PREFIX + 'history') return;
+    store.fresh('history');
+    if (sheet.current === 'history') sheet.refresh();
+  });
+
+  // ---- Клавиатуры ----
   const kb = keyboard($('keyboard'), {
     host: app,
     run,
     action(name) {
-      if (name !== 'angle') return; // история: этап 9
-      angle = angle === 'rad' ? 'deg' : 'rad';
-      kb.setAngle(angle);
-      solve();
+      if (name === 'angle') prefs.set({ angle: prefs.value.angle === 'rad' ? 'deg' : 'rad' });
+      if (name === 'history') { record(); sheet.open('history'); } // решённое только что уже должно быть в списке
     },
+  });
+  kb.setAngle(prefs.value.angle);
+  prefs.watch(({ angle }, before) => {
+    if (angle === before.angle) return;
+    kb.setAngle(angle);
+    solve();
   });
 
   clear.innerHTML = Calc.ui.icons.sign('clear');
   $('settings').innerHTML = Calc.ui.icons.sign('gear');
-  clear.addEventListener('click', () => run('clear'));
+  $('settings').addEventListener('click', () => sheet.open('settings'));
+  clear.addEventListener('click', () => { record(); run('clear'); });
+  entry.addEventListener('cursormove', saveDraft);
 
-  document.addEventListener('keydown', (e) => {
-    if (e.target.closest?.('input, textarea, select')) return;
+  document.addEventListener('keydown', (e) => { // при открытой панели сюда ничего не доходит: см. sheet.js
     const what = physical(e), { menu, menuOwner } = kb;
     const focused = document.activeElement?.closest?.('button');
     const press = e.key === 'Enter' || e.key === ' ';

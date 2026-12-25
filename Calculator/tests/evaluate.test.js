@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Calc = require('./load.js');
+const { timed } = require('./time.js');
 const { ast: A, parse, print, numeric } = Calc.core;
 const { solve, forms, exact: X, cas } = Calc.engine;
 const cases = require('./cases/evaluate.js');
@@ -56,9 +57,7 @@ test('громадные входы не вешают расчёт', () => {
   for (const text of ['2^100000', '1000!', '100000!', '2^2^100', '9^9^9^9', '(10^30)!', '2^(2^20)', '(1/3+1/7)^20000', '(2/3)^90000+(3/5)^50000', '1.5^100000', '(x+y+z)^50', '(x+1)^1000000', '((x+1)^20+(y+1)^20)^20',
     '((((x+1)^2+1)^2+1)^2+1)^2', '1/(sqrt(2)+sqrt(3)+sqrt(5)+sqrt(7)+sqrt(11)+sqrt(13))', '123456789012345678901234567891/987654321098765432109876543211', 'sqrt(123456789012345678901234567891)', '(1+sqrt(2)+sqrt(3))^3000', 'x^1000-1', '(x^40-1)/(x^30-1)',
     'sin(10^30)', '(a+b+c+d)^6/(a+b)^3', '(sin(x)+cos(x)+tan(x))^6']) {
-    const start = performance.now();
-    const r = solve(parse(text));
-    const ms = performance.now() - start;
+    const [r, ms] = timed(() => solve(parse(text)));
     assert.ok(ms < 1500, `${text}: ${Math.round(ms)} мс`);
     assert.ok(['value', 'failed'].includes(r.kind), text);
   }

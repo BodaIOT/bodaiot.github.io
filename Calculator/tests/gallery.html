@@ -21,7 +21,7 @@
 <body>
 <script>
   // Те же файлы, что и у страницы: список берём из Calculator.html
-  const scripts = [...new DOMParser().parseFromString(await_(), 'text/html').querySelectorAll('script[src]')].map((s) => s.getAttribute('src')).filter((s) => !s.endsWith('/app.js')); // app.js собирает экран, здесь его нет
+  const scripts = [...new DOMParser().parseFromString(await_(), 'text/html').querySelectorAll('script[src]')].map((s) => s.getAttribute('src')).filter((s) => !/\/(app|theme)\.js/.test(s)); // app.js собирает экран, theme.js применяет настройки: здесь их нет
   function await_() { const r = new XMLHttpRequest(); r.open('GET', '../Calculator.html', false); r.send(); return r.responseText; }
   for (const src of scripts) document.write(`<script src="../${src}"><\/script>`);
 </script>

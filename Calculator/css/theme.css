@@ -57,11 +57,13 @@
   --slot: #dcdcdc;               /* рамка пустого места под курсором */
   --brace: #d7d7d7;              /* скобка системы */
   --on-accent: #ffffff;
+  --swatch-edge: rgb(0 0 0 / 22%);
   --rule: #757575;               /* дробные черты */
   --key: #ffffff;
   --key-digit: #f2f2f2;
   --key-pressed: #e6e6e6;
   --key-gap: #e0e0e0;
+  --line: #e0e0e0;               /* между записями истории */
   --key-disabled: #c4c4c4;
   --tab-active: #000000;
   --tab-active-text: #ffffff;
@@ -90,11 +92,13 @@
   --slot: #4a4a52;
   --brace: #55555d;
   --on-accent: #121214;
+  --swatch-edge: rgb(255 255 255 / 34%);
   --rule: #9a9aa1;
   --key: #232327;
   --key-digit: #2d2d32;
   --key-pressed: #3a3a41;
   --key-gap: #17171a;
+  --line: #2d2d32;
   --key-disabled: #55555c;
   --tab-active: #f2f2f3;
   --tab-active-text: #121214;

@@ -5,6 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Calc = require('../load.js');
+const { timed } = require('../time.js');
 const { ast: A, parse, print, numeric } = Calc.core;
 const { solve } = Calc.engine;
 const { rng, check, cases, randomExpression } = require('./random.js');
@@ -88,7 +89,7 @@ exports.kinds = (...list) => { for (const [i, kind] of Object.keys(systems).entr
     check({
       seed: 900000 + i * 20000, count, make: (r) => ({ ...systems[kind](r), r }), show: (t) => t.text,
       test: (t) => {
-        const ast = parse(t.text), start = performance.now(), result = solve(ast), ms = performance.now() - start;
+        const ast = parse(t.text), [result, ms] = timed(() => solve(ast));
         stats.total++;
         if (ms > stats.slowest) { stats.slowest = ms; stats.slow = t.text; }
         if (result.kind === 'failed') { stats.failed.push(t.text); return; }
@@ -116,7 +117,7 @@ exports.random = () => test('системы: произвольные выраж
       }
     },
     test: (ast) => {
-      const r = ast.r, start = performance.now(), result = solve(ast), ms = performance.now() - start;
+      const r = ast.r, [result, ms] = timed(() => solve(ast));
       if (ms > stats.slowest) { stats.slowest = ms; stats.slow = print(ast); }
       if (!(result.kind in stats)) { stats.other++; return; }
       stats[result.kind]++;

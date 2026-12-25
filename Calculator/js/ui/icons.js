@@ -129,6 +129,7 @@
     enter: path('M11 -20H25.5V2.7', 6, ' stroke-linecap="round"') + path('M25.5 2.7H-25M-8.5 -14.4L-25 2.7L-8.5 19.8', 6, ROUND),
     backspace: path('M-8 -20H17Q26 -20 26 -11V11Q26 20 17 20H-8Q-11.5 20 -14 17L-23.6 4.4Q-26.6 0 -23.6 -4.4L-14 -17Q-11.5 -20 -8 -20Z', 6) + path('M-5.5 -8.5L11.5 8.5M11.5 -8.5L-5.5 8.5', 6, ROUND),
     clear: '<circle r="22.5"/><path d="M-9.5 -9.5L9.5 9.5M9.5 -9.5L-9.5 9.5" class="cross"/>',
+    cross: path('M-12 -12L12 12M12 -12L-12 12', 5, ROUND),
     shift: path('M0 -22L22 1H11V20H-11V1H-22Z', 6, ROUND),
     gear,
   };

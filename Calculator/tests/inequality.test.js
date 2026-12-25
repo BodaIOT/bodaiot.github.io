@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Calc = require('./load.js');
+const { timed } = require('./time.js');
 const { ast: A, parse, print, numeric } = Calc.core;
 const { solve } = Calc.engine;
 const { line } = require('./line.js');
@@ -67,7 +68,7 @@ test('громадные неравенства: до 3 с и без исклю�
     'abs(abs(abs(abs(x-1)-2)-3)-4)<1', 'sqrt(x)+sqrt(x+1)+sqrt(x+2)+sqrt(x+3)<10', '1/x+1/(x-1)+1/(x-2)+1/(x-3)>=0', 'ln(ln(ln(x)))>1', 'e^(-x^2)>x^3',
     '(e*x+abs(4.5))*abs(x)^(5/3)<=exp(x)-tanh(x)', 'abs(x)^(5/3)+sinh(pi*x)>arccos(x)^(5/3)',
   ]) {
-    const start = performance.now(), r = solve(parse(text)), ms = performance.now() - start;
+    const [r, ms] = timed(() => solve(parse(text)));
     assert.ok(ms < 3000, `${text}: ${Math.round(ms)} мс`);
     assert.ok(typeof r.kind === 'string', text);
     if (process.env.CALC_STATS) console.log(text, r.kind, Math.round(ms), line(r).slice(0, 200));
