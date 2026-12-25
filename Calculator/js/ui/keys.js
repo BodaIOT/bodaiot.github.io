@@ -2,7 +2,7 @@
 // Раскладки клавиатуры: что на какой клавише. Только данные, DOM здесь нет. Состав описан в docs/UI.md.
 //
 //   keys.pages    { main, functions, trig, calculus, letters } → { columns, rows: [[клавиша, …], …] }
-//   keys.full     основные действия целиком, без меню: для широкого экрана
+//   keys.full     основные действия для широкого экрана: ходовое отдельными клавишами, редкое в меню
 //   keys.tabs     вкладки по порядку           keys.toggles   переключатели дополнительного столбца
 //   keys.panel    ряд действий
 //   Клавиша: { id, icon, run, word, label }    run — команда редактора (Calc.editor.commands)
@@ -31,6 +31,7 @@
   // Клавиша с меню: сама она это первый пункт
   const more = (...menu) => named({ ...menu[0], menu });
 
+  const SPARE = [...'abnm']; // буквы, до которых добираются удержанием
   const main = {
     columns: 6,
     rows: [
@@ -41,7 +42,7 @@
         more(key('sqrt', 'sqrt'), key('cbrt', 'cbrt'), key('root', 'root')),
         digit('4'), digit('5'), digit('6'), key('×', '*')],
       [more(key('sq', 'sq'), key('cube', 'cube'), key('pow', 'pow')),
-        more(...[...'xyzab'].map((c) => letter(c))),
+        more(...[...'xyz', ...SPARE].map((c) => letter(c))),
         digit('1'), digit('2'), digit('3'), key('−', '-')],
       [more(key('π', 'π'), key('π/2', 'pi/2'), key('π/3', 'pi/3'), key('π/4', 'pi/4'),
         key('π/6', 'pi/6'), key('2π', '2pi')),
@@ -49,16 +50,16 @@
     ],
   };
 
-  // Те же клавиши, но каждый пункт меню стоит отдельно: 24 + 19 = 43 клавиши, одна клетка пустая
+  // Те же действия, но скобки, знаки, степени, дроби и x, y, z стоят отдельно. Под точкой остались корни, доли π и другие буквы
   const [[paren, compare, , , , divide], [frac, roots, , , , times], [powers, unknowns, , , , minus], [pi, percent, zero, comma, equals, plus]] = main.rows;
   const digits = (row) => main.rows[row].filter((k) => k.digit);
   const full = {
-    columns: 11,
+    columns: 9,
     rows: [
-      [...paren.menu, ...compare.menu, ...digits(0), divide],
-      [...powers.menu, ...roots.menu, null, ...digits(1), times],
-      [...frac.menu, ...unknowns.menu, ...digits(2), minus],
-      [...pi.menu, percent, zero, comma, equals, plus],
+      [...paren.menu, ...compare.menu.slice(0, 2), ...digits(0), divide],
+      [...powers.menu, ...compare.menu.slice(2), ...digits(1), times],
+      [...frac.menu, ...unknowns.menu.slice(0, 3).map((k) => more(k, ...SPARE.map((c) => letter(c)))), ...digits(2), minus],
+      [roots, pi, percent, null, null, zero, comma, equals, plus],
     ],
   };
 

@@ -23,7 +23,7 @@ const EXPECTED = {
 };
 const MENUS = {
   paren: ['paren', '(', ')'], '>': ['>', '<', '≥', '≤'], frac: ['frac', 'mixed'], sqrt: ['sqrt', 'cbrt', 'root'], sq: ['sq', 'cube', 'pow'],
-  x: ['x', 'y', 'z', 'a', 'b'], π: ['π', 'pi/2', 'pi/3', 'pi/4', 'pi/6', '2pi'],
+  x: ['x', 'y', 'z', 'a', 'b', 'n', 'm'], π: ['π', 'pi/2', 'pi/3', 'pi/4', 'pi/6', '2pi'],
 };
 const all = Object.values(keys.pages).flatMap((p) => p.rows.flat()).filter(Boolean);
 const everything = [...all.flatMap((k) => (k.menu ? k.menu : [k])), ...keys.panel];
@@ -43,18 +43,20 @@ test('раскладки: состав, порядок и серые клави�
   assert.deepEqual(keys.panel.filter((k) => k.repeat).map((k) => k.id), ['left', 'right', 'backspace']);
 });
 
-test('основные действия целиком: 43 клавиши 11×4, ни одно действие не потеряно', () => {
+test('основные действия на широком экране: 9×4, редкое в меню, ни одно действие не потеряно', () => {
   assert.deepEqual(keys.full.rows.map((r) => r.map((k) => k?.run ?? '')), [
-    ['paren', '(', ')', '>', '<', '≥', '≤', '7', '8', '9', '÷'],
-    ['sq', 'cube', 'pow', 'sqrt', 'cbrt', 'root', '', '4', '5', '6', '*'],
-    ['frac', 'mixed', 'x', 'y', 'z', 'a', 'b', '1', '2', '3', '-'],
-    ['π', 'pi/2', 'pi/3', 'pi/4', 'pi/6', '2pi', '%', '0', '.', '=', '+'],
+    ['paren', '(', ')', '>', '<', '7', '8', '9', '÷'],
+    ['sq', 'cube', 'pow', '≥', '≤', '4', '5', '6', '*'],
+    ['frac', 'mixed', 'x', 'y', 'z', '1', '2', '3', '-'],
+    ['sqrt', 'π', '%', '', '', '0', '.', '=', '+'],
   ]);
   for (const row of keys.full.rows) assert.equal(row.length, keys.full.columns);
-  const shown = keys.full.rows.flat().filter(Boolean), runs = (list) => list.map((k) => k.run).sort();
-  assert.equal(shown.length, 43);
-  assert.deepEqual(runs(shown), runs(keys.pages.main.rows.flat().flatMap((k) => k.menu ?? [k])));
-  for (const k of shown) assert.ok(!k.menu && !k.off && k.label, `${k.id}: без точки и меню`);
+  const shown = keys.full.rows.flat().filter(Boolean), runs = (list) => [...new Set(list.flatMap((k) => k.menu ?? [k]).map((k) => k.run))].sort();
+  assert.deepEqual(Object.fromEntries(shown.filter((k) => k.menu).map((k) => [k.run, k.menu.map((m) => m.run)])), {
+    x: ['x', 'a', 'b', 'n', 'm'], y: ['y', 'a', 'b', 'n', 'm'], z: ['z', 'a', 'b', 'n', 'm'], sqrt: MENUS.sqrt, π: MENUS.π,
+  });
+  assert.deepEqual(runs(shown), runs(keys.pages.main.rows.flat()));
+  for (const k of shown) assert.ok(!k.off && k.label, k.id);
 });
 
 test('серые клавиши: ровно то, что не считаем, и отложенный анализ', () => {

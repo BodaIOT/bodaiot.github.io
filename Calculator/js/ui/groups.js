@@ -7,7 +7,7 @@
 //     extra    дополнительный столбец: 'calculus', 'letters' или null. На телефоне это такая же вкладка
 //   plan(width, state)       → { single, columns: [{ id, units }], units, tabs, tab, tabsAt }
 //     single   одна группа, обычная клавиатура телефона        units    ширина всех групп в клавишах
-//     columns  группы слева направо и их ширина в клавишах; 'full' — основные действия целиком, 'main' — 6 колонок с меню
+//     columns  группы слева направо и их ширина в клавишах; 'full' — основные действия в 9 колонок, 'main' — в 6, больше спрятано в меню
 //     tabs     вкладки, tab — активная или null, tabsAt — номер колонки, над которой они стоят
 //   choose(state, id, plan)  → новое состояние после нажатия вкладки или переключателя
 //
@@ -15,7 +15,7 @@
 // сначала сжимаются основные действия, потом функции и тригонометрия сходятся в одну колонку с вкладками, а на самом
 // узком экране столбец занимает её место. Колонка с вкладками всегда шириной в самую широкую группу.
 (function () {
-  const UNITS = { full: 11, main: 6, functions: 6, trig: 7, calculus: 5, letters: 7 };
+  const UNITS = { full: 9, main: 6, functions: 6, trig: 7, calculus: 5, letters: 7 };
   const SLOT = 7, NARROWEST = 44, GUTTER = 8; // самая узкая клавиша и промежуток между группами (--gutter в app.css), px
   const TABS = ['functions', 'trig'], EXTRAS = ['calculus', 'letters'], ORDER = ['main', ...TABS, ...EXTRAS];
   const START = { page: 'main', slot: 'functions', extra: null };
