@@ -69,6 +69,10 @@
   --popup: #ffffff;
   --popup-selected: #f2f2f2;
   --shadow: rgb(0 0 0 / 12%);
+  --shadow-soft: rgb(0 0 0 / 5%); /* широкая тень над клавиатурой */
+  --shadow-popup: rgb(0 0 0 / 28%);
+  --backdrop: #ececef;           /* вокруг колонки на широком экране */
+  --hover: 0.975;
 }
 
 /* Тёмная тема: на скриншотах её нет, подобрана */
@@ -98,6 +102,10 @@
   --popup: #2d2d32;
   --popup-selected: #3f3f46;
   --shadow: rgb(0 0 0 / 50%);
+  --shadow-soft: rgb(0 0 0 / 35%);
+  --shadow-popup: rgb(0 0 0 / 80%);
+  --backdrop: #09090a;
+  --hover: 1.12;
 }
 
 /* Любой выбранный цвет остаётся виден: на белом не светлее, на тёмном не темнее заданного */
@@ -108,4 +116,3 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--text); font-family: "Roboto", sans-serif; }
-.stub { margin: 0; padding: 24px 13px; color: var(--text-muted); }

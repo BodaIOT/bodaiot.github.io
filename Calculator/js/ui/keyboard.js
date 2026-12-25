@@ -1,0 +1,246 @@
+'use strict';
+// Экранная клавиатура: панель действий, вкладки, сетки клавиш, буквы, долгое нажатие.
+//
+//   const kb = Calc.ui.keyboard(el, { host, run, action });
+//     run(команда)     команда редактора      action('history')   действия панели, которые клавиатура сама не делает
+//     host             элемент, внутри которого показывается меню
+//   kb.setAngle('rad' | 'deg')   надпись на клавише rad; само переключение приходит как action('angle')
+//   kb.show('main' | 'functions' | 'trig' | 'calculus' | 'letters')
+//   kb.menu          открытое меню (popup.js) или null: его слушает физическая клавиатура
+//
+// КОГДА СРАБАТЫВАЕТ НАЖАТИЕ
+//   Обычная клавиша — сразу при касании. Клавиша с меню и клавиши прокручиваемой вкладки — когда палец отпущен,
+//   но если раньше коснулся второй палец, то в этот момент: порядок набора сохраняется, ничего не теряется.
+//   Click нужен только клавиатуре и скринридеру: у пальца и мыши всё сделано по pointer-событиям.
+(function () {
+  const LONG = 350, REPEAT_AFTER = 420, REPEAT_EVERY = 65, FLASH = 90;
+  const { keys, icons, popup } = Calc.ui;
+
+  function keyboard(el, { host, run, action }) {
+    const known = new Map(); // кнопка → клавиша из keys.js
+    let menu = null, menuOwner = null, page = 'main', lastTab = 'main', shift = false;
+
+    const make = (tag, className, parent) => { const e = document.createElement(tag); e.className = className; parent?.append(e); return e; };
+    function button(k, className, parent) {
+      const b = make('button', className, parent);
+      b.type = 'button';
+      known.set(b, k);
+      b.setAttribute('aria-label', k.label);
+      return b;
+    }
+
+    // ---- Разметка ----
+    const panel = make('div', 'panel', el);
+    const panelButtons = {};
+    for (const k of keys.panel) {
+      const b = panelButtons[k.id] = button(k, 'panel-key', panel);
+      b.innerHTML = icons.sign(k.icon);
+    }
+    const body = make('div', 'pages', el);
+    const tabs = make('div', 'tabs', body);
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', 'Раскладки');
+    const tabButtons = {};
+    for (const t of keys.tabs) {
+      const b = tabButtons[t.id] = button({ ...t, tab: t.id }, 'tab', tabs);
+      b.id = `tab-${t.id}`;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-controls', `page-${t.id}`);
+      b.innerHTML = icons.tab(t.id);
+    }
+    const grids = {};
+    for (const [id, layout] of Object.entries(keys.pages)) {
+      const frame = grids[id] = make('div', `page page-${id}${layout.scroll ? ' page-scroll' : ''}`, body);
+      frame.id = `page-${id}`;
+      if (id === 'letters') frame.setAttribute('aria-label', 'Буквы');
+      else { frame.setAttribute('role', 'tabpanel'); frame.setAttribute('aria-labelledby', `tab-${id}`); }
+      if (layout.scroll) { // у мыши нет жеста вбок, колесо прокручивает
+        frame.addEventListener('wheel', (e) => {
+          if (e.deltaX || e.shiftKey) return;
+          frame.scrollLeft += e.deltaY;
+          e.preventDefault();
+        }, { passive: false });
+      }
+      const grid = make('div', 'grid', frame);
+      grid.style.setProperty('--columns', layout.columns);
+      for (const row of layout.rows) {
+        for (const k of row) {
+          if (!k) { make('div', 'key', grid); continue; }
+          const b = button(k, 'key', grid);
+          if (k.digit) b.classList.add('digit');
+          if (k.menu) { b.classList.add('has-menu'); b.setAttribute('aria-haspopup', 'menu'); }
+          if (layout.scroll) b.dataset.scroll = '';
+          if (layout.span) b.style.gridColumn = `span ${layout.span(k)}`;
+          face(b, k);
+        }
+      }
+    }
+    // Что нарисовано на клавише; у букв зависит от Shift
+    function face(b, k) {
+      const upper = shift && k.upper;
+      if (k.action === 'shift') b.innerHTML = icons.sign('shift');
+      else b.innerHTML = icons.key(upper ? '@' + upper : k.icon);
+      b.disabled = !!k.off && !upper;
+      if (k.upper) b.setAttribute('aria-label', upper ? `заглавная ${upper}` : k.label);
+    }
+
+    function show(id) {
+      page = id;
+      const letters = id === 'letters';
+      if (!letters) lastTab = id;
+      for (const [name, frame] of Object.entries(grids)) frame.hidden = name !== id;
+      tabs.hidden = letters;
+      for (const [name, b] of Object.entries(tabButtons)) b.setAttribute('aria-selected', String(name === id));
+      panelButtons.letters.innerHTML = icons.sign(letters ? '123' : 'abc');
+      panelButtons.letters.setAttribute('aria-label', letters ? 'Цифры' : 'Буквы');
+    }
+    function setShift(on) {
+      shift = on;
+      for (const [b, k] of known) {
+        if (k.upper) face(b, k);
+        if (k.action === 'shift') b.setAttribute('aria-pressed', String(on));
+      }
+    }
+    function setAngle(mode) {
+      for (const [b, k] of known) {
+        if (k.action !== 'angle') continue;
+        b.innerHTML = icons.key(mode);
+        b.setAttribute('aria-label', mode === 'deg' ? 'Углы в градусах, переключить на радианы' : 'Углы в радианах, переключить на градусы');
+      }
+    }
+
+    // ---- Нажатие ----
+    function fire(k) {
+      if (k.tab) return show(k.tab);
+      if (k.action === 'letters') return show(page === 'letters' ? lastTab : 'letters');
+      if (k.action === 'shift') return setShift(!shift);
+      if (k.action) return action(k.action);
+      if (k.off && !(shift && k.upper)) return undefined;
+      return run(shift && k.upper ? k.upper : k.run);
+    }
+
+    const touches = new Map(); // pointerId → нажатие
+    function flash(b) {
+      b.classList.add('pressed');
+      return () => setTimeout(() => b.classList.remove('pressed'), FLASH);
+    }
+    function openMenu(b, k) {
+      menu?.close();
+      const calm = () => { b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); menu = menuOwner = null; };
+      menu = popup(host, b, k.menu, { pick: fire, close: calm });
+      menuOwner = b;
+      b.classList.add('open');
+      b.setAttribute('aria-expanded', 'true');
+      return menu;
+    }
+    function stop(id) {
+      const t = touches.get(id);
+      if (!t) return null;
+      clearTimeout(t.timer);
+      clearInterval(t.repeat);
+      t.calm?.();
+      touches.delete(id);
+      return t;
+    }
+    // Второй палец: всё, что ждало отпускания, срабатывает сейчас
+    function settle() {
+      for (const [id, t] of [...touches]) {
+        if (t.menu) { stop(id); menu?.close(); } else if (t.waits) { stop(id); fire(t.k); }
+      }
+    }
+
+    function down(e) {
+      if (menu && !touches.size) { // меню осталось открытым: выбор пункта или нажатие мимо
+        if (menu.contains(e.target)) {
+          touches.set(e.pointerId, { menu });
+          menu.press(e.clientX, e.clientY);
+        } else menu.close();
+        e.preventDefault();
+        swallow = !e.target.closest?.('.popup');
+        return;
+      }
+      swallow = false;
+      const b = e.target.closest?.('button');
+      if (!b || !known.has(b) || b.disabled) return;
+      if (el.contains(document.activeElement)) document.activeElement.blur();
+      const k = known.get(b);
+      if (e.pointerType === 'mouse' && e.button !== 0) {
+        if (e.button !== 2 || !k.menu) return;
+        touches.set(e.pointerId, { menu: openMenu(b, k) });
+        menu.begin(e.clientX, e.clientY);
+        return;
+      }
+      settle();
+      const t = { b, k, x: e.clientX, y: e.clientY, calm: flash(b) };
+      touches.set(e.pointerId, t);
+      if (k.menu) {
+        t.waits = true;
+        try { b.setPointerCapture(e.pointerId); } catch { /* указатель уже отпущен */ }
+        t.timer = setTimeout(() => {
+          t.waits = false;
+          t.calm();
+          t.calm = null;
+          t.menu = openMenu(b, k);
+          t.menu.begin(t.x, t.y);
+        }, LONG);
+      } else if ('scroll' in b.dataset) t.waits = true;
+      else {
+        fire(k);
+        if (k.repeat) t.timer = setTimeout(() => { fire(k); t.repeat = setInterval(() => fire(k), REPEAT_EVERY); }, REPEAT_AFTER);
+      }
+    }
+    function move(e) {
+      const t = touches.get(e.pointerId);
+      if (!t) return;
+      if (t.menu) { t.menu.move(e.clientX, e.clientY); return; }
+      if (!t.waits) return;
+      const r = t.b.getBoundingClientRect(), slack = 14;
+      const away = e.clientX < r.left - slack || e.clientX > r.right + slack || e.clientY < r.top - slack || e.clientY > r.bottom + slack;
+      if (away) stop(e.pointerId); // передумал: увёл палец с клавиши
+      else { t.x = e.clientX; t.y = e.clientY; }
+    }
+    function up(e) {
+      const t = stop(e.pointerId);
+      if (!t) return;
+      if (t.menu) { if (t.menu === menu) t.menu.release(); } else if (t.waits) fire(t.k);
+    }
+    function cancel(e) {
+      const t = stop(e.pointerId);
+      if (t?.menu && t.menu === menu) menu.close();
+    }
+    let swallow = false; // нажатие закрыло меню: его click не должен ставить курсор в формулу
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', cancel);
+    document.addEventListener('click', (e) => { if (swallow && e.detail) { swallow = false; e.stopPropagation(); } }, true);
+    const release = () => { for (const id of [...touches.keys()]) stop(id); menu?.close(); };
+    window.addEventListener('blur', release);
+    let size = `${innerWidth}×${innerHeight}`;
+    window.addEventListener('resize', () => { // меню привязано к месту клавиши
+      const now = `${innerWidth}×${innerHeight}`;
+      if (size !== now) release();
+      size = now;
+    });
+    document.addEventListener('visibilitychange', release);
+
+    // Клавиши не забирают фокус при нажатии: иначе Enter и пробел нажимали бы их ещё раз
+    host.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (e.detail === 0 && known.has(b)) fire(known.get(b));
+    });
+    host.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const b = document.activeElement; // клавиша меню на клавиатуре
+      if (!touches.size && !menu && e.button !== 2 && known.get(b)?.menu) openMenu(b, known.get(b));
+    });
+
+    show('main');
+    setShift(false);
+    setAngle('rad');
+    return { show, setAngle, get menu() { return menu; }, get menuOwner() { return menuOwner; } };
+  }
+
+  Calc.ui.keyboard = keyboard;
+})();
