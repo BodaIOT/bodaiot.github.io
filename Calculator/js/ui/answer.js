@@ -11,7 +11,7 @@
 //            { text, tone }  обычный текст; tone: 'yes' «Истина», 'no' «Ложь» — цвет
 //   Кроме результатов solve понимает kind: 'empty', 'busy', 'unsupported' (состояния редактора и расчёта).
 (function () {
-  const { ast: A, print } = Calc.core;
+  const { ast: A, print, numeric } = Calc.core;
   const F = Calc.editor.formula;
 
   const MESSAGES = {
@@ -82,7 +82,31 @@
   const flow = (forms) => forms.flatMap((parts, i) => (i < forms.length - 1 ? [...parts.slice(0, -1), withComma(parts.at(-1))] : parts));
   const words = (text) => [{ text }];
 
+  // У уравнений и систем главный ответ десятичный, точный уходит в альтернативную форму: x ≈ 158,222222, ниже 1424/9 и 158 2/9.
+  // Ядро пишет обе записи в одном порядке, значения на всякий случай сверяем. Не трогаем: целые, ответы с буквами и сериями, углы 30°15′, корни, неразличимые в шести знаках.
+  const rowsOf = (s) => (s.t === 'system' ? s.rows : [s]);
+  const plainNumber = (a) => a.t === 'num' || (a.t === 'neg' && a.x.t === 'num');
+  const isDecimal = (s) => rowsOf(s).every((r) => r.op === '=' && (r.approx || r.r.approx || plainNumber(r.r)));
+  const isExact = (s) => !isDecimal(s) && rowsOf(s).every((r) => r.op === '=' && !A.freeVars(r.r).length && !A.some(r.r, (n) => n.t === 'deg'));
+  const valueIn = (a, angle) => { const v = numeric.value(a.approx ? { ...a, approx: false } : a, {}, { angle }); return typeof v === 'number' ? v : NaN; };
+  const twin = (s, d) => ['rad', 'deg'].some((angle) => {
+    const a = rowsOf(s), b = rowsOf(d);
+    return a.length === b.length && a.every((r, i) => {
+      if (!A.equal(r.l, b[i].l)) return false;
+      const x = valueIn(r.r, angle), y = valueIn(b[i].r, angle);
+      return Math.abs(x - y) <= 6e-6 * Math.abs(x) + 1e-6; // запись округлена до шести знаков
+    });
+  });
+  function decimalFirst(main, alt) {
+    const exact = main.filter(isExact), short = alt.filter(isDecimal);
+    const same = (a, b) => rowsOf(a).every((r, i) => A.equal(r, rowsOf(b)[i]));
+    if (!exact.length || exact.length !== short.length || !exact.every((s, i) => twin(s, short[i]))) return { main, alt };
+    if (short.some((d, i) => short.slice(0, i).some((e) => same(d, e)))) return { main, alt };
+    return { main: main.map((s) => (exact.includes(s) ? short[exact.indexOf(s)] : s)), alt: [...exact, ...alt.filter((d) => !short.includes(d))] };
+  }
+
   function answer(result) {
+    if (result.kind === 'solutions') result = { ...result, ...decimalFirst(result.main, result.alt || []) };
     const { kind, main = [], alt = [], complex = [], integer = [], conditions = [], free = [], when = [], sets } = result;
     const view = (state, lines, notes = [], more = []) => ({ state, main: lines, notes, alt: more });
     if (kind === 'empty' || (kind === 'value' && result.trivial)) return view('nothing', []);
