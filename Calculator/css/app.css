@@ -81,6 +81,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-ui); out
 .key { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--key); border-radius: 2px; color: var(--text); touch-action: none; }
 .key .icon { max-height: max(100%, 40px); } /* в совсем низком ряду поля рисунка выходят за клавишу, сам он нет */
 .page:not(.page-trig) .icon { max-width: 125%; } /* у рисунков широкие поля: в узкой клавише они не мельчают, а слова arccsc сжимаются */
+.page.page-calculus .icon { max-width: 114%; } /* пределы и интегралы занимают весь рисунок: в узкой клавише иначе касаются краёв */
 .page-letters .icon.icon { max-width: none; } /* рисунок шире клавиши, а буква нет */
 .key[data-scroll] { touch-action: pan-x; }
 .key.digit { background: var(--key-digit); }
