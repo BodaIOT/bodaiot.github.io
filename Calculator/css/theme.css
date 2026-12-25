@@ -40,7 +40,7 @@
 }
 
 /* Акцент меняется в настройках: style у <html> */
-:root { --accent: #bf0c34; }
+:root { --accent: #eb1e77; }
 
 /* Светлая тема: цвета сняты со скриншотов */
 :root, [data-theme="light"] {

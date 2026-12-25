@@ -132,26 +132,30 @@ test('битый localStorage: история пуста или без плох�
 test('настройки: негодное поле не портит остальные, изменения доходят до слушателей', () => {
   const a = area({ data: { 'calculator.settings': '{"theme":"dark","accent":"red;}","angle":"grad","more":1}' } });
   const s = settings(storage(() => a)), log = [];
-  assert.deepEqual(s.value, { theme: 'dark', accent: '#bf0c34', angle: 'rad' });
+  assert.deepEqual(s.value, { theme: 'dark', accent: '#eb1e77', angle: 'rad' });
   s.watch((v, before) => log.push([before.angle, v.angle, v.accent]));
   s.set({ angle: 'deg' });
   s.set({ angle: 'deg' });
   s.set({ angle: 'turn', accent: '#12' });
-  assert.deepEqual(log, [['rad', 'deg', '#bf0c34']]);
+  assert.deepEqual(log, [['rad', 'deg', '#eb1e77']]);
   s.set({ accent: '#ABCDEF' }, { keep: false }); // цвет ещё выбирают
-  assert.equal(JSON.parse(a.data['calculator.settings']).accent, '#bf0c34');
+  assert.equal(JSON.parse(a.data['calculator.settings']).accent, '#eb1e77');
   s.set({ accent: '#abcdef' });
   assert.equal(JSON.parse(a.data['calculator.settings']).accent, '#abcdef');
   const other = settings(storage(() => a));
   other.set({ theme: 'system' });
   s.reload();
   assert.equal(s.value.theme, 'system');
-  assert.equal(settings(storage(denied)).value.theme, 'light');
+  assert.deepEqual(settings(storage(denied)).value, { theme: 'dark', accent: '#eb1e77', angle: 'rad' }); // первый запуск
+  const kept = area({ data: { 'calculator.settings': '{"theme":"light","accent":"#bf0c34","angle":"rad"}' } }); // выбранное раньше новые значения по умолчанию не меняют
+  assert.deepEqual(settings(storage(() => kept)).value, { theme: 'light', accent: '#bf0c34', angle: 'rad' });
 });
 
-test('акцентный цвет: готовых восемь, любой становится виден на обеих темах', () => {
+test('акцентный цвет: готовых девять, розовый первый, любой становится виден на обеих темах', () => {
   const { ACCENTS, DEFAULTS, visible, contrast } = settings;
-  assert.equal(new Set(ACCENTS.map(([c]) => c)).size, 8);
+  assert.equal(new Set(ACCENTS.map(([c]) => c)).size, 9);
+  assert.equal(new Set(ACCENTS.map(([, name]) => name)).size, 9);
+  assert.equal(ACCENTS[1][0], '#bf0c34');
   assert.equal(ACCENTS[0][0], DEFAULTS.accent);
   assert.ok(Math.abs(contrast('#000000', '#ffffff') - 21) < 0.01);
   for (const page of ['#ffffff', '#121214']) {
