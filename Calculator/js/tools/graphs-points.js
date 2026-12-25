@@ -35,6 +35,18 @@
     }
   }
 
+  // У полюса числитель и знаменатель длиннее любого double: корень и частное считаем в целых
+  function whole(v) { // целая часть корня, Ньютон сверху
+    if (v < 2n) return v;
+    let r = 1n << BigInt((v.toString(2).length + 1) >> 1);
+    for (;;) { const next = (r + v / r) >> 1n; if (next >= r) return r; r = next; }
+  }
+  function quotient(p, q) {
+    const long = (v) => (v < 0n ? -v : v).toString(2).length, spare = BigInt(Math.max(0, Math.min(long(p), long(q)) - 64));
+    const [a, b] = [p, q].map((v) => (v < 0n ? -(-v >> spare) : v >> spare));
+    return Number(a) / Number(b);
+  }
+
   // Дробь, если значение точное; умеет то, чего нет в ast.rational: модуль и корень из полного квадрата
   function ratio(a) {
     const bare = (function go(n) {
@@ -42,7 +54,7 @@
       const node = (p, q) => (q === 1n ? A.num(p) : A.div(p, q));
       if (r && out.t === 'abs') return node(r.p < 0n ? -r.p : r.p, r.q);
       if (r && r.p >= 0n && A.rational(out.n)?.p === 2n && A.rational(out.n).q === 1n) {
-        const [p, q] = [r.p, r.q].map((v) => BigInt(Math.round(Math.sqrt(Number(v)))));
+        const [p, q] = [r.p, r.q].map(whole);
         if (p * p === r.p && q * q === r.q) return node(p, q);
       }
       return out;
@@ -57,7 +69,7 @@
     const close = (t, v = f(t)) => v !== undefined && (v === 0 || Math.abs(v) <= noise(t)); // double не отличает от нуля
     function sharp(t) { // настоящее значение или null
       const r = ratio(put(h, { [name]: literal(t) }));
-      if (r) { const v = Number(r.p) / Number(r.q); return r.p === 0n ? 0 : v || (r.p < 0n ? -Number.MIN_VALUE : Number.MIN_VALUE); }
+      if (r) { const v = quotient(r.p, r.q); return r.p === 0n ? 0 : v || (r.p < 0n ? -Number.MIN_VALUE : Number.MIN_VALUE); }
       const v = precise(h, { [name]: t }, { far: true });
       return v && !Number.isNaN(v.v) && (Math.abs(v.v) > v.e || v.e === 0) ? v.v : null;
     }
@@ -465,6 +477,19 @@
     return { size, signed };
   }
 
+  // Отрезок для площади: до w в обе стороны от x, но не дальше места, где функция кончается. snap округляет к сетке
+  function span(a, x, w, snap = (v) => v) {
+    const fits = (v) => area(a, null, x, v) !== null;
+    return [-1, 1].map((side) => {
+      const far = snap(x + side * w);
+      if (fits(far)) return far;
+      let [good, bad] = [x, far];
+      for (let i = 0; i < 14; i++) { const m = (good + bad) / 2; if (fits(m)) good = m; else bad = m; }
+      const near = snap(good);
+      return fits(near) ? near : x + (good - x) * 0.8; // у полюса площадь безмерна, отступаем
+    });
+  }
+
   // ---- Точные значения из решателя ----
   // Уравнения берём как набраны (углы градусов не раскрыты), буквы заменены числами
   const exactly = (a, b, values) => A.system([a, b].map((m) => put(m.rel, Object.fromEntries(Object.entries(values).map(([k, v]) => [k, literal(v)])))));
@@ -536,5 +561,5 @@
     return { x0, x1, y0, y1 };
   }
 
-  G.points = { roots, places, meet, peaks, holds, tangent, area, exactly, match, extent, AXIS, MANY };
+  G.points = { roots, places, meet, peaks, holds, tangent, area, span, exactly, match, extent, AXIS, MANY };
 })();

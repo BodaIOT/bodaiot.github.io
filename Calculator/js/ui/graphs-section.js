@@ -52,7 +52,11 @@
       color(id, c) { itemOf(id).color = c; changed(); },
       drop(id) { remember(t('graphs.dropped')); if (editing === id) finish(); last = Math.max(last, id); S.items = S.items.filter((i) => i.id !== id); changed(); },
       tangent(id) { S.tangent = S.tangent?.id === id ? null : { id, x: startAt(id) }; changed(); },
-      area(id) { const w = 90 / S.view.sx, x = startAt(id); S.area = S.area?.id === id ? null : { id, other: null, from: snap(x - w, S.view.sx), to: snap(x + w, S.view.sx) }; changed(); },
+      area(id) { const w = 90 / S.view.sx, x = startAt(id);
+        if (S.area?.id === id) S.area = null;
+        else { const [from, to] = P.span(ready(id).model, x, w, (v) => snap(v, S.view.sx)); S.area = { id, other: null, from, to }; }
+        changed();
+      },
     });
     const cards = Calc.ui.graphsCards;
     const sliders = cards.sliders({

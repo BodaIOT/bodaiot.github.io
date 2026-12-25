@@ -27,6 +27,8 @@
     for (const a of lines) task('peaks', a, null, () => P.peaks(a.model, box, size));
     return out;
   }
+  // Сбой на одной паре не должен отнимать точки у остальных: о ней молчим на экране, но не в консоли
+  function attempt(task) { try { return task.find(); } catch (e) { console.error(e); return null; } }
   const letters = (task, values) => JSON.stringify([task.a, task.b].filter(Boolean).flatMap((l) => l.base.letters).map((k) => [k, values[k]]));
   const question = (task, { values, angle }) => `${angle} ${JSON.stringify([task.a.base.rel, task.b?.base.rel ?? 0])} ${letters(task, values)}`;
 
@@ -48,7 +50,7 @@
       found(tasks.map((task, i) => results[i] && group(task, results[i], job)).filter((g) => g && shown(g)), job);
     }
     function ask(tasks, results, job, mine) {
-      const queue = tasks.map((task, i) => [task, results[i]]).filter(([task, r]) => (task.kind === 'cross' || task.kind === 'zeros') && !r.same && !solved.has(question(task, job)));
+      const queue = tasks.map((task, i) => [task, results[i]]).filter(([task, r]) => r && (task.kind === 'cross' || task.kind === 'zeros') && !r.same && !solved.has(question(task, job)));
       (function next() {
         const pair = queue.shift();
         if (!pair || mine !== id) return;
@@ -74,7 +76,7 @@
       let spent = 0;
       (function go() {
         const from = performance.now();
-        while (results.length < tasks.length && performance.now() - from < SLICE) results.push(tasks[results.length].find());
+        while (results.length < tasks.length && performance.now() - from < SLICE) results.push(attempt(tasks[results.length]));
         spent += performance.now() - from;
         if (mine !== id) return;
         const busy = results.length < tasks.length;
@@ -87,9 +89,9 @@
     function now(job) {
       if (cost > LIVE) return null;
       stop();
-      const from = performance.now(), tasks = tasksOf(job), results = tasks.map((task) => task.find());
+      const from = performance.now(), tasks = tasksOf(job), results = tasks.map(attempt);
       cost = performance.now() - from;
-      return tasks.map((task, i) => group(task, results[i], job)).filter(shown);
+      return tasks.map((task, i) => results[i] && group(task, results[i], job)).filter((g) => g && shown(g));
     }
     return { start, now, stop, get empty() { return cost === Infinity; } };
   }

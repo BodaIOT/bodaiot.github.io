@@ -29,6 +29,22 @@ test(`общие точки: ${PAIRS.length} пар, посчитанных вр
   }
 });
 
+test('начальный отрезок площади не выходит туда, где функции нет', () => {
+  const grid = (v) => { const r = Math.round(v * 2) / 2; return Math.abs(r - v) < 0.1 ? r : v; };
+  assert.deepEqual(P.span(line('x^2'), 0, 2, grid), [-2, 2]);
+  assert.deepEqual(P.span(line('sqrt(x)'), 0.33, 2.67, grid), [0, 3]);
+  for (const [s, x] of [['1/x', 0.5], ['ln(x)', 0.4], ['tan(x)', 0], ['sqrt(4-x^2)', 0], ['1/(x-3)', 1]]) {
+    const [from, to] = P.span(line(s), x, 2.5, grid), r = P.area(line(s), null, from, to);
+    assert.ok(from < x && x < to && r && r.size < 100, `${s}: ${from}…${to}`);
+  }
+});
+
+test('у полюса дроби огромные: корень рядом с 1/x не роняет поиск', () => {
+  for (const [a, b, want] of [['sqrt(x)', '1/x', [[1, 1]]], ['sqrt(abs(x))', '1/x^3', [[1, 1]]], ['sqrt(x)', '8/x', [[4, 2]]], ['1/sqrt(x)', 'x', [[1, 1]]]]) {
+    for (const [p, q] of [[a, b], [b, a]]) sameSet(P.meet(line(p), line(q), BOX, SIZE).points, want, `${p} и ${q}`);
+  }
+});
+
 test('точные дроби отмечены точными, остальное нет', () => {
   const at = (a, b) => P.meet(line(a), line(b), BOX, SIZE).points.map((p) => p.exact);
   assert.deepEqual(at('x^2', 'x'), [true, true]);

@@ -23,6 +23,17 @@ test('ответ назван своей задачей, десятичные т
   assert.equal(Calc.core.print(cross(-1)[0].exactX), '-sqrt(2)');
 });
 
+test('сбой на одной паре не отнимает точки у остальных', async () => {
+  const got = [], search = Calc.ui.graphsSearch({ runner: slow(5), found: (groups) => got.push(groups) });
+  const broken = job('A', 'y=x^2', 'y=x'), { error } = console;
+  broken.lines.push({ ...broken.lines[0], id: 3, get model() { throw new RangeError('сбой'); } });
+  const said = [];
+  console.error = (e) => said.push(e);
+  try { search.start(broken); await until(() => got.length); } finally { console.error = error; }
+  assert.ok(said.length); // молчать о сбое нельзя
+  assert.equal(got[0].find((g) => g.kind === 'cross').points.length, 2);
+});
+
 test('опоздавший ответ не выдаёт прежние точки за новые', async () => {
   const got = [], search = Calc.ui.graphsSearch({ runner: slow(30), found: (groups, { sign }) => got.push([sign, groups.filter((g) => g.kind === 'cross').length]) });
   search.start(job('A', 'y=x^2', 'y=3x'));
