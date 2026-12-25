@@ -32,6 +32,7 @@
     // Прямой угол там, где плашка переходит в ножку
     plate.classList.toggle('from-left', stemLeft - left < 2);
     plate.classList.toggle('from-right', left + total - stemLeft - stemWidth < 2);
+    const { tips, tooltip } = Calc.ui;
     const buttons = items.map((item) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -41,6 +42,7 @@
       b.setAttribute('aria-label', item.label);
       b.innerHTML = Calc.ui.icons.key(item.icon);
       b.addEventListener('click', (e) => { if (e.detail === 0) finish(item); }); // скринридер; палец и мышь ведёт keyboard.js
+      tooltip.add(b, () => tips.key(item), { around: () => [plate, button] }); // подсказка не закрывает ни меню, ни клавишу
       plate.append(b);
       return b;
     });
@@ -73,7 +75,7 @@
         select(inside ? Math.max(0, Math.min(items.length - 1, i)) : -1);
       },
       release() { if (moved) finish(items[chosen]); },
-      step(d) { select((chosen + d + items.length) % items.length); },
+      step(d) { select((chosen + d + items.length) % items.length); tooltip.point(buttons[chosen]); },
       choose() { finish(items[chosen]); },
       contains: (node) => el.contains(node),
       close: shut,

@@ -2,11 +2,13 @@
 // Рамка раздела: место под содержимое, показ и скрытие. Содержимое описывает сам раздел.
 //
 //   Calc.ui.screens.prices = (place) => ({ show() {}, hide() {} });
-//     Вызывается один раз, когда раздел впервые открыли. place = { body, column, choose }: column — колонка удобной ширины,
+//     Вызывается один раз, когда раздел впервые открыли. place = { body, column, choose, signal }: column — колонка удобной ширины,
 //     обычно всё кладётся в неё; body — весь раздел, он и прокручивается. show и hide необязательны, зовутся при каждом
 //     открытии и уходе. Раздел прячется, а не удаляется: набранное в нём остаётся.
+//     signal — прерывается, когда раздел создаётся заново (сменился язык): addEventListener на window вешать с ним.
 //     choose(запрос) открывает поверх экрана список выбора, см. picker.js.
 //   const frames = Calc.ui.frames(stage, { calculator: section }, { choose });   готовые разделы; frames.show('prices')
+//     frames.words()   сменился язык: открытые разделы создаются заново. Набранное они берут из хранилища
 //
 // Экранная клавиатура телефона ложится поверх страницы. Раздел (--covered у .section-body) заканчивается над ней, а поле
 // с курсором прокручивается на вид вместе с ближайшим предком data-keep. Панель поверх раздела берёт ту же --covered.
@@ -40,9 +42,13 @@
       const el = make('section', stage, 'section');
       el.id = `section-${id}`;
       el.setAttribute('aria-labelledby', 'title');
-      const body = make('section-body', el), column = make('section-column', body);
-      return { el, ...screens[id]({ body, column, ...tools }) };
+      return fill(id, el);
     }
+    function fill(id, el) {
+      const body = make('section-body', el), column = make('section-column', body), stop = new AbortController();
+      return { el, stop, ...screens[id]({ body, column, signal: stop.signal, ...tools }) };
+    }
+    const scrolls = (el) => [...el.querySelectorAll('.section-body, .pane')];
     return {
       show(id) {
         if (id === current) return;
@@ -51,6 +57,18 @@
         open[id] ??= create(id);
         for (const [name, { el }] of Object.entries(open)) el.hidden = name !== id;
         open[id].show?.();
+      },
+      words() {
+        for (const [id, { el, stop, hide }] of Object.entries(open)) {
+          if (!stop) continue; // калькулятор переводит себя сам
+          const at = scrolls(el).map((part) => part.scrollTop);
+          if (id === current) hide?.();
+          stop.abort();
+          el.replaceChildren();
+          open[id] = fill(id, el);
+          if (id === current) open[id].show?.();
+          scrolls(el).forEach((part, i) => { part.scrollTop = at[i]; });
+        }
       },
     };
   }

@@ -5,6 +5,7 @@
 //     pick(entry) — выбрана запись истории; close() — закрыть панель
 (function () {
   const { icons, render } = Calc.ui;
+  const { t, names, langs } = Calc.i18n;
   const make = (tag, className, ...children) => { const el = document.createElement(tag); el.className = className; el.append(...children); return el; };
   function button(className, content, onclick, label) {
     const b = make('button', className);
@@ -23,30 +24,30 @@
       const line = make('div', 'past-line', render.formula(entry.rows, { mode: 'input', label: Calc.ui.answer.speak(ast) }));
       card.append(line);
       try { card.append(...render.brief(entry.result)); } catch { return null; } // запись испорчена
-      if (entry.angle === 'deg') card.append(make('div', 'past-note', 'в градусах'));
+      if (entry.angle === 'deg') card.append(make('div', 'past-note', t('history.degrees')));
       const drop = button('past-drop', icons.sign('cross'), () => {
         const at = [...item.parentElement.children].indexOf(item), byKey = document.activeElement === drop;
         history.remove(entry.id);
         again();
         if (byKey) focusAt(at);
-      }, 'Удалить запись');
+      }, t('history.drop'));
       const item = make('li', 'past-item', card, drop);
       return item;
     }
     let focusAt = () => {};
 
     return {
-      title: 'История',
+      get title() { return t('app.history'); },
       fill({ body, extra }) {
         let ask = null;
         function hide() { ask.remove(); ask = null; wipe.hidden = false; }
-        const wipe = button('header-text', 'Очистить', () => {
+        const wipe = button('header-text', t('history.clear'), () => {
           const byKey = document.activeElement === wipe;
-          const no = button('choice', 'Отмена', () => { hide(); if (byKey) wipe.focus(); });
-          const yes = button('choice choice-main', 'Удалить', () => { history.clear(); draw(); body.closest('.sheet').focus(); });
-          ask = make('div', 'ask', make('p', '', 'Удалить все записи?'), no, yes);
+          const no = button('choice', t('history.cancel'), () => { hide(); if (byKey) wipe.focus(); });
+          const yes = button('choice choice-main', t('history.remove'), () => { history.clear(); draw(); body.closest('.sheet').focus(); });
+          ask = make('div', 'ask', make('p', '', t('history.ask')), no, yes);
           ask.setAttribute('role', 'group');
-          ask.setAttribute('aria-label', 'Удалить все записи?');
+          ask.setAttribute('aria-label', t('history.ask'));
           wipe.hidden = true;
           body.prepend(ask);
           body.scrollTop = 0;
@@ -63,7 +64,7 @@
           else {
             const picture = make('div', 'blank-icon');
             picture.innerHTML = icons.sign('history');
-            body.replaceChildren(make('div', 'blank', picture, make('p', 'blank-title', 'Пока пусто'), make('p', 'blank-text', 'Решённые задачи сохраняются здесь сами. Нажмите на задачу, чтобы вернуть её во ввод.')));
+            body.replaceChildren(make('div', 'blank', picture, make('p', 'blank-title', t('history.empty')), make('p', 'blank-text', t('history.about'))));
           }
           body.scrollTop = scroll;
         }
@@ -103,7 +104,7 @@
       const { accent } = prefs.value, own = !ACCENTS.some(([c]) => c === accent);
       const spot = swatch(own ? accent : ''), input = make('input', 'choice-input swatch-pick');
       Object.assign(input, { type: 'color', value: accent });
-      input.setAttribute('aria-label', 'Свой цвет');
+      input.setAttribute('aria-label', t('settings.custom'));
       spot.classList.toggle('rainbow', !own);
       const out = make('label', `swatch-label${own ? ' chosen' : ''}`, input, spot);
       input.addEventListener('input', () => {
@@ -118,16 +119,17 @@
     }
 
     return {
-      title: 'Настройки',
+      get title() { return t('app.settings'); },
       fill({ body }) {
         const mine = custom();
-        const colors = group('Акцентный цвет', 'swatches', ...ACCENTS.map(([c, name]) => radio('accent', c, name, swatch(c), 'swatch-label')), mine);
+        const colors = group(t('settings.accent'), 'swatches', ...ACCENTS.map(([c, name]) => radio('accent', c, t(`colors.${name}`), swatch(c), 'swatch-label')), mine);
         colors.addEventListener('change', (e) => { if (e.target.name === 'accent') mine.classList.remove('chosen'); });
         body.replaceChildren(
-          segments('Тема', 'theme', [['light', 'Светлая'], ['dark', 'Тёмная'], ['system', 'Как в системе']]),
+          segments(t('settings.theme'), 'theme', [['light', t('settings.light')], ['dark', t('settings.dark')], ['system', t('settings.system')]]),
           colors,
-          segments('Углы', 'angle', [['rad', 'Радианы'], ['deg', 'Градусы']]),
-          make('p', 'group-hint', 'Для тригонометрии без знака градуса. Тот же переключатель стоит на клавиатуре: rad и deg.'),
+          segments(t('settings.angle'), 'angle', [['rad', t('settings.rad')], ['deg', t('settings.deg')]]),
+          make('p', 'group-hint', t('settings.angleHint')),
+          segments(t('settings.language'), 'language', [['auto', t('settings.auto')], ...langs.map((lang) => [lang, names[lang]])]),
         );
       },
     };

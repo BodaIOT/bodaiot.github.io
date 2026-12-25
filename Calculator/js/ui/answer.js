@@ -14,14 +14,9 @@
   const { ast: A, print, numeric } = Calc.core;
   const F = Calc.editor.formula;
 
-  const MESSAGES = {
-    incomplete: 'Введите математическую задачу полностью, чтобы мы смогли её решить!',
-    failed: 'Не удалось решить эту задачу',
-    many: 'Решений очень много, и общей формулы для них нет',
-    unsupported: 'Не удалось решить эту задачу',
-    undefined: 'Выражение не определено',
-  };
-  const SIGNS = { '<=': '≤', '>=': '≥', '*': '·', '-': '−', '.': ',', ',': '; ', pi: 'π', inf: '∞' };
+  const { t, count } = Calc.i18n;
+  const message = (kind) => t(`answer.${['incomplete', 'many', 'undefined'].includes(kind) ? kind : 'failed'}`);
+  const SIGNS = { '<=': '≤', '>=': '≥', '*': '·', '-': '−', get '.'() { return Calc.i18n.decimal; }, get ','() { return `${Calc.i18n.semi} `; }, pi: 'π', inf: '∞' };
   // Для чтения вслух: запись print с привычными знаками
   const speak = (a) => (a.approx && a.t !== 'rel' ? '≈ ' : '') + (a.t === 'rel'
     ? `${speak(a.l)} ${a.approx ? '≈' : SIGNS[a.op] || a.op} ${speak(a.approx ? { ...a.r, approx: false } : a.r)}`
@@ -34,15 +29,19 @@
   const group = (l, x, r) => ({ t: 'group', l, r, x });
   const withComma = (p) => ({ ...p, row: [...p.row, sep(',')] });
 
+  const hasDecimal = (row) => row.some((c) => c === '.' || (typeof c === 'object' && Object.values(c).some((v) => Array.isArray(v) && hasDecimal(v))));
+
   // (x, y) = (6035/8, 8779/8)
   function solution(s) {
     if (s.t !== 'system') return formula(s);
     if (!s.rows.every((r) => r.op === '=')) return { row: joined(s.rows.map(rowOf), ','), label: s.rows.map(speak).join(', ') };
     const sign = s.rows.some((r) => r.approx || r.r.approx) ? '≈' : '=';
     const value = (r) => (r.r.approx ? { ...r.r, approx: false } : r.r);
-    const side = (pick) => group('(', joined(s.rows.map((r) => rowOf(pick(r))), ','), ')');
-    const spoken = (pick) => `(${s.rows.map((r) => speak(pick(r))).join('; ')})`;
-    return { row: [side((r) => r.l), sign, side(value)], label: `${spoken((r) => r.l)} ${sign} ${spoken(value)}` };
+    // По-русски (0,5, 1,25) не разобрать: рядом с дробной запятой числа разделяет точка с запятой, как и в промежутках
+    const cells = s.rows.map((r) => rowOf(value(r))), semi = cells.some(hasDecimal) ? Calc.i18n.semi : ',';
+    const side = (list) => group('(', joined(list, semi), ')');
+    const spoken = (pick) => `(${s.rows.map((r) => speak(pick(r))).join(`${Calc.i18n.semi} `)})`;
+    return { row: [side(s.rows.map((r) => rowOf(r.l))), sign, side(cells)], label: `${spoken((r) => r.l)} ${sign} ${spoken(value)}` };
   }
 
   // x ≥ −2 и x ≤ 1 одной записью; иначе через запятую
@@ -58,20 +57,20 @@
     };
   }
   const part = (p) => (p.t === 'system' ? between(p.rows) || { row: joined(p.rows.map(rowOf), ','), label: p.rows.map(speak).join(', ') } : formula(p));
-  const either = (list) => list.flatMap((p, i) => (i ? [{ text: 'или' }, part(p)] : [part(p)]));
+  const either = (list) => list.flatMap((p, i) => (i ? [{ text: t('answer.or') }, part(p)] : [part(p)]));
 
-  // (−∞; −2) ∪ (2; +∞)
+  // (−∞; −2) ∪ (2; +∞), по-английски (−∞, −2) ∪ (2, +∞)
   function intervals(sets) {
     const isInf = (a) => a.t === 'const' && a.name === 'inf';
     const edge = (a) => (isInf(a) ? ['+', '∞'] : rowOf(a));
-    const spoken = (a) => (isInf(a) ? '+∞' : speak(a));
+    const spoken = (a) => (isInf(a) ? '+∞' : speak(a)), { semi } = Calc.i18n;
     return sets.map((s, i) => {
       const point = A.equal(s.lo, s.hi);
       const l = point ? '{' : s.left ? '[' : '(', r = point ? '}' : s.right ? ']' : ')';
       const more = i < sets.length - 1 ? [{ t: 'text', v: ' ∪' }] : [];
       return {
-        row: [group(l, point ? rowOf(s.lo) : [...edge(s.lo), sep(';'), ...edge(s.hi)], r), ...more],
-        label: `${l}${point ? speak(s.lo) : `${spoken(s.lo)}; ${spoken(s.hi)}`}${r}${more.length ? ' ∪' : ''}`,
+        row: [group(l, point ? rowOf(s.lo) : [...edge(s.lo), sep(semi), ...edge(s.hi)], r), ...more],
+        label: `${l}${point ? speak(s.lo) : `${spoken(s.lo)}${semi} ${spoken(s.hi)}`}${r}${more.length ? ' ∪' : ''}`,
       };
     });
   }
@@ -111,7 +110,7 @@
     const view = (state, lines, notes = [], more = []) => ({ state, main: lines, notes, alt: more });
     if (kind === 'empty' || (kind === 'value' && result.trivial)) return view('nothing', []);
     if (kind === 'busy') return view('busy', []);
-    if (kind === 'incomplete') return view('warning', [words(MESSAGES.incomplete)]);
+    if (kind === 'incomplete') return view('warning', [words(message('incomplete'))]);
 
     const usesInteger = (a) => A.freeVars(a).filter((v) => integer.includes(v));
     const about = conditions.filter((c) => usesInteger(c).length); // условия на номер серии
@@ -138,12 +137,12 @@
     const held = (n) => ((n.t === 'root' && !(n.n?.t === 'num' && Number(n.n.v) % 2)) || n.t === 'log' || (n.t === 'fn' && ['ln', 'arcsin', 'arccos', 'arcosh', 'artanh'].includes(n.name))
       ? n : null);
     const partial = main.some((s) => A.some(s, (n) => { const h = held(n); return !!h && A.freeVars(h).some((v) => loose.some((u) => A.key(u) === v)); }));
-    if (loose.length) notes.push([names(loose), { text: loose.length > 1 ? `— любые числа${partial ? ', при которых ответ имеет смысл' : ''}` : `— любое число${partial ? ', при котором ответ имеет смысл' : ''}` }]);
-    if (other.length) notes.push([{ text: 'при' }, between(other) || names(other)]);
+    if (loose.length) notes.push([names(loose), { text: count(partial ? 'answer.anyValid' : 'answer.any', loose.length) }]);
+    if (other.length) notes.push([{ text: t('answer.for') }, between(other) || names(other)]);
 
     const roots = complex.length ? [flow(complex.map((s) => [solution(s)]))] : [];
     // Букв нет: 2 + 2 = 5, 3 > 2
-    const truth = (yes) => [{ text: yes ? 'Истина' : 'Ложь', tone: yes ? 'yes' : 'no' }];
+    const truth = (yes) => [{ text: t(yes ? 'answer.yes' : 'answer.no'), tone: yes ? 'yes' : 'no' }];
 
     switch (kind) {
       case 'value': return view('answer', main.map((a) => [formula(a)]), notes, alt.length ? [flow(alt.map((a) => [formula(a)]))] : []);
@@ -155,18 +154,18 @@
       case 'identity': {
         const unknown = result.variables || (result.variable ? [result.variable] : []);
         if (!unknown.length) return view('answer', [truth(true)], notes);
-        return view('answer', [[names(unknown), { text: unknown.length > 1 ? '— любые числа' : '— любое число' }], ...main.map(line)], notes);
+        return view('answer', [[names(unknown), { text: count('answer.any', unknown.length) }], ...main.map(line)], notes);
       }
       case 'none':
         if (!result.variable && !result.variables) return view('answer', [truth(false)]);
-        return view('answer', [words(complex.length || result.real ? 'Нет действительных решений' : 'Нет решений')], notes, roots);
-      case 'undefined': return view('answer', [words(MESSAGES.undefined)], [], alt.length ? [flow(alt.map((a) => [formula(a)]))] : []);
+        return view('answer', [words(t(complex.length || result.real ? 'answer.noReal' : 'answer.none'))], notes, roots);
+      case 'undefined': return view('answer', [words(message('undefined'))], [], alt.length ? [flow(alt.map((a) => [formula(a)]))] : []);
       case 'failed':
-        if (result.near) return view('message', [words(MESSAGES.many)], [flow([[{ text: 'Ближайшие к нулю:' }, solution(result.near[0])], ...result.near.slice(1).map((s) => [solution(s)])])]);
+        if (result.near) return view('message', [words(message('many'))], [flow([[{ text: t('answer.nearest') }, solution(result.near[0])], ...result.near.slice(1).map((s) => [solution(s)])])]);
       // falls through
-      default: return view('message', [words(MESSAGES[kind] || MESSAGES.failed)]);
+      default: return view('message', [words(message(kind))]);
     }
   }
 
-  Calc.ui.answer = Object.assign(answer, { speak, MESSAGES });
+  Calc.ui.answer = Object.assign(answer, { speak });
 })();

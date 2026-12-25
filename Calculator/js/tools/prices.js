@@ -21,6 +21,7 @@
 //   Они приходят готовыми словами: 'на 50 %', 'меньше чем на 0,01 %', 'больше чем на 99,9 %'.
 (function () {
   const { read, format, fraction, mul, div, sub, order, NBSP } = Calc.tools.number;
+  const { i18n } = Calc, { t } = i18n;
   const LIMIT = 200, START = 2, LONG = 40; // товаров; пустых в начале; знаков в поле
   const ONE = fraction(1n), HUNDRED = fraction(100n);
 
@@ -33,25 +34,31 @@
 
   // v — проценты дробью, больше нуля. whole: до 100 % не дошло, и округление этого не скрывает
   function percent(v, { whole = false } = {}) {
-    const say = (text) => `на${NBSP}${text}${NBSP}%`;
-    if (order(v, fraction(1n, 100n)) < 0) return `меньше чем ${say('0,01')}`;
-    if (whole && order(v, fraction(999n, 10n)) > 0) return `больше чем ${say('99,9')}`;
-    return say(format(v, { places: order(v, ONE) < 0 ? 2 : order(v, fraction(1000n)) < 0 ? 1 : 0 }));
+    const say = (n, options) => t('prices.percent', { n: format(n, options) }), least = fraction(1n, 100n), most = fraction(999n, 10n);
+    if (order(v, least) < 0) return t('prices.less', { percent: say(least) });
+    if (whole && order(v, most) > 0) return t('prices.more', { percent: say(most) });
+    return say(v, { places: order(v, ONE) < 0 ? 2 : order(v, fraction(1000n)) < 0 ? 1 : 0 });
   }
 
-  const money = (v) => `${format(v, { pad: true })}${NBSP}₽`;
-  const per = (price, scale) => `${money(mul(price, fraction(scale)))} за${NBSP}${format(fraction(scale))}`;
+  const money = (v) => t('prices.money', { n: format(v, { pad: true }) });
+  const per = (price, scale) => t('prices.per', { price: money(mul(price, fraction(scale))), n: format(fraction(scale)) });
+  // «1000 ₽», «1000 руб.», «₽1000»: на любом языке понятны слова обоих. Длинные раньше: «руб.», потом «р.»
+  const SUFFIXES = i18n.langs.flatMap((lang) => i18n.words[lang].prices.suffixes).map((s) => s.toLowerCase()).sort((a, b) => b.length - a.length);
+  function bare(cost) {
+    const s = String(cost).trim().replace(/^₽/, ''), low = s.toLowerCase(), found = SUFFIXES.find((x) => low.endsWith(x));
+    return found ? s.slice(0, -found.length) : s;
+  }
 
   function check({ cost, amount }) {
-    const c = read(String(cost).replace(/(₽|руб\.?|р\.?)\s*$/i, '')), a = read(amount);
+    const c = read(bare(cost)), a = read(amount);
     if (c === undefined && a === undefined && !String(cost).trim()) return { state: 'empty' };
     const wrong = (note, field) => ({ state: 'bad', note, field });
-    if (c === null) return wrong('Стоимость нужна числом', 'cost');
-    if (a === null) return wrong('Номинал нужен числом', 'amount');
-    if (c && c.n <= 0n) return wrong('Стоимость должна быть больше нуля', 'cost');
-    if (a && a.n <= 0n) return wrong('Номинал должен быть больше нуля', 'amount');
-    if (!c) return { state: 'part', note: 'Осталось ввести стоимость' };
-    if (!a) return { state: 'part', note: 'Осталось ввести номинал' };
+    if (c === null) return wrong(t('prices.costNumber'), 'cost');
+    if (a === null) return wrong(t('prices.amountNumber'), 'amount');
+    if (c && c.n <= 0n) return wrong(t('prices.costPositive'), 'cost');
+    if (a && a.n <= 0n) return wrong(t('prices.amountPositive'), 'amount');
+    if (!c) return { state: 'part', note: t('prices.costLeft') };
+    if (!a) return { state: 'part', note: t('prices.amountLeft') };
     return { state: 'ready', price: div(c, a) };
   }
 
@@ -84,17 +91,16 @@
   }
 
   const SHOWN = 5; // больше номеров подряд не перечисляем
-  function names(list, many = 'Товары', one = 'Товар') {
-    const ids = list.map((i) => String(i + 1));
-    if (ids.length === 1) return `${one}${NBSP}${ids[0]}`;
-    const rest = ids.length > SHOWN ? `ещё${NBSP}${ids.length - SHOWN + 1}` : ids.at(-1);
-    return `${many}${NBSP}${ids.slice(0, Math.min(ids.length, SHOWN) - 1).join(', ')} и${NBSP}${rest}`;
+  function names(list, { inside = false } = {}) { // inside — внутри фразы, с маленькой буквы
+    const ids = list.map((i) => String(i + 1)), word = (one) => t(`prices.${one ? 'one' : 'many'}${inside ? 'Inside' : ''}`);
+    if (ids.length === 1) return `${word(true)}${NBSP}${ids[0]}`;
+    const last = ids.length > SHOWN ? t('prices.others', { n: ids.length - SHOWN + 1 }) : ids.at(-1);
+    return `${word(false)}${NBSP}${t('prices.and', { list: ids.slice(0, Math.min(ids.length, SHOWN) - 1).join(', '), last })}`;
   }
   function speech({ ready, rows, best, worst, saving }) {
     if (ready < 2) return '';
-    const price = rows[best[0]].lines[0];
-    if (!worst.length) return `Цена одинаковая: ${price}`;
-    return `Выгоднее всего ${names(best, 'товары', 'товар')}: ${price}, ${saving} выгоднее самого дорогого`;
+    const [price] = rows[best[0]].lines;
+    return worst.length ? t('prices.spokenBest', { items: names(best, { inside: true }), price, saving }) : t('prices.spokenTie', { price });
   }
 
   Calc.tools.prices = { clean, compare, names, speech, percent, blank, LIMIT, START, LONG };

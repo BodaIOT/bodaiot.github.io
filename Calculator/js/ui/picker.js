@@ -7,7 +7,7 @@
 //   picker.ready                                есть что показать (после перезагрузки страницы уже нет)
 //   picker.view(close)                          вид для Calc.ui.sheet
 (function () {
-  const TEXT = { search: 'Найти: код или название', nothing: 'Ничего не нашлось' };
+  const { t } = Calc.i18n;
   const { make, options } = Calc.ui.parts;
   let request = null;
 
@@ -16,7 +16,7 @@
     fill({ body }) {
       const { items, current, choose, find } = request;
       const list = options((id) => { close(); choose(id); });
-      const empty = make('p', 'pick-empty', TEXT.nothing);
+      const empty = make('p', 'pick-empty', t('pair.nothing'));
       const byId = new Map(items.map((item) => [item.id, item]));
       function show(ids) {
         list.fill(ids.map((id) => byId.get(id)));
@@ -26,8 +26,8 @@
       let search = null;
       if (find) {
         search = make('input', 'search');
-        Object.assign(search, { type: 'search', placeholder: TEXT.search, autocomplete: 'off', maxLength: 40, enterKeyHint: 'done', spellcheck: false });
-        search.setAttribute('aria-label', TEXT.search);
+        Object.assign(search, { type: 'search', placeholder: t('pair.search'), autocomplete: 'off', maxLength: 40, enterKeyHint: 'done', spellcheck: false });
+        search.setAttribute('aria-label', t('pair.search'));
         search.addEventListener('input', () => { show(find(search.value)); body.scrollTop = 0; });
         body.append(make('div', 'search-bar', search));
       }

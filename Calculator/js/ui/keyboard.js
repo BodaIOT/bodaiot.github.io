@@ -5,6 +5,7 @@
 //     run(команда)     команда редактора      action('history')   действия панели, которые клавиатура сама не делает
 //     host             элемент, внутри которого показывается меню
 //   kb.setAngle('rad' | 'deg')   надпись на клавише rad; само переключение приходит как action('angle')
+//   kb.words()       сменился язык: подписи заново
 //   kb.show('main' | 'functions' | 'trig' | 'calculus' | 'letters')
 //   kb.release()     закрыть меню и прервать удержание: калькулятор уходит с экрана
 //   kb.menu          открытое меню (popup.js) или null: его слушает физическая клавиатура
@@ -18,11 +19,12 @@
 (function () {
   const LONG = 350, REPEAT_AFTER = 420, REPEAT_EVERY = 65, FLASH = 90;
   const WHOLE = 500; // с такой ширины вся тригонометрия видна без прокрутки и в одиночку
-  const { keys, icons, popup, groups } = Calc.ui;
+  const { keys, icons, popup, groups, tips, tooltip } = Calc.ui;
+  const { t } = Calc.i18n;
 
   function keyboard(el, { host, run, action }) {
     const known = new Map(); // кнопка → клавиша из keys.js
-    let menu = null, menuOwner = null, page = 'main', lastTab = 'main', shift = false;
+    let menu = null, menuOwner = null, page = 'main', lastTab = 'main', shift = false, angle = 'rad';
     let count = 1, narrow = true; // групп рядом; тригонометрия листается вбок
 
     const make = (tag, className, parent) => { const e = document.createElement(tag); e.className = className; parent?.append(e); return e; };
@@ -30,8 +32,25 @@
       const b = make('button', className, parent);
       b.type = 'button';
       known.set(b, k);
-      b.setAttribute('aria-label', k.label);
+      tooltip.add(b, () => tips.key(k, state(k)));
       return b;
+    }
+    // Что сейчас значит клавиша: от этого зависят и подпись, и подсказка
+    const backToDigits = () => page === 'letters' && count < 2;
+    const state = (k) => ({ angle, upper: shift && !!k.upper, digits: backToDigits() });
+    function name(b, k) {
+      const special = (shift && k.upper) || k.action === 'angle' || k.action === 'letters';
+      b.setAttribute('aria-label', special ? tips.key(k, state(k)).title : k.label);
+    }
+    function words() {
+      for (const [b, k] of known) name(b, k);
+      tabs.setAttribute('aria-label', t('app.layouts'));
+      for (const id of Object.keys(grids)) {
+        const title = t(id === 'letters' ? 'app.letters' : `tabs.${id}.0`);
+        captions[id].textContent = title;
+        grids[id].setAttribute('aria-label', title);
+      }
+      for (const [b, k] of known) if (k.decimal) face(b, k);
     }
 
     // ---- Разметка ----
@@ -44,24 +63,20 @@
     const body = make('div', 'pages', el);
     const tabs = make('div', 'tabs', body);
     tabs.setAttribute('role', 'tablist');
-    tabs.setAttribute('aria-label', 'Раскладки');
     const tabButtons = {};
-    for (const t of keys.tabs) {
-      const b = tabButtons[t.id] = button({ ...t, tab: t.id }, 'tab', tabs);
-      b.id = `tab-${t.id}`;
+    for (const k of keys.tabs) {
+      const b = tabButtons[k.id] = button(k, 'tab', tabs);
+      b.id = `tab-${k.id}`;
       b.setAttribute('role', 'tab');
-      b.setAttribute('aria-controls', `page-${t.id}`);
-      b.innerHTML = icons.tab(t.id);
+      b.setAttribute('aria-controls', `page-${k.id}`);
+      b.innerHTML = icons.tab(k.id);
     }
     const grids = {}, captions = {};
-    const titles = { ...Object.fromEntries(keys.tabs.map((t) => [t.id, t.label])), letters: 'Буквы' };
     for (const [id, layout] of Object.entries(keys.pages)) {
       const caption = captions[id] = make('div', 'caption', body); // название группы, над которой нет вкладок
-      caption.textContent = titles[id];
       caption.setAttribute('aria-hidden', 'true'); // то же сказано в aria-label группы
       const frame = grids[id] = make('div', `page page-${id}`, body);
       frame.id = `page-${id}`;
-      frame.setAttribute('aria-label', titles[id]);
       if (layout.scroll) { // у мыши нет жеста вбок, колесо прокручивает
         frame.addEventListener('wheel', (e) => {
           if (!narrow || e.deltaX || e.shiftKey) return;
@@ -85,9 +100,10 @@
     function face(b, k) {
       const upper = shift && k.upper;
       if (k.action === 'shift') b.innerHTML = icons.sign('shift');
-      else b.innerHTML = icons.key(upper ? '@' + upper : k.icon);
-      b.disabled = !!k.off && !upper;
-      if (k.upper) b.setAttribute('aria-label', upper ? `заглавная ${upper}` : k.label);
+      else b.innerHTML = icons.key(upper ? '@' + upper : k.decimal ? Calc.i18n.decimal : k.icon);
+      // Не disabled: у серой клавиши тоже есть подсказка, её видно и мышью, и по Tab
+      if (k.off && !upper) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+      if (k.upper) name(b, k);
     }
 
     function show(id) {
@@ -126,7 +142,7 @@
       for (const b of grids.letters.querySelectorAll('button')) b.style.gridColumn = `span ${own(known.get(b))}`;
       // Одна группа: кнопка меняет буквы на цифры. Несколько: цифры и так на виду, кнопка просто нажата
       panelButtons.letters.innerHTML = icons.sign(letters && !many ? '123' : 'abc');
-      panelButtons.letters.setAttribute('aria-label', letters && !many ? 'Цифры' : 'Буквы');
+      name(panelButtons.letters, known.get(panelButtons.letters));
       if (many) panelButtons.letters.setAttribute('aria-pressed', String(letters)); else panelButtons.letters.removeAttribute('aria-pressed');
     }
     function resize() {
@@ -145,10 +161,11 @@
       }
     }
     function setAngle(mode) {
+      angle = mode;
       for (const [b, k] of known) {
         if (k.action !== 'angle') continue;
         b.innerHTML = icons.key(mode);
-        b.setAttribute('aria-label', mode === 'deg' ? 'Углы в градусах, переключить на радианы' : 'Углы в радианах, переключить на градусы');
+        name(b, k);
       }
     }
 
@@ -204,7 +221,7 @@
       }
       swallow = false;
       const b = e.target.closest?.('button');
-      if (!b || !known.has(b) || b.disabled) return;
+      if (!b || !known.has(b) || b.getAttribute('aria-disabled')) return;
       if (el.contains(document.activeElement)) document.activeElement.blur();
       const k = known.get(b);
       if (e.pointerType === 'mouse' && e.button !== 0) {
@@ -286,7 +303,8 @@
     new ResizeObserver(resize).observe(el);
     setShift(false);
     setAngle('rad');
-    return { show, setAngle, release, get menu() { return menu; }, get menuOwner() { return menuOwner; } };
+    words();
+    return { show, setAngle, words, release, get menu() { return menu; }, get menuOwner() { return menuOwner; } };
   }
 
   Calc.ui.keyboard = keyboard;

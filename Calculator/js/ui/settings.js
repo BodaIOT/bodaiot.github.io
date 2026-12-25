@@ -1,23 +1,25 @@
 'use strict';
-// Настройки: тема, акцентный цвет, углы. Только данные, на страницу их применяет theme.js.
+// Настройки: тема, акцентный цвет, углы, язык. Только данные, на страницу их применяет theme.js.
 //
 //   const settings = Calc.ui.settings(store);
-//   settings.value                 { theme: 'light' | 'dark' | 'system', accent: '#rrggbb', angle: 'rad' | 'deg' }, не менять
+//   settings.value                 { theme: 'light' | 'dark' | 'system', accent: '#rrggbb', angle: 'rad' | 'deg',
+//                                  language: 'auto' | 'ru' | 'en' }, не менять; 'auto' — как в браузере, см. i18n.resolve
 //   settings.set({ angle: 'deg' }, { keep: false })   keep: false — применить, но не записывать (цвет ещё выбирают)
 //   settings.reload()              другая вкладка изменила настройки
 //   settings.watch(fn)             fn(value, прежнее) после каждого изменения
 //
 // Режим rad/deg хранится только здесь: и клавиша на клавиатуре, и панель настроек меняют это значение.
 (function () {
-  const DEFAULTS = { theme: 'dark', accent: '#eb1e77', angle: 'rad' };
-  const ACCENTS = [
-    ['#eb1e77', 'Розовый'], ['#bf0c34', 'Красный'], ['#d95f0e', 'Оранжевый'], ['#c28a00', 'Янтарный'], ['#2e8b3d', 'Зелёный'],
-    ['#00838f', 'Бирюзовый'], ['#1f6feb', 'Синий'], ['#7b3fe4', 'Фиолетовый'], ['#d0278c', 'Фуксия'],
+  const DEFAULTS = { theme: 'dark', accent: '#eb1e77', angle: 'rad', language: 'auto' };
+  const ACCENTS = [ // цвет и ключ его названия: colors.pink
+    ['#eb1e77', 'pink'], ['#bf0c34', 'red'], ['#d95f0e', 'orange'], ['#c28a00', 'amber'], ['#2e8b3d', 'green'],
+    ['#00838f', 'teal'], ['#1f6feb', 'blue'], ['#7b3fe4', 'violet'], ['#d0278c', 'fuchsia'],
   ];
   const CHECK = {
     theme: (v) => ['light', 'dark', 'system'].includes(v),
     accent: (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v),
     angle: (v) => v === 'rad' || v === 'deg',
+    language: (v) => v === 'auto' || Calc.i18n.langs.includes(v),
   };
   // Негодное поле заменяется прежним значением, остальные сохраняются
   function clean(saved, base = DEFAULTS) {

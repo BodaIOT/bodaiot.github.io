@@ -1,7 +1,7 @@
 'use strict';
 // Сборка экрана: разделы и меню, редактор, поле ввода, расчёт, ответ, клавиатуры, история и настройки.
 (function () {
-  const { render, keyboard, physical, prefs, store } = Calc.ui;
+  const { render, keyboard, physical, prefs, store, tips, tooltip } = Calc.ui;
   const $ = (id) => document.getElementById(id);
   const app = $('app'), entry = $('entry'), output = $('answer'), clear = $('clear');
   const KEEP = 2000; // столько ответ должен продержаться, чтобы попасть в историю
@@ -111,10 +111,13 @@
       kb?.release();
       menu.mark(section);
       screens.show(section);
-      const { title } = Calc.ui.sections.find((s) => s.id === section);
-      $('title').textContent = document.title = title;
+      heading(section);
     },
   });
+  function heading(section) {
+    const { title } = Calc.ui.sections.find((s) => s.id === section);
+    $('title').textContent = document.title = title;
+  }
   window.addEventListener('popstate', route.popped);
   upright.addEventListener?.('change', () => { if (route.now.overlay === 'menu') route.close(); });
   window.addEventListener('storage', (e) => {
@@ -125,6 +128,7 @@
 
   // ---- Клавиатуры ----
   let kb = null;
+  tooltip.start();
   route.start();
   kb = keyboard($('keyboard'), {
     host: app,
@@ -141,6 +145,20 @@
     solve();
   });
 
+  // Язык сменили в настройках, в другой вкладке или в браузере. Набранное и открытая панель остаются
+  Calc.i18n.watch(() => {
+    if (route.now.overlay === 'pick') route.close(); // список единиц принадлежит разделу, а тот создаётся заново
+    Calc.ui.translate();
+    heading(route.now.section);
+    menu.words();
+    kb.words();
+    field?.draw();
+    if (last) render.answer(output, last);
+    screens.words();
+    sheet.refresh();
+  });
+
+  for (const [id, word] of [['clear', 'chrome.clear'], ['settings', 'chrome.settings'], ['menu-button', 'chrome.menu']]) tooltip.add($(id), () => tips.of(word));
   clear.innerHTML = Calc.ui.icons.sign('clear');
   $('settings').innerHTML = Calc.ui.icons.sign('gear');
   $('settings').addEventListener('click', () => route.open('settings'));

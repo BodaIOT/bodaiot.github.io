@@ -3,7 +3,9 @@
 //
 //   keys.pages    { main, functions, trig, calculus, letters } → { columns, rows: [[клавиша, …], …] }
 //   keys.tabs     вкладки по порядку           keys.panel   панель действий
-//   Клавиша: { id, icon, run, label }          run — команда редактора (Calc.editor.commands)
+//   Клавиша: { id, icon, run, word, label }    run — команда редактора (Calc.editor.commands)
+//     word, name         где лежат название и описание: 'keys.sin'; name подставляется в общее ('keys.letter', 'x')
+//     label              название на нынешнем языке; описание, пример и всё остальное — tips.js
 //     menu: [пункт, …]   долгое нажатие; пункт устроен так же, первый совпадает с коротким нажатием
 //     action             вместо run: действие экрана ('angle' переключает rad/deg, 'shift', 'letters', 'history')
 //     onClick            срабатывает по click, а не при касании: открывает панель, и отпускание не должно нажать то, что в ней
@@ -15,88 +17,90 @@
   // клавиши lim, d/dx, ∫ и ∞ станут рабочими. Больше ничего менять не нужно.
   const CALCULUS = false;
 
-  const key = (icon, run, label, more) => ({ id: icon, icon, run, label, ...more });
-  const off = (icon, label) => ({ id: icon, icon, label, off: true });
-  const calculus = (icon, run, label) => (CALCULUS ? key(icon, run, label) : off(icon, label));
-  const digit = (d) => key(d, d, d, { digit: true });
-  const letter = (c, name = c) => key('@' + c, c, name);
+  const { t } = Calc.i18n;
+  // Название зависит от языка, поэтому label вычисляется при каждом обращении. У копии { ...клавиша } его нужно завести заново
+  const COMMON = ['keys.digit', 'keys.letter']; // вслух просто «7» и «x»; «Цифра 7» остаётся подсказке
+  const named = (k) => Object.defineProperty(k, 'label', { get() { return COMMON.includes(this.word) ? this.name : t(`${this.word}.0`); }, enumerable: true, configurable: true });
+  const key = (icon, run, more) => named({ id: icon, icon, run, word: `keys.${icon}`, ...more });
+  const off = (icon, more) => named({ id: icon, icon, word: `keys.${icon}`, off: true, ...more });
+  const calculus = (icon, run) => (CALCULUS ? key(icon, run) : off(icon));
+  const digit = (d) => key(d, d, { digit: true, word: 'keys.digit', name: d });
+  const letter = (c, more) => key('@' + c, c, { word: 'keys.letter', name: c, ...more });
   // Клавиша с меню: сама она это первый пункт
-  const more = (...menu) => ({ ...menu[0], menu });
+  const more = (...menu) => named({ ...menu[0], menu });
 
   const main = {
     columns: 6,
     rows: [
-      [more(key('paren', 'paren', 'скобки'), key('(', '(', 'открывающая скобка'), key(')', ')', 'закрывающая скобка')),
-        more(key('>', '>', 'больше'), key('<', '<', 'меньше'), key('≥', '≥', 'больше или равно'), key('≤', '≤', 'меньше или равно')),
-        digit('7'), digit('8'), digit('9'), key('÷', '÷', 'разделить')],
-      [more(key('frac', 'frac', 'дробь'), key('mixed', 'mixed', 'смешанная дробь')),
-        more(key('sqrt', 'sqrt', 'квадратный корень'), key('cbrt', 'cbrt', 'кубический корень'), key('root', 'root', 'корень степени n')),
-        digit('4'), digit('5'), digit('6'), key('×', '*', 'умножить')],
-      [more(key('sq', 'sq', 'квадрат'), key('cube', 'cube', 'куб'), key('pow', 'pow', 'степень')),
+      [more(key('paren', 'paren'), key('(', '('), key(')', ')')),
+        more(key('>', '>'), key('<', '<'), key('≥', '≥'), key('≤', '≤')),
+        digit('7'), digit('8'), digit('9'), key('÷', '÷')],
+      [more(key('frac', 'frac'), key('mixed', 'mixed')),
+        more(key('sqrt', 'sqrt'), key('cbrt', 'cbrt'), key('root', 'root')),
+        digit('4'), digit('5'), digit('6'), key('×', '*')],
+      [more(key('sq', 'sq'), key('cube', 'cube'), key('pow', 'pow')),
         more(...[...'xyzab'].map((c) => letter(c))),
-        digit('1'), digit('2'), digit('3'), key('−', '-', 'минус')],
-      [more(key('π', 'π', 'пи'), key('π/2', 'pi/2', 'пи пополам'), key('π/3', 'pi/3', 'пи на три'), key('π/4', 'pi/4', 'пи на четыре'),
-        key('π/6', 'pi/6', 'пи на шесть'), key('2π', '2pi', 'два пи')),
-        key('%', '%', 'процент'), digit('0'), key(',', '.', 'запятая'), key('=', '=', 'равно'), key('+', '+', 'плюс')],
+        digit('1'), digit('2'), digit('3'), key('−', '-')],
+      [more(key('π', 'π'), key('π/2', 'pi/2'), key('π/3', 'pi/3'), key('π/4', 'pi/4'),
+        key('π/6', 'pi/6'), key('2π', '2pi')),
+        key('%', '%'), digit('0'), key(',', '.', { decimal: true }), key('=', '='), key('+', '+')],
     ],
   };
 
   const functions = {
     columns: 6,
     rows: [
-      [key('abs', 'abs', 'модуль'), off('f(x)', 'функция f от x'), key('log10', 'log10', 'десятичный логарифм'), off('A', 'размещения'), off('i', 'мнимая единица'), off('list', 'список')],
-      [key('sub', 'sub', 'индекс'), off('f1', 'функция одной переменной'), key('log2', 'log2', 'двоичный логарифм'), off('P', 'перестановки'), key('z', 'z', 'z'), key('!', '!', 'факториал')],
-      [key('e', 'e', 'число e'), off('f(x,y)', 'функция f от x и y'), key('log', 'log', 'логарифм с основанием'), off('C', 'сочетания'), off('conj', 'сопряжённое число'), off('matrix', 'матрица')],
-      [key('exp', 'exp', 'экспонента'), off('f2', 'функция двух переменных'), key('ln', 'ln', 'натуральный логарифм'), off('binom', 'биномиальный коэффициент'), key('sign', 'sign', 'знак числа'), off('det', 'определитель')],
+      [key('abs', 'abs'), off('f(x)'), key('log10', 'log10'), off('A'), off('i'), off('list')],
+      [key('sub', 'sub'), off('f1'), key('log2', 'log2'), off('P'), key('z', 'z', { word: 'keys.letter', name: 'z' }), key('!', '!')],
+      [key('e', 'e'), off('f(x,y)'), key('log', 'log'), off('C'), off('conj'), off('matrix')],
+      [key('exp', 'exp'), off('f2'), key('ln', 'ln'), off('binom'), key('sign', 'sign'), off('det')],
     ],
   };
 
-  const BASE = { sin: 'синус', cos: 'косинус', tan: 'тангенс', cot: 'котангенс', sec: 'секанс', csc: 'косеканс' };
-  const family = (before, after, words) => Object.keys(BASE).map((name) => key(before + name + after, before + name + after, words(BASE[name])));
+  const BASE = ['sin', 'cos', 'tan', 'cot', 'sec', 'csc'];
+  const family = (before, after) => BASE.map((name) => key(before + name + after, before + name + after));
   const trig = {
     columns: 7,
     scroll: true,
     rows: [
-      [{ id: 'angle', icon: 'rad', action: 'angle', label: 'углы' }, ...family('', '', (w) => w)],
-      [key('deg', 'deg', 'градусы'), ...family('arc', '', (w) => 'арк' + w)],
-      [key('deg-m', 'deg-m', 'градусы и минуты'), ...family('', 'h', (w) => 'гиперболический ' + w)],
-      [key('deg-s', 'deg-s', 'градусы, минуты и секунды'), ...family('ar', 'h', (w) => 'ареа' + w)],
+      [named({ id: 'angle', icon: 'rad', action: 'angle', word: 'keys.angle-rad' }), ...family('', '')],
+      [key('deg', 'deg'), ...family('arc', '')],
+      [key('deg-m', 'deg-m'), ...family('', 'h')],
+      [key('deg-s', 'deg-s'), ...family('ar', 'h')],
     ],
   };
 
   const calculusPage = {
     columns: 5,
     rows: [
-      [calculus('lim', 'lim', 'предел'), calculus('diff', 'diff', 'производная по x'), calculus('int', 'int', 'интеграл по x'), off('dy/dx', 'производная y по x'), off('an', 'член последовательности')],
-      [calculus('lim+', 'lim+', 'предел справа'), calculus('diff-v', 'diff-v', 'производная по переменной'), calculus('int-v', 'int-v', 'интеграл по переменной'), off('dx', 'дифференциал x'), off('seq', 'последовательность')],
-      [calculus('lim-', 'lim-', 'предел слева'), calculus('diff-n', 'diff-n', 'производная порядка n'), calculus('int-ab', 'int-ab', 'определённый интеграл'), off('dy', 'дифференциал y'), null],
-      [calculus('∞', '∞', 'бесконечность'), null, off('sum', 'сумма'), off("y'", 'игрек штрих'), null],
+      [calculus('lim', 'lim'), calculus('diff', 'diff'), calculus('int', 'int'), off('dy/dx'), off('an')],
+      [calculus('lim+', 'lim+'), calculus('diff-v', 'diff-v'), calculus('int-v', 'int-v'), off('dx'), off('seq')],
+      [calculus('lim-', 'lim-'), calculus('diff-n', 'diff-n'), calculus('int-ab', 'int-ab'), off('dy'), null],
+      [calculus('∞', '∞'), null, off('sum'), off("y'"), null],
     ],
   };
 
   // Буквы: колонки считаются в долях, поэтому ширина у клавиш разная
   const latin = [...'abcdefghijklmnopqrstuvwxyz'].map((c) => {
-    if (c === 'e') return { ...letter(c, 'число e'), upper: 'E' };
-    if (c === 'i') return { ...off('@i', 'мнимая единица'), upper: 'I' }; // заглавная I это обычная буква
-    return { ...letter(c), upper: c.toUpperCase() };
+    if (c === 'e') return letter(c, { word: 'keys.e', upper: 'E' });
+    if (c === 'i') return off('@i', { word: 'keys.i', upper: 'I' }); // заглавная I это обычная буква
+    return letter(c, { upper: c.toUpperCase() });
   });
-  const greek = Object.entries({ α: 'альфа', β: 'бета', γ: 'гамма', θ: 'тета', λ: 'лямбда', φ: 'фи' }).map(([c, name]) => letter(c, name));
+  const greek = [...'αβγθλφ'].map((c) => letter(c, { word: `keys.greek.${c}` }));
   const letters = {
     columns: 42,
     rows: [latin.slice(0, 7), latin.slice(7, 14), latin.slice(14, 21),
-      [...latin.slice(21), { id: 'shift', icon: 'shift', action: 'shift', label: 'заглавные буквы' }], greek],
+      [...latin.slice(21), named({ id: 'shift', icon: 'shift', action: 'shift', word: 'keys.shift' })], greek],
     span: (k) => (k.id === 'shift' ? 12 : greek.includes(k) ? 7 : 6),
     wide: { columns: 18, span: (k) => (greek.includes(k) ? 3 : 2) }, // рядом с другими группами: 9 + 9 + 9 + 6 клавиш
   };
 
-  const tabs = [
-    { id: 'main', label: 'Цифры и действия' }, { id: 'functions', label: 'Функции' },
-    { id: 'trig', label: 'Тригонометрия' }, { id: 'calculus', label: 'Анализ' },
-  ];
+  const tabs = ['main', 'functions', 'trig', 'calculus'].map((id) => named({ id, word: `tabs.${id}`, tab: id }));
+  const command = (id, more) => named({ id, icon: id, word: `chrome.${id}`, ...more });
   const panel = [
-    { id: 'letters', icon: 'abc', action: 'letters', label: 'Буквы' }, { id: 'history', icon: 'history', action: 'history', onClick: true, label: 'История' },
-    { id: 'left', icon: 'left', run: 'left', label: 'Курсор влево', repeat: true }, { id: 'right', icon: 'right', run: 'right', label: 'Курсор вправо', repeat: true },
-    { id: 'enter', icon: 'enter', run: 'enter', label: 'Новая строка' }, { id: 'backspace', icon: 'backspace', run: 'backspace', label: 'Удалить', repeat: true },
+    command('letters', { icon: 'abc', action: 'letters' }), command('history', { action: 'history', onClick: true }),
+    command('left', { run: 'left', repeat: true }), command('right', { run: 'right', repeat: true }),
+    command('enter', { run: 'enter' }), command('backspace', { run: 'backspace', repeat: true }),
   ];
 
   Calc.ui.keys = { CALCULUS, pages: { main, functions, trig, calculus: calculusPage, letters }, tabs, panel };

@@ -9,14 +9,14 @@
   const { icons, sections, addressOf } = Calc.ui;
 
   function menu(el, { go }) {
-    const links = sections.map(({ id, title }) => {
-      const a = document.createElement('a');
+    const links = sections.map((section) => {
+      const { id } = section, a = document.createElement('a');
       a.className = 'menu-item';
       a.href = addressOf(id);
-      a.title = title; // в узкой полосе подписей нет
+      Calc.ui.tooltip.add(a, () => Calc.ui.tips.of(`chrome.${id}`), { side: 'right' }); // в узкой полосе подписей нет
       a.draggable = false;
       a.innerHTML = `<span class="menu-icon">${icons.sign(id)}</span><span class="menu-text"></span>`;
-      a.lastChild.textContent = title;
+      a.lastChild.textContent = section.title;
       a.addEventListener('click', (e) => {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // новая вкладка или окно
         e.preventDefault();
@@ -26,6 +26,7 @@
       return a;
     });
     return {
+      words() { sections.forEach(({ title }, i) => { links[i].lastChild.textContent = title; }); }, // сменился язык
       mark(section) {
         sections.forEach(({ id }, i) => { if (id === section) links[i].setAttribute('aria-current', 'page'); else links[i].removeAttribute('aria-current'); });
       },
@@ -33,12 +34,12 @@
   }
 
   menu.panel = ({ go, current }) => ({
-    title: 'Разделы',
+    get title() { return Calc.i18n.t('app.menu'); },
     side: 'left',
     fill({ body }) {
       const nav = document.createElement('nav');
       nav.className = 'menu-list';
-      nav.setAttribute('aria-label', 'Разделы');
+      nav.setAttribute('aria-label', Calc.i18n.t('app.menu'));
       body.append(nav);
       menu(nav, { go }).mark(current());
     },

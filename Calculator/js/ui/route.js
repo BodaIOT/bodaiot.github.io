@@ -1,7 +1,7 @@
 'use strict';
 // Разделы и «назад»: какой раздел открыт и какая панель поверх него. DOM здесь нет, поэтому проверяется в Node.
 //
-//   sections                     разделы по порядку меню: { id, title }; первый открывается без # в адресе
+//   sections                     разделы по порядку меню: { id, title }, title на нынешнем языке; первый открывается без # в адресе
 //   sectionOf('#prices')         имя раздела; пустое и незнакомое — первый раздел
 //   addressOf('prices')          '#prices'
 //   screens                      содержимое разделов: screens.prices = (place) => ({ show, hide }), см. screens.js
@@ -18,11 +18,12 @@
 //   не пришёл. Всё, что успели открыть за это время, видно сразу, а в историю попадает, когда он придёт.
 (function () {
   const KEY = 'calculatorSheet';
+  const section = (id) => ({ id, get title() { return Calc.i18n.t(`sections.${id}`); } });
   const sections = [
-    { id: 'calculator', title: 'Калькулятор' },
-    { id: 'prices', title: 'Сравнение цен' },
-    { id: 'converter', title: 'Конвертер' },
-    { id: 'currency', title: 'Валюты' },
+    section('calculator'),
+    section('prices'),
+    section('converter'),
+    section('currency'),
   ];
   const MAIN = sections[0].id;
   function sectionOf(hash) {

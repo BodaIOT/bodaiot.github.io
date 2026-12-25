@@ -132,12 +132,16 @@ test('битый localStorage: история пуста или без плох�
 test('настройки: негодное поле не портит остальные, изменения доходят до слушателей', () => {
   const a = area({ data: { 'calculator.settings': '{"theme":"dark","accent":"red;}","angle":"grad","more":1}' } });
   const s = settings(storage(() => a)), log = [];
-  assert.deepEqual(s.value, { theme: 'dark', accent: '#eb1e77', angle: 'rad' });
+  assert.deepEqual(s.value, { theme: 'dark', accent: '#eb1e77', angle: 'rad', language: 'auto' });
   s.watch((v, before) => log.push([before.angle, v.angle, v.accent]));
   s.set({ angle: 'deg' });
   s.set({ angle: 'deg' });
   s.set({ angle: 'turn', accent: '#12' });
   assert.deepEqual(log, [['rad', 'deg', '#eb1e77']]);
+  s.set({ language: 'en' });
+  assert.equal(s.value.language, 'en');
+  s.set({ language: 'de' });
+  assert.equal(s.value.language, 'en');
   s.set({ accent: '#ABCDEF' }, { keep: false }); // цвет ещё выбирают
   assert.equal(JSON.parse(a.data['calculator.settings']).accent, '#eb1e77');
   s.set({ accent: '#abcdef' });
@@ -146,9 +150,9 @@ test('настройки: негодное поле не портит остал
   other.set({ theme: 'system' });
   s.reload();
   assert.equal(s.value.theme, 'system');
-  assert.deepEqual(settings(storage(denied)).value, { theme: 'dark', accent: '#eb1e77', angle: 'rad' }); // первый запуск
+  assert.deepEqual(settings(storage(denied)).value, { theme: 'dark', accent: '#eb1e77', angle: 'rad', language: 'auto' }); // первый запуск
   const kept = area({ data: { 'calculator.settings': '{"theme":"light","accent":"#bf0c34","angle":"rad"}' } }); // выбранное раньше новые значения по умолчанию не меняют
-  assert.deepEqual(settings(storage(() => kept)).value, { theme: 'light', accent: '#bf0c34', angle: 'rad' });
+  assert.deepEqual(settings(storage(() => kept)).value, { theme: 'light', accent: '#bf0c34', angle: 'rad', language: 'auto' });
 });
 
 test('акцентный цвет: готовых девять, розовый первый, любой становится виден на обеих темах', () => {

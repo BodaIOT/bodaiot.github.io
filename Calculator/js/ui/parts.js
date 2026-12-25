@@ -2,7 +2,7 @@
 // Общие части разделов «Конвертер» и «Валюты»: два поля с единицами и список, где каждая строка — кнопка.
 //
 //   make(tag, className, ...children), button(className, onclick, ...children), sign(name, className)
-//   const p = pair({ swap: 'Поменять местами', negate: 'Сменить знак' }, { type(side, text), pick(side), swap(), negate() })
+//   const p = pair({ swap: 'Поменять единицы местами', negate: 'Сменить знак' }, { type(side, text), pick(side), swap(), negate() })
 //     p.el; p.draw({ a, b, note, bad, signed })     a, b: { title, code, text, computed, label, unitLabel, bad, locked }
 //     signed — нужна кнопка «±»: на цифровой клавиатуре телефона минуса нет
 //     поле, где текст не изменился, не трогается: курсор остаётся на месте
@@ -10,7 +10,7 @@
 //     o.value(id, text), o.mark(id, class)  правка на месте: фокус и прокрутка не теряются; id: null снимает отметку
 //   speaker(el)(text)                       скажет скринридеру после паузы, повтор не говорит
 (function () {
-  const { icons } = Calc.ui;
+  const { icons, tooltip } = Calc.ui;
   const { LONG } = Calc.tools.pair;
   const SAY = 1200;
 
@@ -56,16 +56,17 @@
     };
   }
 
+  // Кнопка из одного значка: подпись вслух и подсказкой
+  function named(el, title) { el.setAttribute('aria-label', title); tooltip.add(el, () => ({ title, text: '', lines: [] })); }
+
   let count = 0;
   function pair(words, on) {
     const a = side('a', on), b = side('b', on), note = make('p', 'pair-note');
     note.id = `pair-note-${++count}`;
     const swap = button('swap', on.swap, sign('swap', ''));
-    swap.setAttribute('aria-label', words.swap);
-    swap.title = words.swap;
+    named(swap, words.swap);
     const minus = button('minus', on.negate, '±');
-    minus.setAttribute('aria-label', words.negate ?? '');
-    minus.title = words.negate ?? '';
+    named(minus, words.negate ?? '');
     for (const s of [a, b]) s.input.setAttribute('aria-describedby', note.id);
     const el = make('div', 'pair', a.el, make('div', 'pair-middle', swap), b.el, note, minus);
     el.dataset.keep = ''; // оба поля остаются над экранной клавиатурой, см. screens.js

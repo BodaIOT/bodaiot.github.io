@@ -9,7 +9,7 @@
 //     нажатия: до самой панели keydown не доходит
 //   sheet.show(name, animated)   показать панель, null — убрать; открыть и закрыть просят у route.js
 //   sheet.current                имя открытой панели или null
-//   sheet.refresh()              нарисовать содержимое заново (изменилось в другой вкладке)
+//   sheet.refresh()              нарисовать содержимое заново (изменилось в другой вкладке или сменился язык)
 //
 // Пока панель открыта, остальной экран inert, а нажатия клавиш дальше панели не идут: в редактор ничего не попадёт.
 // На телефоне панель закрывает экран, на широком стоит у края, остальное затемнено (.scrim): размеры в app.css.
@@ -30,10 +30,8 @@
       el.className = `sheet sheet-${name}${left ? ' sheet-left' : ''}`;
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
-      el.setAttribute('aria-label', views[name].title);
       el.tabIndex = -1;
-      el.innerHTML = `<header class="header"><button type="button" class="header-button header-back" aria-label="${left ? 'Закрыть меню' : 'Назад'}">${Calc.ui.icons.sign(left ? 'menu' : 'left')}</button><h2></h2><div class="header-extra"></div></header><div class="sheet-body"></div>`;
-      el.querySelector('h2').textContent = views[name].title;
+      el.innerHTML = `<header class="header"><button type="button" class="header-button header-back">${Calc.ui.icons.sign(left ? 'menu' : 'left')}</button><h2></h2><div class="header-extra"></div></header><div class="sheet-body"></div>`;
       el.querySelector('.header-back').addEventListener('click', close);
       scrim = document.createElement('div');
       scrim.className = 'scrim';
@@ -46,6 +44,10 @@
       document.addEventListener('keydown', keydown, true);
     }
     function fill() {
+      const { title, side } = views[current];
+      el.setAttribute('aria-label', title);
+      el.querySelector('h2').textContent = title;
+      el.querySelector('.header-back').setAttribute('aria-label', Calc.i18n.t(side === 'left' ? 'app.closeMenu' : 'app.back'));
       const body = el.querySelector('.sheet-body'), extra = el.querySelector('.header-extra');
       body.replaceChildren();
       extra.replaceChildren();
@@ -86,7 +88,17 @@
       } else view?.key?.(e);
     }
 
-    return { show, refresh() { if (current) fill(); }, get current() { return current; } };
+    // Прокрутка и выбранная кнопка настроек остаются: язык меняют с клавиатуры стрелками, и фокус не должен пропасть
+    function refresh() {
+      if (!current) return;
+      const body = el.querySelector('.sheet-body'), scroll = body.scrollTop, { name, value } = document.activeElement ?? {};
+      const inside = el.contains(document.activeElement);
+      fill();
+      body.scrollTop = scroll;
+      if (inside && !el.contains(document.activeElement)) ([...body.querySelectorAll('input')].find((n) => name && n.name === name && n.value === value) || el).focus({ preventScroll: true });
+    }
+
+    return { show, refresh, get current() { return current; } };
   }
 
   Calc.ui.sheet = sheet;

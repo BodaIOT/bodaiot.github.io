@@ -34,7 +34,7 @@
     key: { size: 18.33, weight: 400, pad: 0.11, up: 0.1, down: 0.13, thick: 0.09, pen: 0.092, grow: 0, op: 'ink', line: 'ink', times: '×' },
   };
   const ACTIVE = 2, CARET = 2, HOLE = 0.89; // поля вокруг операнда с курсором и толщина курсора в px; ширина пустого места в em
-  const SIGN = { '-': '−', '.': ',' };
+  const SIGN = { '-': '−', get '.'() { return Calc.i18n.decimal; } }; // внутри дробная часть всегда после точки
   const OPERATORS = new Set(F.OPERATORS);
   const roughly = (v) => [...v].length * 0.56;
 
@@ -221,7 +221,7 @@
           case 'group': return wrap(c.l, row(c.x, s, null, deep), c.r, s);
           case 'sep': { const b = beside([(c.v === ',' ? 0.28 : 0.04) * s, text(c.v, s, st.op)]); if (i < n - 1) b.w += 0.26 * s; return b; }
           case 'text': return text(c.v, s);
-          default: throw new TypeError('Неизвестный элемент ' + c.t);
+          default: throw new TypeError('Unknown item ' + c.t);
         }
       }
       // Тело lim и d/dx: сумма без скобок читалась бы иначе

@@ -85,11 +85,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-ui); out
 .key.digit { background: var(--key-digit); }
 .key .soft { color: var(--text-soft); }
 .key .dots { shape-rendering: crispEdges; }
-.key:disabled { color: var(--key-disabled); cursor: default; pointer-events: none; }
-.key:disabled .soft { color: inherit; }
+.key[aria-disabled] { color: var(--key-disabled); cursor: default; }
+.key[aria-disabled] .soft { color: inherit; }
 .key.has-menu::after { content: ""; position: absolute; right: 7.67px; bottom: 7.33px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent-ui); }
 .key[aria-pressed="true"] { background: var(--tab-active); color: var(--tab-active-text); }
-@media (hover: hover) { .key:hover, .panel-key:hover, .clear:hover, .header-button:hover { filter: brightness(var(--hover)); } }
+@media (hover: hover) { .key:not([aria-disabled]):hover, .panel-key:hover, .clear:hover, .header-button:hover { filter: brightness(var(--hover)); } }
 .key.pressed, .panel-key.pressed { background: var(--key-pressed); }
 .tab.pressed:not([aria-selected="true"]) { background: var(--key-digit); }
 .key.open > *, .key.open::after { visibility: hidden; }
@@ -106,6 +106,19 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-ui); out
 .popup-item .icon { max-width: none; } /* поля рисунка шире пункта */
 .popup-item .soft { color: var(--text-soft); }
 .popup-item.selected { background: var(--popup-selected); }
+
+/* ---- Подсказка: tooltip.js. Мышь её не чувствует, под ней видны и нажимаются клавиши ---- */
+.tip { position: absolute; left: 0; top: 0; z-index: 6; width: max-content; max-width: min(260px, calc(100% - 12px)); padding: 9px 12px 10px; border-radius: 6px; background: var(--popup); color: var(--text); font-size: 13px; line-height: 18px; filter: drop-shadow(0 0 2.5px var(--shadow-popup)); pointer-events: none; visibility: hidden; opacity: 0; }
+.tip.shown { visibility: visible; opacity: 1; transition: opacity .1s; }
+.tip p { margin: 0; overflow-wrap: break-word; }
+.tip-title { font-size: 14px; font-weight: 500; }
+.tip-text { color: var(--text-soft); }
+.tip-text:empty { display: none; }
+.tip-line { padding-top: 6px; line-height: 0; }
+.tip-line .math { max-width: 100%; color: var(--text); }
+.tip .tip-off { margin-top: 5px; font-weight: 500; }
+.tip .tip-more { margin-top: 5px; color: var(--text-muted); font-size: 12px; line-height: 16px; }
+@media (prefers-reduced-motion: reduce) { .tip.shown { transition: none; } }
 
 /* ---- Панели: история, настройки, выехавшее меню ---- */
 .scrim { position: absolute; inset: 0; z-index: 6; display: none; background: var(--scrim); }

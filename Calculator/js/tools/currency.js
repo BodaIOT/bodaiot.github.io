@@ -16,24 +16,13 @@
 // Сам cbr.ru странице недоступен (нет Access-Control-Allow-Origin), поэтому данные берутся с зеркала. Запрос ничего
 // не говорит о пользователе: без cookie, без адреса страницы, без параметров.
 (function () {
-  const { read, fraction, mul, div } = Calc.tools.number;
+  const { parse: number, fraction, mul, div } = Calc.tools.number; // курсы пишет ЦБ, язык интерфейса ни при чём
+  const { i18n } = Calc;
   const URLS = ['https://www.cbr-xml-daily.ru/daily_utf8.xml', 'https://www.cbr-xml-daily.ru/daily_json.js'];
   const TTL = 180 * 60 * 1000, TIMEOUT = 8000, KEY = 'rates';
   const LIMIT = 200, SIZE = 300000; // валют; знаков в ответе
   const HOME = 'RUB';
 
-  // Названия в именительном падеже (ЦБ пишет «Форинтов») и слова, по которым валюту ещё ищут
-  const NAMES = {
-    RUB: ['Российский рубль', 'россия'], USD: ['Доллар США', 'американский бакс'], EUR: ['Евро', 'европа'], CNY: ['Китайский юань', 'китай'], GBP: ['Фунт стерлингов', 'британский англия'], JPY: ['Японская иена', 'йена япония'],
-    CHF: ['Швейцарский франк', 'швейцария'], TRY: ['Турецкая лира', 'турция'], KZT: ['Казахстанский тенге', 'казахстан'], BYN: ['Белорусский рубль', 'беларусь'], UAH: ['Украинская гривна', 'украина'], AED: ['Дирхам ОАЭ', 'эмираты дубай'],
-    GEL: ['Грузинский лари', 'грузия'], AMD: ['Армянский драм', 'армения'], UZS: ['Узбекский сум', 'узбекистан'], KGS: ['Киргизский сом', 'киргизия кыргызстан'], TJS: ['Таджикский сомони', 'таджикистан'], AZN: ['Азербайджанский манат', 'азербайджан'],
-    AUD: ['Австралийский доллар', 'австралия'], DZD: ['Алжирский динар', 'алжир'], BHD: ['Бахрейнский динар', 'бахрейн'], BOB: ['Боливийский боливиано', 'боливия'], BRL: ['Бразильский реал', 'бразилия'], HUF: ['Венгерский форинт', 'венгрия'], VND: ['Вьетнамский донг', 'вьетнам'],
-    HKD: ['Гонконгский доллар', 'гонконг'], DKK: ['Датская крона', 'дания'], EGP: ['Египетский фунт', 'египет'], INR: ['Индийская рупия', 'индия'], IDR: ['Индонезийская рупия', 'индонезия'], IRR: ['Иранский риал', 'иран'], CAD: ['Канадский доллар', 'канада'],
-    QAR: ['Катарский риал', 'катар'], CUP: ['Кубинское песо', 'куба'], MDL: ['Молдавский лей', 'молдова'], MNT: ['Монгольский тугрик', 'монголия'], NGN: ['Нигерийская найра', 'нигерия'], NZD: ['Новозеландский доллар', 'новая зеландия'], NOK: ['Норвежская крона', 'норвегия'],
-    OMR: ['Оманский риал', 'оман'], PLN: ['Польский злотый', 'польша'], SAR: ['Саудовский риял', 'саудовская аравия'], RON: ['Румынский лей', 'румыния'], XDR: ['СДР', 'специальные права заимствования мвф'], SGD: ['Сингапурский доллар', 'сингапур'], THB: ['Тайский бат', 'таиланд'],
-    BDT: ['Бангладешская така', 'бангладеш'], TMT: ['Туркменский манат', 'туркмения'], CZK: ['Чешская крона', 'чехия'], SEK: ['Шведская крона', 'швеция'], ETB: ['Эфиопский быр', 'эфиопия'], RSD: ['Сербский динар', 'сербия'], ZAR: ['Южноафриканский рэнд', 'юар ранд'],
-    KRW: ['Южнокорейская вона', 'корея'], MMK: ['Мьянманский кьят', 'мьянма'], ILS: ['Израильский шекель', 'израиль'], BGN: ['Болгарский лев', 'болгария'],
-  };
   const FIRST = ['RUB', 'USD', 'EUR', 'CNY', 'GBP', 'JPY', 'CHF', 'TRY', 'KZT', 'BYN', 'AED'];
 
   // ---- Разбор ----
@@ -79,20 +68,21 @@
   function rateOf(data, code) {
     if (code === HOME) return fraction(1n);
     const e = entry(data, code);
-    return e && div(read(e.value), read(e.nominal));
+    return e && div(number(e.value), number(e.nominal));
   }
   const convert = (data, from, to, v) => div(mul(v, rateOf(data, from)), rateOf(data, to));
-  const nameOf = (data, code) => NAMES[code]?.[0] || entry(data, code)?.name || code;
+  const nameOf = (data, code) => i18n.find('currencies')[code]?.[0] || entry(data, code)?.name || code;
   function codes(data) {
     const rank = (c) => (FIRST.includes(c) ? FIRST.indexOf(c) : FIRST.length);
-    return [HOME, ...(data?.list.map((e) => e.code) ?? [])].sort((a, b) => rank(a) - rank(b) || nameOf(data, a).localeCompare(nameOf(data, b), 'ru'));
+    return [HOME, ...(data?.list.map((e) => e.code) ?? [])].sort((a, b) => rank(a) - rank(b) || nameOf(data, a).localeCompare(nameOf(data, b), i18n.lang));
   }
-  const plain = (s) => s.toLowerCase().replaceAll('ё', 'е');
-  // Каждое слово запроса есть в коде, названии, названии ЦБ или стране; совпал код — такая валюта первая
+  const plain = (s) => s.toLowerCase().replaceAll('\u0451', '\u0435'); // ё как е
+  const aliases = (code) => i18n.langs.flatMap((lang) => i18n.words[lang].currencies[code] ?? []).join(' ');
+  // Каждое слово запроса есть в коде, названии ЦБ, названии или стране на любом из языков; совпал код — такая валюта первая
   function find(list, data, query) {
     const words = plain(query).split(/\s+/).filter(Boolean);
     if (!words.length) return list;
-    const found = list.filter((code) => { const all = plain(`${code} ${(NAMES[code] ?? []).join(' ')} ${entry(data, code)?.name ?? ''}`); return words.every((w) => all.includes(w)); });
+    const found = list.filter((code) => { const all = plain(`${code} ${aliases(code)} ${entry(data, code)?.name ?? ''}`); return words.every((w) => all.includes(w)); });
     const first = (code) => (plain(code).startsWith(words[0]) ? 0 : 1);
     return found.sort((a, b) => first(a) - first(b));
   }
@@ -116,7 +106,7 @@
         const answer = await fetch(url, { signal: stop.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
         if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
         const data = parse(await answer.text());
-        if (!data) throw new Error('не курсы');
+        if (!data) throw new Error('not rates');
         return data;
       };
       try { return await Promise.race([load(), late]); } finally { clearTimeout(timer); }

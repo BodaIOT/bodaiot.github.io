@@ -11,6 +11,7 @@
 //   render.brief(result)   → [элементы] главный ответ для истории
 (function () {
   const { layout } = Calc.ui;
+  const { t, count } = Calc.i18n;
   const NS = 'http://www.w3.org/2000/svg';
   const round = (v) => Math.round(v * 100) / 100;
 
@@ -26,7 +27,7 @@
     }
     return widths.get(id);
   }
-  const SAMPLE = 'x0=−×Аπθ∞≤∈ℤ→∪√′″'; // по знаку из каждого файла шрифта
+  const SAMPLE = 'x0=−×\u0410πθ∞≤∈ℤ→∪√′″'; // по знаку из каждого файла шрифта; \u0410 — русская А
   const ready = Promise.allSettled(['normal 400', 'normal 500', 'italic 400', 'italic 500'].map((f) => document.fonts.load(`${f} 20px Roboto`, SAMPLE)))
     .then(() => widths.clear());
 
@@ -97,14 +98,14 @@
         b = svg = null;
         const hint = document.createElement('span');
         hint.className = 'math-placeholder';
-        hint.textContent = 'Введите математическую задачу…';
+        hint.textContent = t('app.placeholder');
         el.replaceChildren(hint);
         el.scrollLeft = 0;
         return;
       }
       const { ast } = ed.read();
       b = layout(ed.rows, { mode: 'input', cursor: ed.cursor, active: ed.active(), size: SIZE.input * scaleOf(el), measure });
-      svg = paint(b, { mode: 'input', label: ast ? Calc.ui.answer.speak(ast) : 'Незаконченное выражение' });
+      svg = paint(b, { mode: 'input', label: ast ? Calc.ui.answer.speak(ast) : t('app.unfinished') });
       el.replaceChildren(svg);
       reveal();
     }
@@ -179,7 +180,7 @@
     }
     el.replaceChildren(...view.main.map((parts) => line(parts, 'answer', '', SIZE.answer * scale, SIZE.alt * scale)), ...view.notes.map((parts) => line(parts, 'alt', 'answer-note', SIZE.alt * scale)));
     if (view.alt.length) {
-      el.append(element('h2', 'answer-caption', 'Альтернативная форма'), ...view.alt.map((parts) => line(parts, 'alt', 'answer-alt', SIZE.alt * scale)));
+      el.append(element('h2', 'answer-caption', t('answer.alt')), ...view.alt.map((parts) => line(parts, 'alt', 'answer-alt', SIZE.alt * scale)));
     }
     fit(el, view.main);
     return undefined;
@@ -188,7 +189,7 @@
   // Главный ответ без альтернативных форм, строками: история
   function brief(result) {
     const { main, notes } = Calc.ui.answer(result), out = main.map((parts) => line(parts, 'answer', 'past-line', 17.5));
-    if (result.more) out.push(element('div', 'past-note', `и ещё ${result.more}`));
+    if (result.more) out.push(element('div', 'past-note', count('history.more', result.more)));
     return [...out, ...notes.map((parts) => line(parts, 'alt', 'past-line answer-note', 15))];
   }
 
