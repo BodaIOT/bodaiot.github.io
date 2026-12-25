@@ -102,7 +102,7 @@
     if (A.some(f, (n) => n.t === 'const' && (n.name === 'inf' || n.name === 'i'))) throw new T.Stop('undefined');
     if (T.C.approx) throw T.failed();
     if (a.lo === undefined) {
-      const exists = derive.envs([...new Set([...A.freeVars(f), key])], [], 72).some((env) => numeric.estimate(f, env));
+      const exists = derive.dense(derive.envs([...new Set([...A.freeVars(f), key])], [], 72), f, key).some((env) => numeric.estimate(f, env));
       if (!exists) throw new T.Stop('undefined');
       const F = primitive(f, key);
       if (!F) throw T.failed();

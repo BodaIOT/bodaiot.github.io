@@ -124,9 +124,10 @@
     const n = Number(order.p);
     const { ast, table } = present(a.x) ? hideIntegrals(a.x, key) : { ast: a.x, table: [] };
     if (!n) return reduce(a.x);
-    let v = value(ast), node = ast;
     const keys = [...new Set([...A.freeVars(ast), key])], points = derive.envs(keys, [], 72);
-    if (!points.some((env) => precise(ast, env))) throw table.length ? failed() : new Stop('undefined'); // производная от ничего
+    if (!derive.dense(points, ast, key).some((env) => precise(ast, env))) throw table.length ? failed() : new Stop('undefined'); // производная от ничего
+    let v = value(ast), node = ast;
+    if (!table.length && !derive.has(v, key)) return A.num(0); // 0^(2/3)
     const extra = table.length ? new Map(table.map((j) => [X.symGen(j.sym), j.d])) : undefined;
     for (let i = 0; i < n; i++) {
       tick();

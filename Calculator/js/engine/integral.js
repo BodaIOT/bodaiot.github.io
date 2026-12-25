@@ -143,7 +143,13 @@
 
   function terms(v, key, depth) {
     if (v.n.size < 2 || v.n.size > 24) return null;
-    const out = [], d = X.fromPoly(v.d);
+    const out = [], d = X.fromPoly(v.d), groups = new Map();
+    // (ch x·(1 − x²) − 2√(1 − x²))/(1 − x²): сперва вместе то, что стоит при одинаковых функциях
+    for (const [k, t] of v.n) { const mark = t.m.filter((f) => derive.hasGen(f.g, key) && !isX(f.g, key)).map((f) => `${f.g.id}^${f.e.p}/${f.e.q}`).join(' '); if (!groups.has(mark)) groups.set(mark, new Map()); groups.get(mark).set(k, t); }
+    if (groups.size > 1 && groups.size < v.n.size) {
+      const r = attempt(() => { const all = []; for (const P of groups.values()) { const own = run(X.div(X.fromPoly(P), d), key, depth); if (!own) return null; all.push(...own); } return all; });
+      if (r) return r;
+    }
     for (const t of v.n.values()) {
       const r = run(X.div(X.fromPoly(X.poly(t.c, t.m)), d), key, depth);
       if (!r) return null;
@@ -592,13 +598,14 @@
     if (depth > 2) return null;
     let w = gensOf(v, key).some((g) => g.kind === 'f' && [...A.TRIG, ...A.HYP].includes(g.name) && !/^(sin|cos)h?$/.test(g.name)) ? basic(v, key) : v;
     const pairs = gensOf(w, key).filter((g) => g.kind === 'f' && (g.name === 'cos' || g.name === 'cosh')).map((c) => [c, X.fnGen(c.name === 'cos' ? 'sin' : 'sinh', c.args[0])]);
+    const bottom = w.d; // cos² в знаменателе остаётся собой: по нему видно, что первообразная делится на cos
     const lower = (u) => pairs.reduce((r, [c, s]) => evaluate.replaceSquares(r, c, s, 1, c.name === 'cos' ? -1n : 1n), u);
     w = lower(w);
     // образующие: из самой функции и из производных
     const set = new Set([rational.xOf(key)]), base = [...gensOf(w, key)];
     for (let i = 0; i < base.length && set.size <= 7; i++) { const g = base[i]; if (g.kind === 'a' || set.has(g)) continue; set.add(g); for (const h of gensOf(basic(derive.d(X.genPow(g), key), key), key)) if (!set.has(h)) base.push(h); }
     if (set.size > 7) return null;
-    const list = [...set], f = forms.factorPoly(w.d), exp = (g) => g.kind === 'w' && !derive.has(g.base, key);
+    const list = [...set], f = forms.factorPoly(bottom), exp = (g) => g.kind === 'w' && !derive.has(g.base, key);
     let D = X.UNIT;
     for (const { g, e } of f.m) if (derive.hasGen(g, key)) D = X.mul(D, exp(g) ? X.genPow(g, e) : X.powInt(X.genPow(g), X.qfloor(e) - 1n));
     const sums = f.sums.map(([P, k]) => [X.fromPoly(P), k]).filter(([P]) => derive.has(P, key));

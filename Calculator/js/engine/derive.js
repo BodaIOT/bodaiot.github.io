@@ -154,6 +154,10 @@
       if (a.x.t === 'div' && a.x.a.t === 'add' && a.x.a.args.every((x) => x.t === 'neg')) return A.neg(A.fn(a.name, A.div(A.add(...a.x.a.args.map(minus)), a.x.b)));
     }
     if (a.t === 'pow' && a.x.t === 'const' && a.x.name === 'e') return power(a);
+    if (a.t === 'div') { // x³·sin x/cos x → x³·tan x
+      const up = a.a.t === 'mul' ? a.a.args : [a.a], down = a.b.t === 'mul' ? a.b.args : [a.b], i = up.findIndex((n) => n.t === 'fn' && n.name === 'sin' && down.some((m) => m.t === 'fn' && m.name === 'cos' && A.equal(m.x, n.x)));
+      if (i >= 0) { const { x } = up[i], left = down.filter((m) => !(m.t === 'fn' && m.name === 'cos' && A.equal(m.x, x))), top = up.length > 1 ? A.mul(...up.map((n, j) => (j === i ? A.fn('tan', x) : n))) : A.fn('tan', x); return left.length ? A.div(top, left.length > 1 ? A.mul(...left) : left[0]) : top; }
+    }
     return a.t === 'mul' || a.t === 'div' ? merged(a) : a;
   }
   // x·xⁿ/x³ → x^(n − 2)
@@ -256,6 +260,17 @@
     }
     return list;
   }
+  // Узкая ОДЗ, как у artanh(−2x − 2): среди обычных точек подходящих мало, ищем их сеткой
+  function dense(points, node, key) {
+    const f = numeric.compile(node), fine = points.filter((env) => Number.isFinite(f(env)));
+    if (fine.length >= 10) return points;
+    const more = [];
+    for (let i = 0; i < 600 && more.length < 24; i++) {
+      const env = { ...points[i % points.length], [key]: Number((((i * 0.618034) % 1) * (i % 3 ? 4 : 30) - (i % 3 ? 2 : 15)).toFixed(4)) };
+      if (Number.isFinite(f(env))) more.push(env);
+    }
+    return [...points, ...more];
+  }
   const close = (a, b, e = 1e-9) => Math.abs(a.v - b.v) <= 4 * (a.e + b.e) + e * Math.max(Math.abs(a.v), Math.abs(b.v), 1e-30);
   function value(node, env) { // повышенная точность, если double не хватает
     const r = numeric.estimate(node, env);
@@ -281,8 +296,8 @@
   function slope(F, f, key, { points, whole = false, enough = 4 }) {
     const x = A.key({ name: key.split('_')[0], sub: key.split('_')[1] }) === key ? A.sym(...key.split('_')) : null, h = A.num(STEP);
     const ratio = A.div(A.sub(replace(F, key, A.add(x, h)), replace(F, key, A.sub(x, h))), A.mul(2, h));
-    let good = 0;
-    for (const env of points) {
+    let good = 0, jumps = 0;
+    for (const env of dense(points, whole ? f : F, key)) {
       const b = value(f, env);
       if (whole && !b) continue;
       const a = precise(ratio, env);
@@ -294,11 +309,14 @@
         continue;
       }
       if (!Number.isFinite(b.v)) continue;
-      if (Math.abs(a.v - b.v) > 1e-9 * Math.max(Math.abs(a.v), Math.abs(b.v)) + 4 * (a.e + b.e) + 1e-14) return 'no';
+      if (Math.abs(a.v - b.v) > 1e-9 * Math.max(Math.abs(a.v), Math.abs(b.v)) + 4 * (a.e + b.e) + 1e-14) {
+        if (!whole && Math.abs(a.v) > 1e20 && ++jumps <= 2) continue; // скачок sign x в самом нуле
+        return 'no';
+      }
       if (++good >= 24) break;
     }
     return good >= Math.min(enough, points.length) ? 'yes' : 'unknown';
   }
 
-  Calc.engine.derive = { d, has, hasGen, inner, put, replace, show, polish, best, weigh, conjugate, same, slope, envs, value, monomial, fn };
+  Calc.engine.derive = { d, has, hasGen, inner, put, replace, show, polish, best, weigh, conjugate, same, slope, envs, dense, value, monomial, fn };
 })();
