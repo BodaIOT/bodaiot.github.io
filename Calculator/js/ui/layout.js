@@ -39,7 +39,7 @@
   const roughly = (v) => [...v].length * 0.56;
 
   const isStructure = (c) => typeof c === 'object';
-  const starts = (before) => before === undefined || before === '(' || before.t === 'sep' || OPERATORS.has(before); // дальше − это знак числа
+  const starts = (before) => before === undefined || before === '(' || before === ';' || before.t === 'sep' || OPERATORS.has(before); // дальше − это знак числа
   const isSum = (row) => {
     let depth = 0;
     return Array.isArray(row) && row.some((c, i) => {
@@ -161,6 +161,7 @@
           b.w += unary ? (c === '≈' ? gap : 0) : gap;
           return b;
         }
+        if (c === ';') { const b = text(Calc.i18n.semi, s); b.w += 0.26 * s; return b; } // точка (1; 2) в «Графиках»
         if (!isStructure(c)) return text(SIGN[c] || c, s, 'ink', slanted && F.LETTERS.includes(c));
         const word = (v) => { // sin, log: небольшой промежуток от соседнего множителя
           const g = text(v, s), b = box();
@@ -229,7 +230,7 @@
       // Пустые места, которые в дереве не записаны
       for (let i = 0; i <= n; i++) {
         const c = items[i], before = items[i - 1];
-        if (!n || (before === '(' && c === ')') || (isPostfixAt(i) && F.baseStart(items, i) < 0)) holes[i] = hole(s, i === pos);
+        if (!n || ((before === '(' || before === ';') && (c === ')' || c === ';')) || (isPostfixAt(i) && F.baseStart(items, i) < 0)) holes[i] = hole(s, i === pos);
       }
       function isPostfixAt(i) { return isStructure(items[i]) && F.POSTFIX.has(items[i].t); }
 
