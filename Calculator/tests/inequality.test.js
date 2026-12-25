@@ -46,7 +46,7 @@ test('поля результата: неизвестная, точность, �
 });
 
 test('не решается честно: failed', () => {
-  for (const text of ['a*x>1', 'x*sin(x)>1', 'x!>5', 'a*x^2>1', 'x≠2', 'i*x>1', 'x>exp(90000)', 'x+y>1;x-y<2']) assert.equal(solve(parse(text)).kind, 'failed', text);
+  for (const text of ['x*sin(x)>1', 'x!>5', 'a*sin(x)>1', 'log(2,x)>a*x', 'x≠2', 'i*x>1', 'x>exp(90000)', 'x+y>1;x-y<2']) assert.equal(solve(parse(text)).kind, 'failed', text);
 });
 
 test('режим deg', () => {

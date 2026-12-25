@@ -99,7 +99,13 @@ module.exports.exponential = [
 module.exports.parameters = [
   ['x+a>2', 'x>2-a'],
   ['2x-y<4', 'x<y/2+2'],
-  ['x^2>a', 'a<x^2'], // относительно первой буквы, для которой это линейно
+  ['x^2>a', 'cases a>=0: x<-sqrt(a) | x>sqrt(a) || a<0: identity'], // до этапа 16 отвечали относительно a: a < x²
+  ['a*x>1', 'cases a>0: x>1/a || a=0: none || a<0: x<1/a'],
+  ['a*x+b>c', 'cases a>0: x>(c-b)/a || a=0; b>c: identity || a=0; b<=c: none || a<0: x<(c-b)/a'],
+  ['(a-b)*x<=2', 'cases a>b: x<=2/(a-b) || a=b: identity || a<b: x>=2/(a-b)'],
+  ['x^2+a*x+1>0', 'cases a<=-2 | a>=2: x<(-a-sqrt(a^2-4))/2 | x>(-a+sqrt(a^2-4))/2 || a>-2; a<2: identity'],
+  ['a*x>=a', 'cases a>0: x>=1 || a=0: identity || a<0: x<=1'],
+  ['y+2^x>a', 'y>a-2^x'],
 ];
 // несколько неравенств и уравнения с целым промежутком решений
 module.exports.systems = [

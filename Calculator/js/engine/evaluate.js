@@ -517,7 +517,7 @@
     }
     const circular = all.filter((g) => g.name === 'sin' || g.name === 'cos');
     if (circular.length > 1) {
-      list.push(() => X.div(harmonics(v.n), harmonics(v.d))); // произведения → суммы: sin 3x·cos x − cos 3x·sin x = sin 2x
+      if (v.n.size + v.d.size <= 24) list.push(() => X.div(harmonics(v.n), harmonics(v.d))); // произведения → суммы: sin 3x·cos x − cos 3x·sin x = sin 2x
       const base = commonAngle([...new Map(circular.map((g) => [X.key(g.args[0]), g.args[0]])).values()]);
       if (base) list.push(() => multiples(v, base, 'cos'), () => multiples(v, base, 'sin')); // (sin 3x + sin x)/cos x = 2 sin 2x
     }

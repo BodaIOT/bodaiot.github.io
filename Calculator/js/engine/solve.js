@@ -11,7 +11,7 @@
 (function () {
   const { ast: A, numeric, precise } = Calc.core;
   const X = Calc.engine.exact;
-  const { evaluate, forms, equation, inequality, system } = Calc.engine;
+  const { evaluate, forms, equation, inequality, system, cases } = Calc.engine;
   const MAX_NUMBER = 40; // цифр в точном ответе; длиннее показываем приближённо
 
   const result = (kind, extra) => ({ kind, main: [], alt: [], complex: [], integer: [], exact: true, ...extra });
@@ -19,7 +19,7 @@
   function solve(ast, options = {}) {
     if (!ast) return result('incomplete');
     if (ast.t === 'rel' || ast.t === 'system') {
-      const r = ast.t === 'system' ? system.solve(ast, options) : ast.op === '=' ? equality(ast, options) : inequality.solve(ast, options);
+      const r = ast.t === 'system' ? system.solve(ast, options) : ast.op === '=' ? equality(ast, options) : unequal(ast, options);
       if (r.kind === 'none' && !r.complex.length && beyond(ast)) return { ...r, real: true };
       return r.kind === 'intervals' ? { ...r, sets: inequality.sets(r.main) } : r;
     }
@@ -44,7 +44,43 @@
     if (r.kind === 'failed' && A.freeVars(ast).length === 1 && performance.now() - start < 1200) {
       return inequality.bands(ast, options) || equation.families(ast, options) || equation.nearest(ast, options) || r;
     }
-    return ((r.kind === 'failed' || joint || wrong) && performance.now() - start < 1000 && inequality.split(ast, options)) || (wrong ? result('failed') : r);
+    const lost = partial(ast, r, options);
+    if (lost.length) return cases(ast, options, true) || (r.kind === 'none' || wrong ? result('failed') : { ...r, conditions: [...(r.conditions || []), ...lost] }); // a^x = 1: x = 0 при a ≠ 1
+    const poor = r.kind === 'failed' || joint || wrong;
+    if (poor && performance.now() - start < 1000) {
+      const own = inequality.split(ast, options);
+      if (own && !partial(ast, own, options).length) return own;
+      const list = cases(ast, options, !!own); // |x| + |x − a| = 2: при a = ±2 подходит целый отрезок
+      if (list || own) return list || result('failed');
+    }
+    return wrong ? result('failed') : r;
+  }
+  // ax > 1: ответ для первой буквы. Если для неё одной записью не ответить, разбираем случаи, и только потом другие буквы: x² > a
+  function unequal(ast, options) {
+    const letters = A.freeVars(ast).sort(equation.rank);
+    if (letters.length < 2) return inequality.solve(ast, options);
+    const r = inequality.solve(ast, options);
+    if (r.kind === 'undefined' || (r.kind !== 'failed' && A.key(r.variable) === letters[0])) return r;
+    return cases(ast, options) || r;
+  }
+  // Сокращённый множитель без x: a·x = a при a = 0 верно для всех x, |x| = a·x при a = 1 для x ≥ 0. Возвращает a ≠ … для таких a
+  function partial(ast, r, options) {
+    const letters = A.freeVars(ast);
+    if (!['solutions', 'none'].includes(r.kind) || letters.length !== 2 || r.integer.length || r.variables) return [];
+    const key = r.variable ? A.key(r.variable) : letters.sort(equation.rank)[0], param = letters.find((k) => k !== key);
+    const probes = [-2, -1, 0, 1, 2].map((a) => ({ a, node: a < 0 ? A.neg(A.num(String(-a))) : A.num(String(a)) }));
+    for (const c of [...(r.conditions || []), ...(r.when || []).flat()]) { // границы условий: отрезок между корнями бывает именно там
+      const a = A.freeVars(c.r).length ? undefined : numeric.value(c.r, {}, options);
+      if (a !== undefined && !probes.some((p) => p.a === a)) probes.push({ a, node: c.r });
+    }
+    return probes.filter(({ a }) => {
+      if (!(r.conditions || []).every((c) => numeric.holds(c, { [param]: a }, options))) return false;
+      const own = r.main.map((q) => numeric.value(q.r, { [param]: a }, options)).filter(Number.isFinite), between = own.flatMap((x) => own.flatMap((y) => (y > x ? [x + 0.37 * (y - x), x + 0.71 * (y - x)] : [])));
+      return [-7.3, -4.1, -1.9, -1.2, -0.4, 0.3, 0.8, 1.7, 2.3, 3.1, 8.1, ...between].filter((x) => {
+        const env = { [param]: a, [key]: x }, u = numeric.value(ast.l, env, options), v = numeric.value(ast.r, env, options);
+        return u !== undefined && v !== undefined && Math.abs(u - v) <= 1e-13 * Math.max(Math.abs(u), Math.abs(v)) && !own.some((y) => Math.abs(y - x) < 1e-6);
+      }).length > 1;
+    }).map((p) => A.rel('≠', inequality.symbol(ast, param), p.node));
   }
   // Квадратный корень и один параметр: корень уравнения обязан подходить ровно тогда, когда выполнено его условие.
   // √(ax + 1) = x + 1: x = 0 годится при любом a, а условие a ≥ 1 нужно лишь второму корню

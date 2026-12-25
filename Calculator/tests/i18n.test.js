@@ -138,7 +138,11 @@ test('ответы по-английски', () => inside('en', () => {
     ['x^2=2', 'x ≈ −1.414214 | x ≈ 1.414214 #  # x = −sqrt(2) x = sqrt(2)'], ['x+y=1;2x+2y=2', '(x, y) = (1−y, y) # y — any number'],
     ['x^2+y^2=1;x=x', '(x, y) = (−sqrt(1−y^2), y) | (x, y) = (sqrt(1−y^2), y) # y — any number for which the answer is defined'],
     ['a*x+b=0', 'x = −b/a # for a ≠ 0'], ['x^2>4', 'x < −2 or x > 2 #  # (−∞, −2) ∪ (2, +∞)'], ['x/x=1', 'x — any number | x ≠ 0'],
-    ['2=2', 'True'], ['2>3', 'False'], ['x+1=x', 'No solutions'], ['sin(x)=2', 'No real solutions'], ['1/0', 'The expression is undefined'], ['x^3+a*x+b=0', 'We couldn’t solve this problem'],
+    ['2=2', 'True'], ['2>3', 'False'], ['x+1=x', 'No solutions'], ['sin(x)=2', 'No real solutions'], ['1/0', 'The expression is undefined'], ['x^5+a*x+1=0', 'We couldn’t solve this problem'],
+    ['abs(x)=x+a', 'for a > 0: x = −a/2 | for a = 0: x ≥ 0 | for a < 0: no solutions'],
+    ['x^2>a', 'for a ≥ 0: x < −sqrt(a) or x > sqrt(a) | for a < 0: x — any number'],
+    ['x*sin(x)>0', '−π−2·π·k < x < −2·π·k or 2·π·k < x < π+2·π·k k ∈ ℤ k ≥ 0 #  # (−π−2·π·k, −2·π·k) ∪ (2·π·k, π+2·π·k) k ∈ ℤ k ≥ 0'],
+    ['cos(x)=x/100', 'x ≈ −4.665715 | x ≈ −1.586664 | x ≈ 1.555243 | x ≈ 4.760007 | x ≈ 7.776142 # These are the solutions closest to zero. There are a great many and no exact formula'],
     ['tan(x)=x', 'x ≈ −7.725252 | x ≈ −4.493409 | x = 0 | x ≈ 4.493409 | x ≈ 7.725252 # These are the solutions closest to zero. There are infinitely many and no exact formula | Exactly one solution in each interval −π/2+π·k < x < π/2+π·k k ∈ ℤ'],
   ]) assert.equal(say(text), want, text);
   assert.equal(Calc.ui.answer({ kind: 'incomplete' }).main[0][0].text, en.answer.incomplete);

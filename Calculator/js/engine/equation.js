@@ -83,6 +83,9 @@
   const each = (list, f) => union(none(), ...list.map(f));
   const attempt = (f) => { try { return f(); } catch (e) { if (soft(e)) return { items: [], all: false, complete: false }; throw e; } };
 
+  // Для разбора случаев: при каких значениях букв меняется вид уравнения. |x| = a·x: множитель a − 1 сокращается
+  const note = (v) => { if (task.options.record && X.isFree(v)) task.options.record.push(forms.toAst(v)); };
+
   // Условие на параметры: v ≠ 0 или v ≥ 0
   function require(op, v) {
     if (X.isFree(v) && !(op === '>=' && X.valueNonneg(v))) task.conditions.push({ op, v });
@@ -115,12 +118,16 @@
     const { c, m } = X.content(P);
     const own = m.filter(({ g }) => inGen(g)).map(({ g }) => attempt(() => zeroOf(g)));
     const rest = X.pscale(P, X.qdiv(Q1, c), X.minv(m));
-    if (!inPoly(rest)) return union(none(), ...own);
+    m.filter(({ g }) => g.free && !inGen(g)).forEach(({ g }) => note(X.genPow(g)));
+    if (!inPoly(rest)) { note(X.fromPoly(rest)); return union(none(), ...own); }
     const G = gensOf(rest).filter(inGen);
     let parts = [rest];
     if (!approx && gensOf(rest).length > 1) {
       const f = forms.factorPoly(rest);
-      if (f.sums.length) parts = f.sums.map(([S]) => S).filter(inPoly);
+      if (f.sums.length) {
+        parts = f.sums.map(([S]) => S).filter(inPoly);
+        f.sums.forEach(([S]) => { if (!inPoly(S)) note(X.fromPoly(S)); });
+      }
     }
     if (parts.length > 1) return union(...own, ...parts.map((S) => attempt(() => polynomial(S, approx))));
     const found = attempt(() => (G.length === 1 && G[0].name !== 'sign' ? single(parts[0], G[0], approx) : several(parts[0], G, approx)));
@@ -329,6 +336,7 @@
     c = c.slice();
     while (c.length && X.isZero(c[c.length - 1])) c.pop();
     if (c.length < 2) return [];
+    note(c.at(-1));
     if (X.isZero(c[0])) return [{ v: X.ZERO }, ...solvePolynomial(c.slice(1), approx)].filter((t, i) => !i || !X.isZero(t.v));
     const n = c.length - 1;
     if (n === 1) { require('≠', c[1]); return [{ v: X.div(X.neg(c[0]), c[1]), approx }]; }
@@ -989,7 +997,7 @@
       const constants = [];
       A.some(task.ast, (n) => { if (n.t === 'num' && Number(n.v) > 20 && Number(n.v) < 1e12) constants.push(Number(n.v)); return false; });
       const slow = A.some(task.ast, (n) => n.t === 'log' || (n.t === 'fn' && n.name === 'ln')); // ln x + 1/x = 30: корень около e³⁰
-      points = roots.grid(slow ? { far: 1e60, near: 1e-60 } : { far: 1e30 });
+      points = roots.grid(task.options.coarse ? { step: 0.05, far: 1e9, near: 1e-6 } : slow ? { far: 1e60, near: 1e-60 } : { far: 1e30 });
       for (const c of constants) for (const s of [c, -c]) for (let q = 1; q > 1e-9; q /= 2) points.push(s * (1 + 0.31 * q), s * (1 - 0.31 * q));
       if (constants.length) points.sort((a, b) => a - b);
     }
@@ -1812,7 +1820,7 @@
       }
       if (!F) throw new Hard('не вычислилось');
       const found = zeros(F);
-      if (!found.complete || found.all) throw new Hard('параметры');
+      if (!found.complete || (found.all && !options.record)) throw new Hard('параметры'); // |x − a| = x − a: для cases.js важны только границы
       const list = [];
       for (const t of found.items) if (!list.some((s) => X.same(s.v, t.v) && (!t.p || X.same(s.p, t.p)))) list.push(t.p ? normal(t) : t);
       return { items: list, all: false, conditions: task.conditions };

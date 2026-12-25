@@ -18,18 +18,23 @@ const unique = (list) => list.filter((x, i) => !list.slice(0, i).some((y) => Mat
 
 test('√(…) = … с параметром: ни одного лишнего и ни одного потерянного корня', () => {
   let solved = 0, total = 0;
+  const failed = [];
   for (const c of ['+1', '-1', '+4']) for (const k of ['a*x', '-a*x', 'x^2+a*x']) for (const right of ['x', '-x', '2x', '3x', 'x+1', '1-x', 'x-2']) {
     const text = `sqrt(${k}${c})=${right}`, row = parse(text), result = Calc.engine.solve(row);
     total++;
-    if (result.kind === 'failed') continue;
-    assert.equal(result.kind, 'solutions', text);
+    if (result.kind === 'failed') { failed.push(text); continue; }
+    assert.ok(['solutions', 'cases'].includes(result.kind), text);
     solved++;
     for (const a of VALUES) {
+      const fit = result.kind === 'cases' ? result.cases.filter((c) => c.on.some((q) => numeric.holds(q, { a }))) : [{ result }];
+      assert.equal(fit.length, 1, `${text}, a = ${a}: подходящих случаев`);
+      const { kind, main, conditions, when } = fit[0].result;
+      assert.ok(['solutions', 'none'].includes(kind), text);
       const meets = (list) => (list || []).every((q) => numeric.holds(q, { a }));
-      const got = meets(result.conditions) ? result.main.filter((_, i) => meets(result.when?.[i])).map((q) => numeric.value(q.r, { a })).filter((x) => x !== undefined) : [];
+      const got = meets(conditions) ? main.filter((_, i) => meets(when?.[i])).map((q) => numeric.value(q.r, { a })).filter((x) => x !== undefined) : [];
       const want = expected(row.l.x, row.r, a), mine = unique(got);
       assert.ok(mine.length === want.length && mine.every((x, i) => Math.abs(x - want[i]) < 1e-4), `${text}, a = ${a}: ${mine} вместо ${want}`);
     }
   }
-  assert.ok(solved >= total * 0.8, `решено ${solved} из ${total}`);
+  assert.ok(solved >= total * 0.95, `решено ${solved} из ${total}, нет: ${failed.join(' ; ')}`);
 });

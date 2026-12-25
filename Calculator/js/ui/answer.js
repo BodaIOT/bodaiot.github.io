@@ -28,7 +28,7 @@
   const sep = (v) => ({ t: 'sep', v });
   const joined = (list, v) => list.flatMap((x, i) => (i ? [sep(v), ...x] : x));
   const group = (l, x, r) => ({ t: 'group', l, r, x });
-  const withComma = (p) => ({ ...p, row: [...p.row, sep(',')] });
+  const withComma = (p) => (p.row ? { ...p, row: [...p.row, sep(',')] } : { ...p, text: `${p.text},` });
 
   const hasDecimal = (row) => row.some((c) => c === '.' || (typeof c === 'object' && Object.values(c).some((v) => Array.isArray(v) && hasDecimal(v))));
 

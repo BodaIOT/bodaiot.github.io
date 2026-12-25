@@ -123,6 +123,30 @@ test('история: ответ без альтернативных форм, �
   assert.ok(e.result.main.length < 10);
 });
 
+test('история: разбор случаев и ближайшие корни сохраняются коротко и рисуются, испорченные записи отбрасываются', () => {
+  const words = (r) => { const v = Calc.ui.answer(r); return [...v.main, ...v.notes].map((parts) => parts.map((p) => p.label || p.text).join(' ')); };
+  for (const [text, want] of [
+    ['abs(x)=x+a', ['при a > 0: x = −a/2', 'при a = 0: x ≥ 0', 'при a < 0: нет решений']],
+    ['tan(x)=x', ['x ≈ −7,725252', 'x ≈ −4,493409', 'x = 0']],
+    ['x*sin(x)>0', ['−π−2·π·k < x < −2·π·k или 2·π·k < x < π+2·π·k k ∈ ℤ k ≥ 0']],
+  ]) {
+    const a = area(), h = history(storage(() => a));
+    put(h, text);
+    const [e] = history(storage(() => a)).list(), got = words(e.result);
+    assert.deepEqual(got.slice(0, want.length), want, text);
+    assert.equal(JSON.stringify(e.result).includes('"alt"'), false, text);
+    for (const spoil of [(r) => { r.cases = []; }, (r) => { r.cases = [{ on: [], result: r.cases?.[0].result }]; }, (r) => { r.cases = [{ on: r.cases?.[0].on || r.main, result: { kind: 'cases', main: [], cases: [] } }]; }, (r) => { r.cases = [null]; }, (r) => { r.cases = 5; }]) {
+      if (e.result.kind !== 'cases') continue;
+      const [key] = Object.keys(a.data).filter((k) => k.endsWith('history')), before = a.data[key], data = JSON.parse(before);
+      const list = Array.isArray(data) ? data : data.list || Object.values(data)[0];
+      spoil(list[0].result);
+      a.data[key] = JSON.stringify(data);
+      assert.deepEqual(history(storage(() => a)).list(), [], text);
+      a.data[key] = before;
+    }
+  }
+});
+
 test('история: главный ответ тот же, что на экране, — десятичный', () => {
   const h = history(memory());
   for (const [text, want] of [['16/9=x/89', ['x ≈ 158,222222']], ['x^2=2', ['x ≈ −1,414214', 'x ≈ 1,414214']], ['x+y=1;x-y=1/3', ['(x; y) ≈ (0,666667; 0,333333)']], ['1/3+1/6', ['1/2']]]) {

@@ -490,5 +490,5 @@
   // x + 1/0 > 2
   const undefinedPart = (ast, options) => A.some(ast, (n) => !['rel', 'sym', 'system'].includes(n.t) && !A.freeVars(n).length && numeric.estimate(n, {}, options) === undefined);
 
-  Calc.engine.inequality = { solve, split, bands, circle, judge, holes, inside, merged, axis, answer, region, verdict, constant, sets, replace, wavy, symbol, undefinedPart, unfit: UNFIT, result };
+  Calc.engine.inequality = { solve, linear, split, bands, circle, judge, holes, inside, merged, axis, answer, region, verdict, constant, sets, replace, wavy, symbol, undefinedPart, unfit: UNFIT, result };
 })();
