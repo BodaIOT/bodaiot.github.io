@@ -90,6 +90,7 @@
   function exists(...list) {
     const id = list.map(X.key).join(' ');
     if (list.every((v) => !X.isFree(v) || X.valueNonneg(v))) return;
+    if (task.options.apart) return; // условие каждого корня потом найдёт inequality.split
     if (task.exists && task.exists !== id) throw new Hard('у корней разные условия');
     task.exists = id;
     list.forEach((v) => require('>=', v));

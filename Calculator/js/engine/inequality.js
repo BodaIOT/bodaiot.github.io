@@ -413,7 +413,7 @@
     const [node, other] = letters.map((key) => symbol(ast, key)), param = A.key(other);
     try {
       equation.open(ast, options, letters);
-      const { items } = equation.items(ast, node, options);
+      const { items } = equation.items(ast, node, { ...options, apart: true });
       if (!items.length || items.length > 6 || items.some((t) => t.p || t.approx)) return null;
       const main = [], when = [];
       for (const t of items) {
