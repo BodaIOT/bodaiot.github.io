@@ -86,6 +86,7 @@
     rows: [latin.slice(0, 7), latin.slice(7, 14), latin.slice(14, 21),
       [...latin.slice(21), { id: 'shift', icon: 'shift', action: 'shift', label: 'заглавные буквы' }], greek],
     span: (k) => (k.id === 'shift' ? 12 : greek.includes(k) ? 7 : 6),
+    wide: { columns: 18, span: (k) => (greek.includes(k) ? 3 : 2) }, // рядом с другими группами: 9 + 9 + 9 + 6 клавиш
   };
 
   const tabs = [

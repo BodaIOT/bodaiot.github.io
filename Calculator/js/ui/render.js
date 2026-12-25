@@ -6,9 +6,9 @@
 //                                   mode: 'input' 'answer' 'alt' 'key' (клавиши: пустые места квадратами из точек)
 //   render.input(el, ed)            → поле ввода { draw(), hit(clientX, clientY) }. draw() вызывать после каждой команды.
 //                                   Нажатие само ставит курсор, перерисовывает и шлёт на el событие 'cursormove'
-//   render.answer(el, result, { ast })   рисует ответ целиком, со всеми состояниями; result из solve
+//   render.answer(el, result)   рисует ответ целиком, со всеми состояниями; result из solve
 //                                   или { kind: 'empty' | 'busy' | 'unsupported' }
-//   render.brief(result, { ast })   → [элементы] главный ответ для истории
+//   render.brief(result)   → [элементы] главный ответ для истории
 (function () {
   const { layout } = Calc.ui;
   const NS = 'http://www.w3.org/2000/svg';
@@ -61,6 +61,10 @@
     return svg;
   }
 
+  // Основной размер шрифта, px. На большом экране формулы крупнее: множитель --scale задаёт app.css
+  const SIZE = { input: 18.33, answer: 21.5, alt: 17.5 };
+  const scaleOf = (el) => parseFloat(getComputedStyle(el).getPropertyValue('--scale')) || 1;
+
   function formula(what, options = {}) {
     let rows = what;
     if (!Array.isArray(what)) rows = Calc.editor.formula.fromAst(what, { answer: options.mode !== 'input' });
@@ -99,7 +103,7 @@
         return;
       }
       const { ast } = ed.read();
-      b = layout(ed.rows, { mode: 'input', cursor: ed.cursor, active: ed.active(), measure });
+      b = layout(ed.rows, { mode: 'input', cursor: ed.cursor, active: ed.active(), size: SIZE.input * scaleOf(el), measure });
       svg = paint(b, { mode: 'input', label: ast ? Calc.ui.answer.speak(ast) : 'Незаконченное выражение' });
       el.replaceChildren(svg);
       reveal();
@@ -137,31 +141,32 @@
     el.append(...children);
     return el;
   };
-  function line(parts, mode, className = '', size) {
+  function line(parts, mode, className = '', size, soft = size) { // soft — размер приписок вроде k ∈ ℤ
     const out = element('div', `answer-line ${className}`);
     parts.forEach((p, i) => {
       if (i) out.append(' ');
-      out.append(p.row ? formula(p.row, { mode: p.soft ? 'alt' : mode, label: p.label, size }) : element('span', 'answer-text', p.text));
+      out.append(p.row ? formula(p.row, { mode: p.soft ? 'alt' : mode, label: p.label, size: p.soft ? soft : size }) : element('span', `answer-text${p.tone ? ` answer-${p.tone}` : ''}`, p.text));
     });
     return out;
   }
 
   // Длинная строка сначала уменьшается (не сильнее чем до 0,75), а если всё равно не помещается, листается вбок
   // и у края бледнеет: видно, что там есть продолжение
-  const SMALLEST = 0.75, FULL = 21.5;
+  const SMALLEST = 0.75;
   function fade(line) { line.classList.toggle('more', line.scrollWidth - line.clientWidth - line.scrollLeft > 2); }
   function fit(el, main) {
     const lines = () => [...el.querySelectorAll('.answer-line')], own = lines().slice(0, main.length);
     const part = Math.min(1, ...own.map((l) => l.clientWidth / l.scrollWidth || 1));
     if (part < 1) {
-      const size = FULL * Math.max(SMALLEST, part * 0.98);
+      const size = SIZE.answer * scaleOf(el) * Math.max(SMALLEST, part * 0.98);
       own.forEach((l, i) => l.replaceWith(line(main[i], 'answer', '', size)));
     }
     for (const l of lines()) { fade(l); l.addEventListener('scroll', () => fade(l), { passive: true }); }
   }
 
-  function answer(el, result, options) {
-    const view = Calc.ui.answer(result, options);
+  function answer(el, result) {
+    const view = Calc.ui.answer(result);
+    const scale = scaleOf(el);
     el.className = `answer answer-${view.state}`;
     scrollable(el);
     if (view.state === 'nothing') return el.replaceChildren();
@@ -172,17 +177,17 @@
       node('path', { d: 'M9 5.8h2l-.3 6.2H9.3ZM10 13.1a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z', class: 'sign-mark' }, icon);
       return el.replaceChildren(icon, element('p', 'answer-hint', view.main[0][0].text));
     }
-    el.replaceChildren(...view.main.map((parts) => line(parts, 'answer')), ...view.notes.map((parts) => line(parts, 'alt', 'answer-note')));
+    el.replaceChildren(...view.main.map((parts) => line(parts, 'answer', '', SIZE.answer * scale, SIZE.alt * scale)), ...view.notes.map((parts) => line(parts, 'alt', 'answer-note', SIZE.alt * scale)));
     if (view.alt.length) {
-      el.append(element('h2', 'answer-caption', 'Альтернативная форма'), ...view.alt.map((parts) => line(parts, 'alt', 'answer-alt')));
+      el.append(element('h2', 'answer-caption', 'Альтернативная форма'), ...view.alt.map((parts) => line(parts, 'alt', 'answer-alt', SIZE.alt * scale)));
     }
     fit(el, view.main);
     return undefined;
   }
 
   // Главный ответ без альтернативных форм, строками: история
-  function brief(result, options) {
-    const { main, notes } = Calc.ui.answer(result, options), out = main.map((parts) => line(parts, 'answer', 'past-line', 17.5));
+  function brief(result) {
+    const { main, notes } = Calc.ui.answer(result), out = main.map((parts) => line(parts, 'answer', 'past-line', 17.5));
     if (result.more) out.push(element('div', 'past-note', `и ещё ${result.more}`));
     return [...out, ...notes.map((parts) => line(parts, 'alt', 'past-line answer-note', 15))];
   }

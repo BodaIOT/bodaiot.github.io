@@ -1,15 +1,14 @@
 'use strict';
 // Результат solve → что написать на экране. DOM здесь нет, рисует render.js.
 //
-//   answer(result, { ast }) → { state, main, notes, alt }
-//     ast нужен только для слов «равенство» или «неравенство», когда букв нет
+//   answer(result) → { state, main, notes, alt }
 //     state  'nothing'  ничего не показывать: ввод пуст или одно число без операций
 //            'warning'  задача не закончена     'busy' идёт расчёт
 //            'message'  ответа нет, в main одна строка со словами
 //            'answer'   есть ответ
 //     main, notes, alt — массивы строк. Строка — массив частей, между частями можно перенести:
 //            { row, label }  формула (элементы formula.js и layout.js) и её описание словами
-//            { text }        обычный текст
+//            { text, tone }  обычный текст; tone: 'yes' «Истина», 'no' «Ложь» — цвет
 //   Кроме результатов solve понимает kind: 'empty', 'busy', 'unsupported' (состояния редактора и расчёта).
 (function () {
   const { ast: A, print } = Calc.core;
@@ -83,7 +82,7 @@
   const flow = (forms) => forms.flatMap((parts, i) => (i < forms.length - 1 ? [...parts.slice(0, -1), withComma(parts.at(-1))] : parts));
   const words = (text) => [{ text }];
 
-  function answer(result, { ast } = {}) {
+  function answer(result) {
     const { kind, main = [], alt = [], complex = [], integer = [], conditions = [], free = [], when = [], sets } = result;
     const view = (state, lines, notes = [], more = []) => ({ state, main: lines, notes, alt: more });
     if (kind === 'empty' || (kind === 'value' && result.trivial)) return view('nothing', []);
@@ -119,8 +118,8 @@
     if (other.length) notes.push([{ text: 'при' }, between(other) || names(other)]);
 
     const roots = complex.length ? [flow(complex.map((s) => [solution(s)]))] : [];
-    const equation = !ast || (ast.t === 'rel' && ast.op === '=');
-    const truth = (yes) => (ast?.t === 'system' ? (yes ? 'Верно при любых значениях' : 'Нет решений') : `${equation ? 'Равенство' : 'Неравенство'} ${yes ? 'верно' : 'неверно'}`);
+    // Букв нет: 2 + 2 = 5, 3 > 2
+    const truth = (yes) => [{ text: yes ? 'Истина' : 'Ложь', tone: yes ? 'yes' : 'no' }];
 
     switch (kind) {
       case 'value': return view('answer', main.map((a) => [formula(a)]), notes, alt.length ? [flow(alt.map((a) => [formula(a)]))] : []);
@@ -131,11 +130,11 @@
       }
       case 'identity': {
         const unknown = result.variables || (result.variable ? [result.variable] : []);
-        if (!unknown.length) return view('answer', [words(truth(true))], notes);
+        if (!unknown.length) return view('answer', [truth(true)], notes);
         return view('answer', [[names(unknown), { text: unknown.length > 1 ? '— любые числа' : '— любое число' }], ...main.map(line)], notes);
       }
       case 'none':
-        if (!result.variable && !result.variables) return view('answer', [words(truth(false))]);
+        if (!result.variable && !result.variables) return view('answer', [truth(false)]);
         return view('answer', [words(complex.length || result.real ? 'Нет действительных решений' : 'Нет решений')], notes, roots);
       case 'undefined': return view('answer', [words(MESSAGES.undefined)], [], alt.length ? [flow(alt.map((a) => [formula(a)]))] : []);
       case 'failed':

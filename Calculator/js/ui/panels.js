@@ -22,7 +22,7 @@
       const card = button('past', '', () => { pick(entry); close(); });
       const line = make('div', 'past-line', render.formula(entry.rows, { mode: 'input', label: Calc.ui.answer.speak(ast) }));
       card.append(line);
-      try { card.append(...render.brief(entry.result, { ast })); } catch { return null; } // запись испорчена
+      try { card.append(...render.brief(entry.result)); } catch { return null; } // запись испорчена
       if (entry.angle === 'deg') card.append(make('div', 'past-note', 'в градусах'));
       const drop = button('past-drop', icons.sign('cross'), () => {
         const at = [...item.parentElement.children].indexOf(item), byKey = document.activeElement === drop;

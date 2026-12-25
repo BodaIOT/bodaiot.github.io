@@ -20,33 +20,35 @@
 @media (prefers-reduced-motion: reduce) { .math .m-caret { animation: none; } }
 
 /* Поле ввода */
-.math-field { overflow: auto; scrollbar-width: none; padding: 17px 48px 18px 12px; cursor: text; white-space: nowrap; line-height: 0; user-select: none; }
+.math-field { overflow: auto; scrollbar-width: none; padding: calc(17px * var(--scale, 1)) 48px calc(18px * var(--scale, 1)) var(--edge, 12px); cursor: text; white-space: nowrap; line-height: 0; user-select: none; }
 .math-field::-webkit-scrollbar { display: none; }
-.math-placeholder { display: inline-block; font-size: 18.33px; line-height: 22px; color: var(--placeholder); padding: 0 2px; background: linear-gradient(90deg, var(--text) 50%, transparent 50%) 0 100% / 4px 1px repeat-x; }
+.math-placeholder { display: inline-block; font-size: calc(18.33px * var(--scale, 1)); line-height: 1.2; color: var(--placeholder); padding: 0 2px; background: linear-gradient(90deg, var(--text) 50%, transparent 50%) 0 100% / 4px 1px repeat-x; }
 
 /* Пунктир между вводом и ответом */
 .math-divider { height: 1px; background: linear-gradient(90deg, var(--rule) 53%, transparent 53%) 0 0 / 3.75px 1px repeat-x; }
 
-/* Ответ: слева полоса акцентного цвета */
-.answer-answer, .answer-message { margin-top: 16px; border-left: 5.67px solid var(--accent-ui); padding: 1px 0; font-size: 21.5px; }
-.answer-line { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 3px 11px; line-height: 30px; }
+/* Ответ: слева полоса акцентного цвета. --scale — во сколько раз формулы крупнее, --edge — левое поле (app.css) */
+.answer-answer, .answer-message { margin-top: 16px; border-left: 5.67px solid var(--accent-ui); padding: 1px 0; font-size: calc(21.5px * var(--scale, 1)); }
+.answer-line { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 3px 11px 3px calc(var(--edge, 16.67px) - 5.67px); line-height: calc(30px * var(--scale, 1)); }
 .answer-line::-webkit-scrollbar { display: none; }
 .answer-line.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
 .answer-line .math { margin: 0 1px 0 0; }
 .answer-text { font-weight: 500; }
-.answer-message .answer-text { font-size: 18px; font-weight: 400; color: var(--text-soft); }
-.answer-note { font-size: 17.5px; color: var(--text-soft); }
+.answer-yes { color: var(--yes); }
+.answer-no { color: var(--no); }
+.answer-message .answer-text { font-size: calc(18px * var(--scale, 1)); font-weight: 400; color: var(--text-soft); }
+.answer-note { font-size: calc(17.5px * var(--scale, 1)); color: var(--text-soft); }
 .answer-note .answer-text, .answer-alt .answer-text { font-weight: 400; }
-.answer-caption { margin: 16px 0 7px; padding: 0 9px; font-size: 12.8px; line-height: 16px; font-weight: 400; color: var(--text-muted); }
-.answer-alt { font-size: 17.5px; color: var(--text-soft); }
+.answer-caption { margin: 16px 0 7px; padding: 0 9px 0 calc(var(--edge, 14.67px) - 5.67px); font-size: calc(12.8px * var(--small, 1)); line-height: 1.25; font-weight: 400; color: var(--text-muted); }
+.answer-alt { font-size: calc(17.5px * var(--scale, 1)); color: var(--text-soft); }
 
-.answer-warning { display: flex; align-items: center; gap: 9.5px; margin-top: 26px; padding: 0 16px; }
+.answer-warning { display: flex; align-items: center; gap: 9.5px; margin-top: 26px; padding: 0 16px 0 var(--edge, 16px); }
 .answer-sign { flex: none; }
 .sign-back { fill: var(--accent-ui); }
 .sign-mark { fill: var(--on-accent); }
-.answer-hint { margin: 0; font-size: 13px; line-height: 15.33px; color: var(--text-faint); }
+.answer-hint { margin: 0; font-size: calc(13px * var(--small, 1)); line-height: 1.18; color: var(--text-faint); }
 
-.answer-busy { margin-top: 28px; padding: 0 17px; }
+.answer-busy { margin-top: 28px; padding: 0 17px 0 var(--edge, 17px); }
 .answer-dots { display: inline-flex; gap: 6px; }
 .answer-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-faint); animation: busy 1.2s ease-in-out infinite; }
 .answer-dots i:nth-child(2) { animation-delay: .15s; }

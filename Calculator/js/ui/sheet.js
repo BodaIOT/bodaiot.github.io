@@ -1,42 +1,46 @@
 'use strict';
-// Панель поверх экрана: история и настройки открываются в ней.
+// Панель поверх экрана: история, настройки и выехавшее меню разделов.
 //
-//   const sheet = Calc.ui.sheet(host, views);      host — #app; views: { имя: { title, fill(place) } }
+//   const sheet = Calc.ui.sheet(host, views, close);      host — #app; views: { имя: { title, side, fill(place) } }
+//     side: 'left' — выезжает слева и не закрывает экран целиком (меню)
+//     close()  просьба закрыть: стрелка, Escape, нажатие мимо
 //     fill рисует содержимое: place = { body, extra } — тело и место для кнопки справа в шапке; может вернуть
 //     { escape() } — true, если Escape обработан внутри (закрыл подтверждение)
-//   sheet.open(name), sheet.close(), sheet.current   имя открытой панели или null
-//   sheet.refresh()                                  нарисовать содержимое заново (изменилось в другой вкладке)
+//   sheet.show(name, animated)   показать панель, null — убрать; открыть и закрыть просят у route.js
+//   sheet.current                имя открытой панели или null
+//   sheet.refresh()              нарисовать содержимое заново (изменилось в другой вкладке)
 //
 // Пока панель открыта, остальной экран inert, а нажатия клавиш дальше панели не идут: в редактор ничего не попадёт.
-// Жест и кнопка «назад»: открытие добавляет запись в историю браузера, и видно всегда то, что в ней сказано.
-// Поэтому «вперёд» и перезагрузка возвращают панель. Закрытие крестиком или Escape снимает запись через history.back(),
-// он срабатывает не сразу: leaving значит, что его popstate ещё не пришёл.
+// На телефоне панель закрывает экран, на широком стоит у края, остальное затемнено (.scrim): размеры в app.css.
+// Жест и кнопка «назад» описаны в route.js: он решает, какая панель открыта, здесь она только показывается.
 (function () {
-  const KEY = 'calculatorSheet', LEAVE = 170; // мс, как в app.css
+  const LEAVE = 170; // мс, как в app.css
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const FOCUSABLE = 'button:not([disabled]), input:not([disabled])';
+  const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), a[href]';
 
-  function sheet(host, views) {
-    let current = null, el = null, view = null, opener = null, leaving = false;
-    const marked = () => window.history.state?.[KEY];
-    const push = (name) => { try { window.history.pushState({ [KEY]: name }, ''); } catch { /* без жеста «назад» */ } };
+  function sheet(host, views, close) {
+    let current = null, el = null, scrim = null, view = null, opener = null;
 
-    function mount(name, animated = true) {
+    function mount(name, animated) {
       current = name;
       opener = document.activeElement?.matches?.('button:focus-visible') ? document.activeElement : null;
       el = document.createElement('section');
-      el.className = `sheet sheet-${name}`;
+      const left = views[name].side === 'left';
+      el.className = `sheet sheet-${name}${left ? ' sheet-left' : ''}`;
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
       el.setAttribute('aria-label', views[name].title);
       el.tabIndex = -1;
-      el.innerHTML = `<header class="header"><button type="button" class="header-button header-back" aria-label="Назад">${Calc.ui.icons.sign('left')}</button><h2></h2><div class="header-extra"></div></header><div class="sheet-body"></div>`;
+      el.innerHTML = `<header class="header"><button type="button" class="header-button header-back" aria-label="${left ? 'Закрыть меню' : 'Назад'}">${Calc.ui.icons.sign(left ? 'menu' : 'left')}</button><h2></h2><div class="header-extra"></div></header><div class="sheet-body"></div>`;
       el.querySelector('h2').textContent = views[name].title;
       el.querySelector('.header-back').addEventListener('click', close);
-      if (animated && !calm.matches) el.classList.add('entering');
+      scrim = document.createElement('div');
+      scrim.className = 'scrim';
+      scrim.addEventListener('click', close);
+      if (animated && !calm.matches) for (const part of [el, scrim]) part.classList.add('entering');
       fill();
-      for (const other of host.children) if (!other.classList.contains('sheet')) other.inert = true;
-      host.append(el);
+      for (const other of host.children) if (!other.matches('.sheet, .scrim')) other.inert = true;
+      host.append(scrim, el);
       el.focus({ preventScroll: true });
       document.addEventListener('keydown', keydown, true);
     }
@@ -47,37 +51,25 @@
       view = views[current].fill({ body, extra });
     }
     function unmount() {
-      const old = el;
+      const old = [el, scrim];
       document.removeEventListener('keydown', keydown, true);
-      for (const other of host.children) if (other !== old) other.inert = false;
-      current = el = view = null;
-      old.inert = true;
-      old.classList.replace('entering', 'leaving') || old.classList.add('leaving');
-      if (calm.matches) old.remove(); else setTimeout(() => old.remove(), LEAVE);
+      for (const other of host.children) if (!other.matches('.sheet, .scrim')) other.inert = false;
+      current = el = scrim = view = null;
+      for (const part of old) {
+        part.inert = true;
+        part.classList.remove('entering');
+        part.classList.add('leaving');
+        if (calm.matches) part.remove(); else setTimeout(() => part.remove(), LEAVE);
+      }
       opener?.focus();
       opener = null;
     }
 
-    function open(name) {
-      if (current) return;
-      mount(name);
-      if (!leaving) push(name);
+    function show(name, animated = true) {
+      if (name === current) return;
+      if (current) unmount();
+      if (name) mount(name, animated);
     }
-    function close() {
-      if (!current) return;
-      unmount();
-      if (marked() && !leaving) { leaving = true; window.history.back(); }
-    }
-    window.addEventListener('popstate', () => {
-      const name = marked();
-      if (leaving) {
-        leaving = false;
-        if (current && !name) push(current); // успели открыть снова
-        return;
-      }
-      if (current && current !== name) unmount();
-      if (!current && Object.hasOwn(views, name ?? '')) mount(name);
-    });
 
     function keydown(e) {
       e.stopPropagation();
@@ -93,8 +85,7 @@
       }
     }
 
-    if (Object.hasOwn(views, marked() ?? '')) mount(marked(), false);
-    return { open, close, refresh() { if (current) fill(); }, get current() { return current; } };
+    return { show, refresh() { if (current) fill(); }, get current() { return current; } };
   }
 
   Calc.ui.sheet = sheet;

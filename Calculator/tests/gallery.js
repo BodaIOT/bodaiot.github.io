@@ -48,12 +48,12 @@
     if (!solve || ed.isEmpty) return;
     make(card, 'div', 'math-divider');
     const { state, ast } = ed.read();
-    render.answer(make(card, 'div'), state === 'ready' ? Calc.engine.solve(ast) : { kind: state }, { ast });
+    render.answer(make(card, 'div'), state === 'ready' ? Calc.engine.solve(ast) : { kind: state });
   }
   function solved(cards, text) {
     const card = make(cards, 'div', 'card'), ast = parse(text);
     make(card, 'small', '', text);
-    render.answer(make(card, 'div'), Calc.engine.solve(ast), { ast });
+    render.answer(make(card, 'div'), Calc.engine.solve(ast));
   }
 
   const PARTS = {

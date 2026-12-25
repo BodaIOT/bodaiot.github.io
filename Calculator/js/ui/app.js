@@ -1,5 +1,5 @@
 'use strict';
-// Сборка экрана: редактор, поле ввода, расчёт, ответ, клавиатуры, история и настройки.
+// Сборка экрана: разделы и меню, редактор, поле ввода, расчёт, ответ, клавиатуры, история и настройки.
 (function () {
   const { render, keyboard, physical, prefs, store } = Calc.ui;
   const $ = (id) => document.getElementById(id);
@@ -25,14 +25,16 @@
     solve: Calc.engine.solve,
   });
   let kind = 'empty', warning = 0, keep = 0;
-  let last = null, wide = 0; // что нарисовано и при какой ширине
+  let last = null, drawn = ''; // результат на экране; при какой ширине и каком размере формул он нарисован
+  const metrics = () => `${entry.clientWidth} ${getComputedStyle(entry).getPropertyValue('--scale')}`;
   let solved = null; // ответ на экране: { rows, ast, result, angle }, пока не записан в историю
 
-  function show(result, ast) {
+  function show(result) {
     if (result.kind === 'empty' && kind === 'empty') return;
     kind = result.kind;
-    last = { result, ast };
-    render.answer(output, result, { ast });
+    last = result;
+    drawn = metrics();
+    render.answer(output, result);
     output.parentElement.scrollTop = 0;
   }
   function record() {
@@ -58,7 +60,7 @@
     runner.run(ast, { angle }, {
       busy: () => show({ kind: 'busy' }),
       done(result) {
-        show(result, ast);
+        show(result);
         solved = { rows, ast, result, angle };
         keep = setTimeout(record, KEEP);
       },
@@ -80,17 +82,39 @@
 
   // ---- Панели ----
   const history = Calc.ui.history(store);
-  const sheet = Calc.ui.sheet(app, Calc.ui.panels({
+  const upright = matchMedia('(orientation: portrait)'); // на горизонтальном экране меню и так сбоку
+  const go = (section) => route.go(section);
+  const sheet = Calc.ui.sheet(app, { ...Calc.ui.panels({
     history,
     prefs,
-    close: () => sheet.close(),
+    close: () => route.close(),
     pick(past) {
       record();
       ed.load(past.rows);
       if (past.angle) prefs.set({ angle: past.angle }); // ответ должен получиться тот же
       changed();
     },
-  }));
+  }), menu: Calc.ui.menu.panel({ go, current: () => route.now.section }) }, () => route.close());
+
+  // ---- Разделы ----
+  const menu = Calc.ui.menu($('menu'), { go });
+  const screens = Calc.ui.frames($('stage'), { calculator: $('section-calculator') });
+  const route = Calc.ui.route({
+    history: window.history,
+    location: window.location,
+    allowed: (name) => ['history', 'settings'].includes(name) || (name === 'menu' && upright.matches),
+    show({ section, overlay }, before) {
+      sheet.show(overlay, !!before);
+      if (section === before?.section) return;
+      kb?.release();
+      menu.mark(section);
+      screens.show(section);
+      const { title } = Calc.ui.sections.find((s) => s.id === section);
+      $('title').textContent = document.title = title;
+    },
+  });
+  window.addEventListener('popstate', route.popped);
+  upright.addEventListener?.('change', () => { if (route.now.overlay === 'menu') route.close(); });
   window.addEventListener('storage', (e) => {
     if (e.key !== null && e.key !== Calc.ui.storage.PREFIX + 'history') return;
     store.fresh('history');
@@ -98,12 +122,14 @@
   });
 
   // ---- Клавиатуры ----
-  const kb = keyboard($('keyboard'), {
+  let kb = null;
+  route.start();
+  kb = keyboard($('keyboard'), {
     host: app,
     run,
     action(name) {
       if (name === 'angle') prefs.set({ angle: prefs.value.angle === 'rad' ? 'deg' : 'rad' });
-      if (name === 'history') { record(); sheet.open('history'); } // решённое только что уже должно быть в списке
+      if (name === 'history') { record(); route.open('history'); } // решённое только что уже должно быть в списке
     },
   });
   kb.setAngle(prefs.value.angle);
@@ -115,13 +141,16 @@
 
   clear.innerHTML = Calc.ui.icons.sign('clear');
   $('settings').innerHTML = Calc.ui.icons.sign('gear');
-  $('settings').addEventListener('click', () => sheet.open('settings'));
+  $('settings').addEventListener('click', () => route.open('settings'));
+  $('menu-button').innerHTML = Calc.ui.icons.sign('menu');
+  $('menu-button').addEventListener('click', () => route.open('menu'));
   clear.addEventListener('click', () => { record(); run('clear'); });
   entry.addEventListener('cursormove', saveDraft);
 
   document.addEventListener('keydown', (e) => { // при открытой панели сюда ничего не доходит: см. sheet.js
+    if (route.now.section !== 'calculator') return; // в других разделах свои поля
     const what = physical(e), { menu, menuOwner } = kb;
-    const focused = document.activeElement?.closest?.('button');
+    const focused = document.activeElement?.closest?.('button, a');
     const press = e.key === 'Enter' || e.key === ' ';
     if (menu) { // в открытом меню стрелки выбирают пункт
       const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
@@ -146,9 +175,11 @@
     field = render.input($('field'), ed);
     changed();
     new ResizeObserver(() => { // поворот экрана: курсор остаётся на виду, длинный ответ подгоняется заново
+      if (!entry.clientWidth) return; // открыт другой раздел
       field.draw();
-      if (last && wide && wide !== entry.clientWidth) render.answer(output, last.result, { ast: last.ast });
-      wide = entry.clientWidth;
+      if (!last || drawn === metrics()) return;
+      drawn = metrics();
+      render.answer(output, last);
     }).observe(entry);
     app.classList.add('ready');
   });

@@ -132,6 +132,12 @@
     cross: path('M-12 -12L12 12M12 -12L-12 12', 5, ROUND),
     shift: path('M0 -22L22 1H11V20H-11V1H-22Z', 6, ROUND),
     gear,
+    menu: path('M-20 -13H20M-20 0H20M-20 13H20', 5.8, ROUND),
+    calculator: '<rect x="-20" y="-25" width="40" height="50" rx="7" fill="none" stroke="currentColor" stroke-width="5.6"/>' + path('M-9 -12.5H9', 5.6, ROUND)
+      + [1.5, 12.5].flatMap((y) => [-9.5, 0, 9.5].map((x) => `<circle cx="${x}" cy="${y}" r="3.1"/>`)).join(''),
+    prices: path('M-23 -18Q-23 -23 -18 -23H-1.5Q0.5 -23 2 -21.5L22 -1.5Q24.5 1 22 3.5L3.5 22Q1 24.5 -1.5 22L-21.5 2Q-23 0.5 -23 -1.5Z', 5.6, ROUND) + '<circle cx="-11" cy="-11" r="4"/>',
+    converter: path('M-22 -10H22M12 -20L22 -10L12 0M22 11H-22M-12 1L-22 11L-12 21', 5.6, ROUND),
+    currency: '<circle r="25" fill="none" stroke="currentColor" stroke-width="5.4"/>' + path('M-5 14V-13H3A7.5 7.5 0 0 1 3 2H-10M-10 8.5H3', 5, ROUND),
   };
 
   const svg = (w, h, inner, className) =>

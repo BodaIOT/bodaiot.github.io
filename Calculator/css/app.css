@@ -1,4 +1,5 @@
-/* Экран: шапка, ввод, ответ, клавиатура. Размеры сняты со скриншотов 360×780, дробные px это трети от их пикселей. */
+/* Экран: шапка, меню разделов, ввод, ответ, клавиатура. Размеры сняты со скриншотов 360×780, дробные px это трети
+   от их пикселей. На телефоне всё как на скриншотах; горизонтальный экран описан в конце файла. */
 
 :root {
   --unit: 1vh;
@@ -15,21 +16,22 @@
 }
 
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-body { position: fixed; inset: 0; background: var(--backdrop); -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { position: fixed; inset: 0; background: var(--page); -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 button { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; cursor: pointer; }
 [hidden] { display: none !important; }
 
 #app {
   position: relative; display: flex; flex-direction: column;
-  width: 100%; max-width: 480px; height: calc(100 * var(--unit)); margin: 0 auto;
+  width: 100%; height: calc(100 * var(--unit));
   background: var(--page); overflow: hidden;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-@media (min-width: 481px) { #app { box-shadow: 0 0 0 1px var(--key-gap), 0 0 40px var(--shadow); } }
+input, textarea { user-select: text; -webkit-user-select: text; } /* иначе Safari не даёт печатать */
+.stage, .section { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 
 /* Нажатие пальцем рамку не показывает, выбор клавишей Tab показывает */
 :focus { outline: none; }
-button:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: -3px; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: -3px; }
 
 .icon { display: block; flex: none; max-width: 100%; max-height: 100%; overflow: visible; fill: currentColor; font-family: "Roboto", sans-serif; text-anchor: middle; pointer-events: none; }
 .icon text { white-space: pre; }
@@ -42,6 +44,7 @@ button:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: -3px
 }
 .header h1 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--text-soft); }
 .header-button { position: absolute; right: 0; bottom: 0; width: 52px; height: calc(100% - env(safe-area-inset-top)); display: grid; place-items: center; touch-action: manipulation; }
+.header-menu { left: 0; right: auto; color: var(--text-soft); }
 
 /* ---- Ввод и ответ ---- */
 .work { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
@@ -63,10 +66,10 @@ button:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: -3px
 .panel { display: grid; grid-template-columns: repeat(6, 1fr); height: var(--panel); background: var(--key); border-radius: 18px 18px 0 0; overflow: hidden; }
 .panel-key { display: grid; place-items: center; height: calc(var(--panel) * .84); touch-action: none; border-radius: 12px; }
 .pages { position: relative; }
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9.33px; height: calc(var(--tabs) + 1px); margin-top: -1px; padding: 1px 4.67px calc(var(--tabs) * .21); background: var(--key); }
+.tabs { display: grid; grid-template-columns: repeat(var(--tabs-count, 4), 1fr); gap: 9.33px; height: calc(var(--tabs) + 1px); margin-top: -1px; padding: 1px 4.67px calc(var(--tabs) * .21); background: var(--key); }
 .tab { display: grid; place-items: center; min-width: 0; border: 1px solid var(--tab-border); border-radius: 99px; color: var(--text-soft); touch-action: none; }
 .tab[aria-selected="true"] { background: var(--tab-active); border-color: var(--tab-active); color: var(--tab-active-text); }
-.page { overflow: hidden; border-radius: 0 0 18px 18px; }
+.page { overflow: hidden; }
 .page-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .page-scroll::-webkit-scrollbar { display: none; }
 .grid { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-auto-rows: calc(var(--row) - var(--gap)); gap: var(--gap); padding: calc(var(--gap) / 2); }
@@ -104,8 +107,9 @@ button:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: -3px
 .popup-item .soft { color: var(--text-soft); }
 .popup-item.selected { background: var(--popup-selected); }
 
-/* ---- Панели истории и настроек ---- */
-.sheet { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; background: var(--page); }
+/* ---- Панели: история, настройки, выехавшее меню ---- */
+.scrim { position: absolute; inset: 0; z-index: 6; display: none; background: var(--scrim); }
+.sheet { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; background: var(--page); }
 .sheet.entering { animation: sheet-in .22s cubic-bezier(.2, .7, .3, 1); }
 .sheet.leaving { animation: sheet-out .17s ease-in forwards; pointer-events: none; }
 @keyframes sheet-in { from { opacity: 0; transform: translateX(36px); } }
@@ -149,11 +153,118 @@ button:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: -3px
 .segment { display: grid; place-items: center; height: 38px; padding: 0 6px; border: 1px solid var(--tab-border); border-radius: 99px; font-size: 14px; white-space: nowrap; color: var(--text-soft); }
 .choice-input:checked + .segment { background: var(--tab-active); border-color: var(--tab-active); color: var(--tab-active-text); }
 .swatches { display: grid; grid-template-columns: repeat(5, 48px); justify-content: space-between; row-gap: 6px; margin: 0 -8px; }
-@media (min-width: 460px) { .swatches { grid-template-columns: repeat(9, 48px); } }
+@media (min-width: 460px) and (max-width: 599px) { .swatches { grid-template-columns: repeat(9, 48px); } }
 .swatch-label { position: relative; width: 48px; height: 48px; display: grid; place-items: center; }
 /* Тонкая рамка: почти белый и почти чёрный круг видны на любом фоне */
 .swatch { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--swatch-edge); }
 .swatch.rainbow { background: conic-gradient(#e0433a, #e0a93a, #6bbf47, #3ab8c9, #4a63d8, #b346c4, #e0433a); }
 .choice-input:checked + .swatch, .chosen .swatch { outline: 2px solid var(--accent-ui); outline-offset: 3px; }
 .choice-input:focus-visible + .segment, .choice-input:focus-visible + .swatch { outline: 2px solid var(--text); outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .sheet.entering, .sheet.leaving { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sheet.entering, .sheet.leaving, .scrim.entering, .scrim.leaving { animation: none; } }
+
+/* Меню разделов: пункт — овал, открытый залит, как вкладки клавиатуры */
+.scrim.entering { animation: scrim-in .22s; }
+.scrim.leaving { animation: scrim-out .17s forwards; pointer-events: none; }
+@keyframes scrim-in { from { opacity: 0; } }
+@keyframes scrim-out { to { opacity: 0; } }
+.sheet-left { right: auto; width: min(290px, 84%); box-shadow: 0 0 24px var(--shadow-popup); }
+.scrim:has(+ .sheet-left) { display: block; }
+.sheet-left.entering { animation-name: menu-in; }
+.sheet-left.leaving { animation-name: menu-out; }
+@keyframes menu-in { from { transform: translateX(-105%); } }
+@keyframes menu-out { to { transform: translateX(-105%); } }
+.sheet-left .header { justify-items: start; padding-left: 60px; }
+.menu { display: none; }
+.menu-list { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px; }
+.menu-item { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 16px 0 12px; border-radius: 99px; font-size: 15px; font-weight: 500; color: var(--text-soft); text-decoration: none; touch-action: manipulation; -webkit-user-drag: none; }
+.menu-icon { display: grid; place-items: center; flex: none; }
+.menu-item:active { background: var(--key-digit); }
+@media (hover: hover) { .menu-item:hover { background: var(--key-digit); } }
+.menu-item[aria-current] { background: var(--tab-active); color: var(--tab-active-text); }
+
+/* Разделы, кроме калькулятора */
+.section-body { flex: 1 1 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+.section-column { width: 100%; max-width: 720px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+.section-column > .blank { flex: 1 1 auto; min-height: 0; }
+
+/* ---- Несколько групп клавиш рядом (класс many ставит keyboard.js) ----
+   Ряд панели общий: над первой группой действия, каждое над своей колонкой клавиш, над остальными название
+   или вкладки. --units — ширина всех групп в клавишах, --gutters — сколько промежутков между группами. */
+.keyboard { --gutter: 8px; }
+.many .panel { grid-template-columns: repeat(6, calc((100% - var(--gutters) * var(--gutter)) / var(--units))); }
+.many .panel-key { height: 100%; }
+.many .panel-key[aria-pressed="true"] { background: var(--tab-active); color: var(--tab-active-text); height: calc(var(--panel) * .72); margin: 0 6px; border-radius: 99px; align-self: center; }
+.many .pages { display: grid; grid-template-rows: var(--panel) auto; column-gap: var(--gutter); margin-top: calc(-1 * var(--panel)); pointer-events: none; }
+.many .pages > * { pointer-events: auto; }
+.many .page { grid-row: 2; }
+.many .tabs { grid-row: 1; align-self: center; width: 100%; height: calc(var(--panel) * .72); margin: 0; padding: 0 6px; background: none; }
+.many .page-letters .grid { grid-auto-rows: calc(var(--row) - var(--gap)); }
+.caption { grid-row: 1; align-self: center; text-align: center; font-size: 13px; line-height: 16px; font-weight: 500; color: var(--text-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* ---- Панели на широком экране: у правого края ---- */
+@media (min-width: 600px) {
+  .scrim { display: block; }
+  .sheet:not(.sheet-left) { left: auto; width: 420px; box-shadow: 0 0 24px var(--shadow-popup); }
+}
+
+/* ---- Горизонтальный экран: меню сбоку, всё от края до края ---- */
+@media (orientation: landscape) {
+  #app {
+    --row: clamp(30px, calc(6.6 * var(--unit) + 6px), 64px);
+    --panel: clamp(38px, calc(8.4 * var(--unit)), 60px);
+    --side: 84px;
+    display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr);
+  }
+  .header { grid-column: 1 / -1; }
+  .sheet .header { grid-column: auto; }
+  .header-menu { display: none; }
+  .header-button, .header-extra { margin-right: env(safe-area-inset-right); }
+  .stage { padding-right: env(safe-area-inset-right); }
+
+  /* Полоса: значок, под ним подпись */
+  .menu { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 6px; width: calc(var(--side) + env(safe-area-inset-left)); padding: 12px 4px 12px calc(4px + env(safe-area-inset-left)); background: var(--header); border-right: 1px solid var(--line); overflow: hidden auto; scrollbar-width: none; }
+  .menu::-webkit-scrollbar { display: none; }
+  .menu .menu-item { flex: none; flex-direction: column; justify-content: center; gap: 4px; height: 60px; padding: 0; border-radius: 12px; font-size: 11px; line-height: 14px; }
+  .menu .menu-icon { width: 56px; height: 32px; border-radius: 99px; }
+  .menu .menu-icon .icon { width: 26px; height: 26px; }
+  .menu .menu-item[aria-current] { background: none; color: var(--text); }
+  .menu .menu-item[aria-current] .menu-icon { background: var(--tab-active); color: var(--tab-active-text); }
+}
+
+/* Большой экран: меню с подписями рядом, формулы и рисунки клавиш крупнее */
+@media (orientation: landscape) and (min-height: 680px) and (min-width: 900px) {
+  .work { --scale: 1.25; --small: 1.12; --edge: 28px; }
+  .clear { right: 18px; top: 13px; }
+}
+@media (orientation: landscape) and (min-height: 600px) and (min-width: 1500px) {
+  #app { --side: 212px; }
+  .menu { gap: 4px; padding: 14px 10px; }
+  .menu .menu-item { flex-direction: row; justify-content: flex-start; gap: 12px; height: 48px; padding: 0 16px 0 12px; border-radius: 99px; font-size: 15px; }
+  .menu .menu-icon { width: auto; height: auto; }
+  .menu .menu-icon .icon { width: 30px; height: 30px; }
+  .menu .menu-item[aria-current] { background: var(--tab-active); color: var(--tab-active-text); }
+  .menu .menu-item[aria-current] .menu-icon { background: none; color: inherit; }
+}
+@media (orientation: landscape) and (min-height: 850px) and (min-width: 1500px) {
+  .work { --scale: 1.5; --small: 1.2; --edge: 32px; }
+  .key:not([aria-pressed]) .icon { width: 67.5px; height: 61.3px; }
+  .panel-key .icon { width: 33px; height: 33px; }
+  .caption { font-size: 14px; }
+}
+
+/* Повёрнутый телефон: меню из одних значков, ввод слева, ответ справа */
+@media (orientation: landscape) and (max-height: 480px) {
+  #app { --side: 56px; }
+  .menu { gap: 2px; padding-top: 6px; padding-bottom: 6px; }
+  .menu .menu-item { height: 44px; }
+  .menu .menu-icon { width: 44px; height: 34px; }
+  .menu-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sheet-left .menu-text { position: static; width: auto; height: auto; clip-path: none; }
+  .work { flex-direction: row; }
+  .entry { flex: 1 1 0; min-width: 0; max-height: none; }
+  .entry .math-field { flex: 1 1 auto; }
+  .work .math-divider { width: 1px; height: auto; background: linear-gradient(var(--rule) 53%, transparent 53%) 0 0 / 1px 3.75px repeat-y; }
+  .result { min-width: 0; }
+  .many .tabs { height: calc(var(--panel) * .8); }
+  .blank { padding-bottom: 24px; }
+}
