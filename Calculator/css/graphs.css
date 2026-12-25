@@ -110,6 +110,10 @@
 @media (orientation: landscape) and (max-height: 480px) {
   .graphs-side .tool-head { min-height: 44px; }
 }
+/* На телефоне при вводе поле маленькое: у края остаются масштаб и «Показать всё» */
+@media (max-width: 619px), (max-height: 480px) {
+  .graphs:has(.graphs-keyboard:not([hidden])) .graph-bar > :is(:nth-child(2), :nth-child(4)) { display: none; }
+}
 
 /* Кнопка под ответом калькулятора */
 .plot { display: flex; align-items: center; gap: 4px; height: 44px; margin: 10px 0 0 calc(var(--edge, 16.67px) - 8px); padding: 0 14px 0 8px; border-radius: 99px; font-size: 14px; color: var(--text-soft); touch-action: manipulation; }
