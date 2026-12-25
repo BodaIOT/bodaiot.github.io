@@ -450,6 +450,10 @@
         const got = main.filter((_, i) => when[i].every((q) => numeric.holds(q, env, options))).map((q) => numeric.value(q.r, env, options)).filter((x) => x !== undefined).sort((x, y) => x - y).filter((x, i, l) => !i || x - l[i - 1] > 1e-9);
         if (want.length !== got.length || want.some((x, i) => Math.abs(x - got[i]) > 2e-6 * Math.max(1, Math.abs(x)))) return null;
       }
+      if (when.every((c) => c.length === 1 && c[0].op === '=')) { // |x| + |y| = 0: параметр не свободен, ответ это точки
+        const points = main.map((q, i) => A.system([A.rel('=', node, forms.toAst(evaluate.tidy(evaluate.toValue(replace(q.r, { [param]: when[i][0].r }))))), when[i][0]]));
+        return result('solutions', { main: points.filter((q, i) => points.findIndex((o) => JSON.stringify(o) === JSON.stringify(q)) === i), variables: [node, other] });
+      }
       return result('solutions', { main, when, variable: node });
     } catch (e) { if (!soft(e)) throw e; }
     return null;
