@@ -74,4 +74,4 @@ module.exports.undefinedValues = [
   ['sqrt(-4)', '2*i'], ['sqrt(-8)', '2*sqrt(2)*i'], ['sqrt(-1)+1', '1+i'], ['(1+sqrt(-3))/2', '(1+sqrt(3)*i)/2'],
 ];
 // Считают следующие этапы или не считаем совсем
-module.exports.failed = ['i', 'i^2', 'x=1', 'x>1', 'x+y=1;x-y=2', 'diff(x^2,x)', 'int(x,x)+1', 'lim(x,x,0)', '9^9^9^9', '(10^30)!'];
+module.exports.failed = ['i', 'i^2', 'x>1', 'x+y=1;x-y=2', 'diff(x^2,x)', 'int(x,x)+1', 'lim(x,x,0)', '9^9^9^9', '(10^30)!'];

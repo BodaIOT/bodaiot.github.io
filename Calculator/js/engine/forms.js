@@ -3,6 +3,7 @@
 //
 //   forms.toAst(value, { decimal })  AST; decimal: коэффициенты конечными десятичными дробями, если это возможно
 //   forms.factored(value)            AST разложения на множители или null, если раскладывать нечего
+//   forms.factorPoly(P)              { c, m, sums: [[S, k], …] }: P = c·m·Π S^k для многочлена exact.js
 //   forms.numberForms(q)             смешанное число и десятичная запись для дроби { p, q }
 //   forms.decimal(q), forms.approx(x)  десятичная запись дроби и числа JS
 //   forms.scientific(sign, log10)    1,267651·10^30
@@ -367,5 +368,5 @@
   }
   const same = (a, b) => canon(a) === canon(b);
 
-  Calc.engine.forms = { toAst, factored, numberForms, decimal, approx, scientific, log10, mixed, dms, finite, same };
+  Calc.engine.forms = { toAst, factored, factorPoly, numberForms, decimal, approx, scientific, log10, mixed, dms, finite, same };
 })();

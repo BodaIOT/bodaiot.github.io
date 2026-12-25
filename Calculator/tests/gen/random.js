@@ -35,7 +35,9 @@ function check({ seed, count, make, test, show = (x) => print(x) }) {
   for (const s of seeds) {
     const task = make(rng(s));
     try { test(task); } catch (e) {
+      const at = e.stack.indexOf('\n    at ');
       e.message = `зерно ${s}, задача: ${show(task)}\n${e.message}`;
+      e.stack = e.message + (at < 0 ? '' : e.stack.slice(at)); // раннер печатает stack
       throw e;
     }
   }

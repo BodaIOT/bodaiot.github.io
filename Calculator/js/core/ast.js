@@ -30,7 +30,7 @@
   const ARH = HYP.map((f) => 'ar' + f);
   const FUNCTIONS = [...TRIG, ...ARC, ...HYP, ...ARH, 'ln', 'exp', 'sign'];
   const CONSTANTS = ['pi', 'e', 'inf', 'i'];
-  const RELATIONS = ['=', '<', '>', '<=', '>='];
+  const RELATIONS = ['=', '<', '>', '<=', '>=']; // знаки ввода; ≠ бывает только в ответах (условия, ОДЗ)
 
   // '1.5e-7' → '0.00000015'; '.5' → '0.5'; '5.' → '5'
   function decimal(text) {
@@ -96,7 +96,7 @@
     return r;
   }
   function rel(op, l, r) {
-    if (!RELATIONS.includes(op)) throw new TypeError('Нет отношения ' + op);
+    if (!RELATIONS.includes(op) && op !== '≠') throw new TypeError('Нет отношения ' + op);
     return { t: 'rel', op, l: node(l), r: node(r) };
   }
   const system = (rows) => ({ t: 'system', rows });

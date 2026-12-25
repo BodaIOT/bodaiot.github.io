@@ -351,6 +351,7 @@
       if (X.isFree(v) || X.sign(v) > 0) return trigGen(name, v);
       return X.sub(halfTurn(), trigGen(name, X.neg(v)));
     }
+    if (!X.isFree(v)) return X.sign(v) < 0 ? X.neg(trigGen(name, X.neg(v))) : trigGen(name, v); // −arcsin((√5 − 1)/2)
     return oddEven(name, v, (u) => trigGen(name, u));
   }
   function area(name, v) { // arsinh, arcosh…
@@ -566,5 +567,5 @@
     }
   }
 
-  Calc.engine.evaluate = { toValue, start, tidy, magnitude, power, log, Unsupported };
+  Calc.engine.evaluate = { toValue, start, tidy, magnitude, power, log, call, halfTurn, splitTurn, Unsupported };
 })();

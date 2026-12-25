@@ -109,6 +109,7 @@
   const powGen = (base, exp) => gen('w', key(base) + '^' + key(exp), { base, exp }, isFree(base) || isFree(exp));
   const polyGen = (kind, base) => gen(kind, pkey(base), { base }, pfree(base));
 
+  const refresh = () => { work = 0; }; // новый запас работы для следующего шага той же задачи
   function begin(options = {}) {
     work = 0;
     Object.assign(context, DEFAULTS, options);
@@ -736,7 +737,7 @@
   const gens = (v) => { const s = new Set(); for (const P of [v.n, v.d]) for (const t of P.values()) for (const f of t.m) s.add(f.g); return [...s]; };
 
   Calc.engine.exact = {
-    Undefined, TooBig, Unsure, context, begin, onReset: (f) => { resets.push(f); }, spend, MAX_BITS,
+    Undefined, TooBig, Unsure, context, begin, refresh, onReset: (f) => { resets.push(f); }, spend, MAX_BITS,
     Q, Q0, Q1, HALF, qadd, qsub, qneg, qmul, qdiv, qcmp, qeq, qfloor, qpowInt, gcd, lcm, bits, isOdd, isqrt, factorInt,
     prime, constGen, symGen, fnGen, powGen, genPow, genNonneg, gens,
     poly, genPoly, padd, pmul, pscale, polyPow, pconst, pkey, pfree, isNumeric, content, minv, mmul, sorted, cmpTerm, leadSign, onlyGen, ONE,

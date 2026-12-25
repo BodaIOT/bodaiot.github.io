@@ -557,6 +557,7 @@
     const same = l === r || near(Math.abs(l - r), Math.max(Math.abs(l), Math.abs(r)));
     switch (ast.op) {
       case '=': return same;
+      case '≠': return !same;
       case '<': return !same && l < r;
       case '>': return !same && l > r;
       case '<=': return same || l < r;

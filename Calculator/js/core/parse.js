@@ -19,7 +19,7 @@
 //   - log(x) десятичный, log(2, x) с основанием 2, root(3, x) = ∛x, abs(x) или |x|;
 //   - 5%, 5!, 30°15'20";  a!! отвергается: запись неоднозначна;
 //   - diff(f, x[, порядок]), int(f, x[, от, до]), lim(f, x, куда[, + или -]);
-//   - = < > <= >= (≤ ≥); система: строки через ; или с новой строки.
+//   - = < > <= >= (≤ ≥); ≠ встречается в ответах ядра; система: строки через ; или с новой строки.
 //
 // Режим nerdamer: имена целиком (v_x → x, v_x_1 → x₁, _n — свободное целое), log(x) это ln,
 // log(x, b), nthroot(x, n), asin → arcsin, limit/integrate/defint/diff, Inf, 1e-7.
@@ -92,7 +92,7 @@
       }
       if ((m = /^(?:<=|>=|==|=>)/.exec(rest))) { put(m[0] === '==' ? '=' : m[0], 2); continue; }
       const c = REPLACE[rest[0]] || rest[0];
-      if (!'+-*/÷^()|,;=<>!%°\'"'.includes(c) && c !== '<=' && c !== '>=' && !(nerd && '{}[]'.includes(c))) fail(`Неизвестный знак «${rest[0]}»`, pos);
+      if (!'+-*/÷^()|,;=≠<>!%°\'"'.includes(c) && c !== '<=' && c !== '>=' && !(nerd && '{}[]'.includes(c))) fail(`Неизвестный знак «${rest[0]}»`, pos);
       put(c, 1);
     }
     out.push({ k: 'end', pos: text.length });
@@ -139,7 +139,7 @@
 
     relation() {
       const l = this.sum();
-      if (!A.RELATIONS.includes(this.k)) return l;
+      if (!A.RELATIONS.includes(this.k) && this.k !== '≠') return l;
       const r = A.rel(this.next().k, l, this.sum());
       if (A.RELATIONS.includes(this.k)) fail('Двойные неравенства не поддерживаются', this.toks[this.p].pos);
       return r;
