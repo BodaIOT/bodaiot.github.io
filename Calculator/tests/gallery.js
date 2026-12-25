@@ -46,7 +46,6 @@
     for (const k of keys.split(' ').filter(Boolean)) ed.run(k);
     render.input(field, ed);
     if (!solve || ed.isEmpty) return;
-    make(card, 'div', 'math-divider');
     const { state, ast } = ed.read();
     render.answer(make(card, 'div'), state === 'ready' ? Calc.engine.solve(ast) : { kind: state });
   }

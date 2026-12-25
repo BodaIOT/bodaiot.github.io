@@ -11,8 +11,8 @@ const all = Object.values(keys.pages).flatMap((p) => p.rows.flat()).filter(Boole
 const each = (fn) => { for (const lang of i18n.langs) { i18n.use(lang); try { fn(lang); } finally { i18n.use('ru'); } } };
 
 test('у каждой клавиши, вкладки и действия есть название и описание', () => each((lang) => {
-  const states = [{}, { angle: 'deg' }, { upper: true }, { digits: true }];
-  for (const k of [...all, ...keys.tabs, ...keys.panel]) for (const state of states) {
+  const states = [{}, { angle: 'deg' }, { upper: true }];
+  for (const k of [...all, ...keys.tabs, ...keys.toggles, ...keys.panel]) for (const state of states) {
     const tip = tips.key(k, state), name = `${lang} ${k.id}`;
     for (const text of [tip.title, tip.text, k.label]) {
       assert.ok(text, name);

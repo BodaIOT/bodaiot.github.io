@@ -11,21 +11,20 @@
 .m-rule { fill: var(--rule); stroke: var(--rule); }
 .m-faint { fill: var(--text-faint); stroke: var(--text-faint); }
 .m-soft { fill: var(--text-muted); stroke: var(--text-muted); }
-.m-hole { fill: var(--slot); stroke: var(--slot); }
 .m-brace { fill: var(--brace); stroke: var(--brace); }
 .math text, .math rect { stroke: none; }
 .math .m-line { fill: none; }
 .math .m-caret { fill: var(--accent-ui); animation: caret 1.06s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .math .m-caret { animation: none; } }
 
 /* Поле ввода */
 .math-field { overflow: auto; scrollbar-width: none; padding: calc(17px * var(--scale, 1)) 48px calc(18px * var(--scale, 1)) var(--edge, 12px); cursor: text; white-space: nowrap; line-height: 0; user-select: none; }
 .math-field::-webkit-scrollbar { display: none; }
-.math-placeholder { display: inline-block; font-size: calc(18.33px * var(--scale, 1)); line-height: 1.2; color: var(--placeholder); padding: 0 2px; background: linear-gradient(90deg, var(--text) 50%, transparent 50%) 0 100% / 4px 1px repeat-x; }
+.math-placeholder { display: inline-block; font-size: calc(18.33px * var(--scale, 1)); line-height: 1.2; color: var(--placeholder); }
+/* Курсор в пустом поле: до первого знака формулы ещё нет, рисовать его негде */
+.math-placeholder::before { content: ""; display: inline-block; width: 2px; height: 1.2em; margin-right: 3px; vertical-align: bottom; background: var(--accent-ui); animation: caret 1.06s steps(1) infinite; }
 
-/* Пунктир между вводом и ответом */
-.math-divider { height: 1px; background: linear-gradient(90deg, var(--rule) 53%, transparent 53%) 0 0 / 3.75px 1px repeat-x; }
+@media (prefers-reduced-motion: reduce) { .math .m-caret, .math-placeholder::before { animation: none; } }
 
 /* Ответ: слева полоса акцентного цвета. --scale — во сколько раз формулы крупнее, --edge — левое поле (app.css) */
 .answer-answer, .answer-message { margin-top: 16px; border-left: 5.67px solid var(--accent-ui); padding: 1px 0; font-size: calc(21.5px * var(--scale, 1)); }

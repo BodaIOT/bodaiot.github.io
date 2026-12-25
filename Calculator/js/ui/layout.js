@@ -10,7 +10,7 @@
 //     ops    что нарисовать; y вниз, 0 — базовая линия первой строки:
 //            { k: 'text', x, y, s, v, c, it }   { k: 'bar', x, y, w, h, c } (y — середина)
 //            { k: 'path', d: [[команда, …числа]], w: толщина, c, cap, dash }   { k: 'caret', x, y, h }
-//            c — цвет: ink op rule soft faint hole brace
+//            c — цвет: ink op rule soft faint brace
 //     carets все места курсора: { path, pos, x, y, a, d }; lines — прямоугольники строк системы
 //   hit(box, x, y) → { path, pos }   ближайшее место курсора к точке (координаты те же)
 //
@@ -115,13 +115,12 @@
       return beside([0, bracket(l, h, s, true)], [0, inner], [0, bracket(r, h, s, false)]);
     }
 
-    // Пустое место: квадрат из точек; под курсором бледный пунктир с чёрным низом
+    // Пустое место: квадрат из точек; под курсором рамка пунктиром во всю высоту строки
     function hole(s, here) {
       const w = HOLE * s, b = box(w, ASC * s, DESC * s);
       if (here) {
         const top = -ASC * s + 0.5, bottom = DESC * s - 0.5, x = 0.5, r = w - 0.5;
-        b.ops.push(path([['M', x, bottom], ['L', x, top], ['L', r, top], ['L', r, bottom]], 1, 'hole', { dash: '2 2' }));
-        b.ops.push(path([['M', 0, bottom], ['L', w, bottom]], 1, 'ink', { dash: '2 2' }));
+        b.ops.push(path([['M', x, bottom], ['L', x, top], ['L', r, top], ['L', r, bottom], ['Z']], 1, 'soft', { dash: '2 2' }));
         return b;
       }
       const m = 0.05 * s, q = w - 2 * m, mid = -AXIS * s;
@@ -230,10 +229,7 @@
       // Пустые места, которые в дереве не записаны
       for (let i = 0; i <= n; i++) {
         const c = items[i], before = items[i - 1];
-        const here = i === pos;
-        if (!n || (before === '(' && c === ')') || (isPostfixAt(i) && F.baseStart(items, i) < 0)) holes[i] = hole(s, here);
-        else if (here && act && act.from === act.to && (!i || before === '(' || OPERATORS.has(before)) &&
-          (i === n || c === ')' || (OPERATORS.has(c) && c !== '-' && c !== '+'))) holes[i] = hole(s, true);
+        if (!n || (before === '(' && c === ')') || (isPostfixAt(i) && F.baseStart(items, i) < 0)) holes[i] = hole(s, i === pos);
       }
       function isPostfixAt(i) { return isStructure(items[i]) && F.POSTFIX.has(items[i].t); }
 
@@ -251,11 +247,11 @@
       function bracketAt(sign, inner) { return bracket(sign, half(inner, s), s); }
 
       const out = box(0, ASC * s, DESC * s);
-      let x = 0, run = null, left = 0;
+      let x = 0, run = null;
       for (let i = 0; i <= n; i++) {
         const empty = holes[i];
-        const loose = act && !holes[pos]; // поля и пунктир вокруг операнда; у пустого места своя рамка
-        if (loose && i === act.from) { left = x; x += ACTIVE; }
+        const loose = act && !holes[pos]; // поля вокруг операнда; у пустого места своя рамка
+        if (loose && i === act.from) x += ACTIVE;
         const mark = x;
         if (empty) { add(out, empty, x); x += empty.w; }
         if (where && editable) out.carets.push({ path: where, pos: i, x: empty ? mark + empty.w / 2 : mark, y: 0, a: ASC * s, d: DESC * s });
@@ -266,8 +262,6 @@
         }
         if (loose && i === act.to) {
           x += ACTIVE;
-          const y = extent(act.from, act.to).d - 0.5;
-          if (act.to > act.from) out.ops.push(path([['M', left, y], ['L', x, y]], 1, 'ink', { dash: '2 2' }));
         }
         if (i === n) break;
         const b = boxes[i];

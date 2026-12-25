@@ -109,6 +109,7 @@
     functions: tab('f(x)', -25, -8) + tab('e', 35.5, -8) + tab('log', -24, 28) + tab('ln', 40, 28),
     trig: tab('sin cos', 0, -5.5) + tab('tan cot', -1, 31.5),
     calculus: tab('lim', -30.5, -8.5, 34) + tab('dx', 33, -8.5, 34) + integral(-55, -2, -36, 37) + sigma(-25, 0, 0, 32, 4.4) + infinity(32, 19.5, 42, 25, 4.4),
+    letters: tab('abc', 0, 15, 46),
   };
 
   // ---- Панель и шапка ----
@@ -123,12 +124,12 @@
     return path(`M${out.join('L')}Z`, 5.6, ROUND) + '<circle r="8.4" fill="none" stroke="currentColor" stroke-width="5.6"/>';
   })();
   const SIGNS = {
-    abc: text('abc', 0, 17.5, 52), 123: text('123', 0, 17.5, 52),
     history: path('M-22.7 -25V-10.8H-8', 6.2, ROUND) + path('M-21.6 -11A24 24 0 1 1 -21.3 14.6', 6.2, ROUND) + path('M0.5 -6V3.5L6.2 9', 6.2, ROUND),
     left: path('M20 0H-20M-3 -17L-20 0L-3 17', 5.8, ROUND), right: path('M-20 0H20M3 -17L20 0L3 17', 5.8, ROUND),
     enter: path('M11 -20H25.5V2.7', 6, ' stroke-linecap="round"') + path('M25.5 2.7H-25M-8.5 -14.4L-25 2.7L-8.5 19.8', 6, ROUND),
     backspace: path('M-8 -20H17Q26 -20 26 -11V11Q26 20 17 20H-8Q-11.5 20 -14 17L-23.6 4.4Q-26.6 0 -23.6 -4.4L-14 -17Q-11.5 -20 -8 -20Z', 6) + path('M-5.5 -8.5L11.5 8.5M11.5 -8.5L-5.5 8.5', 6, ROUND),
     clear: '<circle r="22.5"/><path d="M-9.5 -9.5L9.5 9.5M9.5 -9.5L-9.5 9.5" class="cross"/>',
+    wipe: '<circle r="23" fill="none" stroke="currentColor" stroke-width="6"/>' + path('M-8.5 -8.5L8.5 8.5M8.5 -8.5L-8.5 8.5', 6, ROUND),
     cross: path('M-12 -12L12 12M12 -12L-12 12', 5, ROUND),
     plus: path('M-15 0H15M0 -15V15', 5.8, ROUND),
     swap: path('M-10 -22V22M-20 12L-10 22L0 12M10 22V-22M0 -12L10 -22L20 -12', 5.6, ROUND),

@@ -2,8 +2,7 @@
 // Что написать в подсказке к клавише. DOM здесь нет, показывает tooltip.js. Слова в js/i18n: keys, tabs, chrome, tip.
 //
 //   tips.of('chrome.menu')          { title, text, lines: [], more: '', off: '' }
-//   tips.key(клавиша, { angle, upper, digits })     клавиша из keys.js и состояние клавиатуры: режим углов, нажат ли Shift,
-//                                   вернёт ли кнопка abc цифры
+//   tips.key(клавиша, { angle, upper })     клавиша из keys.js и состояние клавиатуры: режим углов, нажат ли Shift
 //     lines   сначала определение, потом пример — { rows, label } для render.formula
 //     more    есть меню долгого нажатия        off   функция ещё не готова
 //
@@ -42,9 +41,9 @@
   function of(word, params) {
     return { title: t(`${word}.0`, params), text: t(`${word}.1`, params), lines: [], more: '', off: '' };
   }
-  function key(k, { angle = 'rad', upper = false, digits = false } = {}) {
+  function key(k, { angle = 'rad', upper = false } = {}) {
     if (upper && k.upper) return of('keys.capital', { name: k.upper });
-    const word = k.action === 'angle' ? `keys.angle-${angle}` : k.action === 'letters' && digits ? 'chrome.digits' : k.word;
+    const word = k.action === 'angle' ? `keys.angle-${angle}` : k.word;
     const tip = of(word, { name: k.name }), id = k.word.startsWith('keys.') ? k.id : '';
     if (Object.hasOwn(DEFINITIONS, id)) tip.lines.push(line([parse(DEFINITIONS[id])]));
     if (Object.hasOwn(EXAMPLES, id)) tip.lines.push(example(EXAMPLES[id], angle));

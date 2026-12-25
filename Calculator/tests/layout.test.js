@@ -62,11 +62,11 @@ test('тело lim и d/dx в скобках, только если это су�
 
 test('пустые места: активное с пунктиром, остальные из точек', () => {
   const dashes = (b) => b.ops.filter((o) => o.dash).map((o) => o.dash);
-  assert.deepEqual(dashes(draw(type('frac'))), ['2 2', '2 2', '1 1']);
-  assert.deepEqual(dashes(draw(type('x paren'))), ['2 2', '2 2']);
-  assert.deepEqual(dashes(draw(type('2 +'))), ['2 2', '2 2']);
-  assert.deepEqual(dashes(draw(type('pow'))), ['2 2', '2 2', '1 1'], 'нет основания');
-  assert.deepEqual(dashes(draw(type('x + 5'))), ['2 2'], 'только подчёркивание');
+  assert.deepEqual(dashes(draw(type('frac'))), ['2 2', '1 1']);
+  assert.deepEqual(dashes(draw(type('x paren'))), ['2 2']);
+  assert.deepEqual(dashes(draw(type('2 +'))), [], 'после знака только курсор');
+  assert.deepEqual(dashes(draw(type('pow'))), ['2 2', '1 1'], 'нет основания');
+  assert.deepEqual(dashes(draw(type('x + 5'))), [], 'под набранным черты нет');
   assert.deepEqual(dashes(draw(type('x = - 5 left left'))), [], 'перед знаком числа пустого места нет');
   assert.deepEqual(dashes(layout([['x'], []], {})), ['1 1'], 'пустая строка системы');
 });

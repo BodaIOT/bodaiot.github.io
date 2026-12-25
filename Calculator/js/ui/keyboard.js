@@ -1,16 +1,15 @@
 'use strict';
-// Экранная клавиатура: панель действий, вкладки, сетки клавиш, буквы, долгое нажатие.
+// Экранная клавиатура: ряд действий, вкладки, сетки клавиш, буквы, долгое нажатие.
 //
 //   const kb = Calc.ui.keyboard(el, { host, run, action });
 //     run(команда)     команда редактора      action('history')   действия панели, которые клавиатура сама не делает
 //     host             элемент, внутри которого показывается меню
 //   kb.setAngle('rad' | 'deg')   надпись на клавише rad; само переключение приходит как action('angle')
 //   kb.words()       сменился язык: подписи заново
-//   kb.show('main' | 'functions' | 'trig' | 'calculus' | 'letters')
 //   kb.release()     закрыть меню и прервать удержание: калькулятор уходит с экрана
 //   kb.menu          открытое меню (popup.js) или null: его слушает физическая клавиатура
 //
-// На широком экране группы клавиш стоят рядом: сколько и какие, решает groups.js, здесь только разметка (arrange).
+// На широком экране группы клавиш стоят рядом: какие, решает groups.js, здесь только разметка (arrange).
 //
 // КОГДА СРАБАТЫВАЕТ НАЖАТИЕ
 //   Обычная клавиша — сразу при касании. Клавиша с меню и клавиши прокручиваемой вкладки — когда палец отпущен,
@@ -18,36 +17,34 @@
 //   Click нужен только клавиатуре и скринридеру: у пальца и мыши всё сделано по pointer-событиям.
 (function () {
   const LONG = 350, REPEAT_AFTER = 420, REPEAT_EVERY = 65, FLASH = 90;
-  const WHOLE = 500; // с такой ширины вся тригонометрия видна без прокрутки и в одиночку
+  const WHOLE = 500; // с такой ширины и одна группа не листается вбок, а буквы стоят в четыре ряда
   const { keys, icons, popup, groups, tips, tooltip } = Calc.ui;
   const { t } = Calc.i18n;
 
   function keyboard(el, { host, run, action }) {
     const known = new Map(); // кнопка → клавиша из keys.js
-    let menu = null, menuOwner = null, page = 'main', lastTab = 'main', shift = false, angle = 'rad';
-    let count = 1, narrow = true; // групп рядом; тригонометрия листается вбок
+    let menu = null, menuOwner = null, shift = false, angle = 'rad';
+    let state = groups.START, plan = null, drawn = ''; // что выбрано, что из этого видно и по какой раскладке нарисовано
 
     const make = (tag, className, parent) => { const e = document.createElement(tag); e.className = className; parent?.append(e); return e; };
     function button(k, className, parent) {
       const b = make('button', className, parent);
       b.type = 'button';
       known.set(b, k);
-      tooltip.add(b, () => tips.key(k, state(k)));
+      tooltip.add(b, () => tips.key(k, now(k)));
       return b;
     }
     // Что сейчас значит клавиша: от этого зависят и подпись, и подсказка
-    const backToDigits = () => page === 'letters' && count < 2;
-    const state = (k) => ({ angle, upper: shift && !!k.upper, digits: backToDigits() });
+    const now = (k) => ({ angle, upper: shift && !!k.upper });
     function name(b, k) {
-      const special = (shift && k.upper) || k.action === 'angle' || k.action === 'letters';
-      b.setAttribute('aria-label', special ? tips.key(k, state(k)).title : k.label);
+      const special = (shift && k.upper) || k.action === 'angle';
+      b.setAttribute('aria-label', special ? tips.key(k, now(k)).title : k.label);
     }
     function words() {
       for (const [b, k] of known) name(b, k);
-      for (const k of keys.panel) if (k.caption) panelButtons[k.id].lastChild.textContent = t(k.caption);
       tabs.setAttribute('aria-label', t('app.layouts'));
       for (const id of Object.keys(grids)) {
-        const title = t(id === 'letters' ? 'app.letters' : `tabs.${id}.0`);
+        const title = t(`tabs.${id === 'full' ? 'main' : id}.0`);
         captions[id].textContent = title;
         grids[id].setAttribute('aria-label', title);
       }
@@ -56,13 +53,7 @@
 
     // ---- Разметка ----
     const panel = make('div', 'panel', el);
-    const panelButtons = {};
-    for (const k of keys.panel) {
-      const b = panelButtons[k.id] = button(k, 'panel-key', panel);
-      b.innerHTML = icons.sign(k.icon);
-      if (k.wide) b.classList.add('panel-wide');
-      if (k.caption) make('span', 'panel-text', b);
-    }
+    for (const k of keys.panel) button(k, 'panel-key', panel).innerHTML = icons.sign(k.icon);
     const body = make('div', 'pages', el);
     const tabs = make('div', 'tabs', body);
     tabs.setAttribute('role', 'tablist');
@@ -74,15 +65,21 @@
       b.setAttribute('aria-controls', `page-${k.id}`);
       b.innerHTML = icons.tab(k.id);
     }
+    const toggles = make('div', 'toggles', body), toggleButtons = {}; // дополнительный столбец
+    for (const k of keys.toggles) {
+      const b = toggleButtons[k.id] = button(k, 'tab', toggles);
+      b.setAttribute('aria-controls', `page-${k.id}`);
+      b.innerHTML = icons.tab(k.id);
+    }
     const grids = {}, captions = {};
-    for (const [id, layout] of Object.entries(keys.pages)) {
+    for (const [id, layout] of Object.entries({ full: keys.full, ...keys.pages })) {
       const caption = captions[id] = make('div', 'caption', body); // название группы, над которой нет вкладок
       caption.setAttribute('aria-hidden', 'true'); // то же сказано в aria-label группы
       const frame = grids[id] = make('div', `page page-${id}`, body);
       frame.id = `page-${id}`;
       if (layout.scroll) { // у мыши нет жеста вбок, колесо прокручивает
         frame.addEventListener('wheel', (e) => {
-          if (!narrow || e.deltaX || e.shiftKey) return;
+          if (!frame.classList.contains('page-scroll') || e.deltaX || e.shiftKey) return;
           frame.scrollLeft += e.deltaY;
           e.preventDefault();
         }, { passive: false });
@@ -109,53 +106,49 @@
       if (k.upper) name(b, k);
     }
 
-    function show(id) {
-      page = id;
-      const letters = id === 'letters';
-      if (!letters) lastTab = id;
+    function choose(id) {
+      state = groups.choose(state, id, plan);
       arrange();
     }
     // Расставить группы: какие видны, в каких колонках и что над ними
     function arrange() {
-      const { columns, tabs: names, tab, letters } = groups.plan(count, { page, slot: lastTab }), many = count > 1;
-      el.classList.toggle('many', many);
-      el.classList.toggle('two-groups', count === 2); // вкладки начинаются сразу за действиями: место «Стереть» отнимаем у них
-      el.style.setProperty('--units', groups.unitsOf(count));
-      el.style.setProperty('--gutters', count - 1);
-      body.style.gridTemplateColumns = many ? columns.map((c) => `minmax(0, ${c.units}fr)`).join(' ') : '';
+      const width = el.clientWidth;
+      if (!width && plan) return; // открыт другой раздел
+      plan = groups.plan(width, state);
+      const { single, columns, units, tabs: names, tab, tabsAt } = plan, narrow = single && width < WHOLE, last = columns.length - 1;
+      const now = JSON.stringify([plan, narrow, state.extra]);
+      if (now === drawn) return;
+      drawn = now;
+      el.classList.toggle('many', !single);
+      el.style.setProperty('--units', units);
+      el.style.setProperty('--gutters', last);
+      body.style.gridTemplateColumns = single ? '' : columns.map((c) => `minmax(0, ${c.units}fr)`).join(' ');
       for (const [id, frame] of Object.entries(grids)) {
-        const at = columns.findIndex((c) => c.id === id), tabbed = names.includes(id);
+        const at = columns.findIndex((c) => c.id === id);
         frame.hidden = at < 0;
         frame.style.gridColumn = captions[id].style.gridColumn = String(at + 1);
-        captions[id].hidden = !many || at < 1 || (at === columns.length - 1 && names.length > 0);
-        frame.setAttribute('role', tabbed ? 'tabpanel' : 'group');
+        captions[id].hidden = single || at < 1 || at === tabsAt;
+        captions[id].classList.toggle('by-toggles', at === last);
+        frame.setAttribute('role', names.includes(id) ? 'tabpanel' : 'group');
       }
       tabs.hidden = !names.length;
-      tabs.style.gridColumn = String(columns.length);
+      tabs.style.gridColumn = String(tabsAt + 1);
       tabs.style.setProperty('--tabs-count', names.length);
+      tabs.classList.toggle('by-toggles', !single && tabsAt === last);
       for (const [id, b] of Object.entries(tabButtons)) {
         b.hidden = !names.includes(id);
         b.setAttribute('aria-selected', String(id === tab));
       }
-      narrow = !many && el.clientWidth < WHOLE;
+      toggles.hidden = single;
+      toggles.style.gridColumn = String(last + 1);
+      for (const [id, b] of Object.entries(toggleButtons)) b.setAttribute('aria-pressed', String(id === state.extra));
       grids.trig.classList.toggle('page-scroll', narrow);
       for (const b of grids.trig.querySelectorAll('button')) if (narrow) b.dataset.scroll = ''; else delete b.dataset.scroll;
-      // Рядом с другими группами у букв четыре ряда, как у всех, в одиночку пять
-      const { columns: across, span, wide } = keys.pages.letters, own = many ? wide.span : span;
-      grids.letters.firstChild.style.setProperty('--columns', many ? wide.columns : across);
+      // На телефоне букв семь в ряд, пять рядов; где шире — четыре ряда, как у всех
+      const { columns: across, span, wide } = keys.pages.letters, own = narrow ? span : wide.span;
+      grids.letters.classList.toggle('five-rows', narrow);
+      grids.letters.firstChild.style.setProperty('--columns', narrow ? across : wide.columns);
       for (const b of grids.letters.querySelectorAll('button')) b.style.gridColumn = `span ${own(known.get(b))}`;
-      // Одна группа: кнопка меняет буквы на цифры. Несколько: цифры и так на виду, кнопка просто нажата
-      panelButtons.letters.innerHTML = icons.sign(letters && !many ? '123' : 'abc');
-      name(panelButtons.letters, known.get(panelButtons.letters));
-      if (many) panelButtons.letters.setAttribute('aria-pressed', String(letters)); else panelButtons.letters.removeAttribute('aria-pressed');
-    }
-    function resize() {
-      const width = el.clientWidth;
-      if (!width) return; // открыт другой раздел
-      const next = groups.fit(width);
-      if (next === count && narrow === (next === 1 && width < WHOLE)) return;
-      count = next;
-      arrange();
     }
     function setShift(on) {
       shift = on;
@@ -175,8 +168,7 @@
 
     // ---- Нажатие ----
     function fire(k) {
-      if (k.tab) return show(k.tab);
-      if (k.action === 'letters') return show(page === 'letters' ? lastTab : 'letters');
+      if (k.tab) return choose(k.tab);
       if (k.action === 'shift') return setShift(!shift);
       if (k.action) return action(k.action);
       if (k.off && !(shift && k.upper)) return undefined;
@@ -302,13 +294,12 @@
       if (!touches.size && !menu && e.button !== 2 && known.get(b)?.menu) openMenu(b, known.get(b));
     });
 
-    count = groups.fit(el.clientWidth);
-    show('main');
-    new ResizeObserver(resize).observe(el);
+    arrange();
+    new ResizeObserver(arrange).observe(el);
     setShift(false);
     setAngle('rad');
     words();
-    return { show, setAngle, words, release, get menu() { return menu; }, get menuOwner() { return menuOwner; } };
+    return { setAngle, words, release, get menu() { return menu; }, get menuOwner() { return menuOwner; } };
   }
 
   Calc.ui.keyboard = keyboard;

@@ -9,55 +9,77 @@ const { groups, keys, route, sections, sectionOf, addressOf, icons, settings } =
 
 // ---- Группы клавиш ----
 
-test('сколько групп помещается', () => {
+const { START, ORDER, TABS, EXTRAS, UNITS, GUTTER, NARROWEST } = groups;
+const STATES = ['main', ...TABS].flatMap((page) => TABS.flatMap((slot) => [null, ...EXTRAS].map((extra) => ({ page, slot, extra }))));
+const shownAt = (width, state) => groups.plan(width, { ...START, ...state }).columns.map((c) => c.id).join(' ');
+const keyWidth = (width, { columns, units }) => (width - GUTTER * (columns.length - 1)) / units;
+
+test('что видно на разных экранах', () => {
   // ширина клавиатуры = экран минус меню сбоку: 212, 84 или 56 px (app.css)
-  for (const [width, want, about] of [
-    [320, 1, '320×568'], [360, 1, '360×780'], [480, 1, '480×780'], [740 - 56, 2, '740×360'], [640 - 56, 2, '640×360'], [568 - 56, 1, '568×320'],
-    [768, 2, '768×1024'], [1024 - 84, 3, '1024×600'], [1366 - 84, 4, '1366×768'], [1920 - 212, 4, '1920×1080'], [3840 - 212, 4, '3840×2160'],
-  ]) assert.equal(groups.fit(width), want, about);
-  for (let w = 200, before = 1; w < 3000; w++) { // шире — не меньше групп
-    const now = groups.fit(w);
-    assert.ok(now >= before, String(w));
-    before = now;
+  for (const [width, about, plain, calculus, letters] of [
+    [320, '320×568', 'main', 'calculus', 'letters'], [360, '360×780', 'main', 'calculus', 'letters'], [480, '480×780', 'main', 'calculus', 'letters'],
+    [568 - 56, '568×320', 'main', 'calculus', 'letters'],
+    [640 - 56, '640×360', 'main functions', 'main calculus', 'main letters'], [740 - 56, '740×360', 'main functions', 'main calculus', 'main letters'],
+    [768, '768×1024', 'main functions', 'main calculus', 'main letters'],
+    [1024 - 84, '1024×600', 'full functions', 'main functions calculus', 'main functions letters'],
+    [1366 - 84, '1366×768', 'full functions trig', 'main functions trig calculus', 'main functions trig letters'],
+    [1920 - 212, '1920×1080', 'full functions trig', 'full functions trig calculus', 'full functions trig letters'],
+  ]) {
+    assert.equal(shownAt(width), plain, about);
+    assert.equal(shownAt(width, { extra: 'calculus' }), calculus, about);
+    assert.equal(shownAt(width, { extra: 'letters' }), letters, about);
   }
+  assert.equal(shownAt(684, { slot: 'trig' }), 'main trig');
+  assert.equal(shownAt(940, { slot: 'trig', extra: 'letters' }), 'main trig letters');
 });
 
-test('клавиши не уже 44 px, когда групп несколько', () => {
-  for (let w = 300; w < 2600; w += 7) {
-    const count = groups.fit(w);
-    if (count > 1) assert.ok((w - groups.GUTTER * (count - 1)) / groups.unitsOf(count) >= 44, String(w));
-  }
-});
-
-test('состав групп: цифры всегда на месте, видно всё или есть вкладка', () => {
-  assert.deepEqual(groups.ORDER, keys.tabs.map((t) => t.id));
-  for (const count of [1, 2, 3, 4]) {
-    for (const page of [...groups.ORDER, 'letters']) {
-      for (const slot of groups.ORDER) {
-        const { columns, tabs, tab, letters } = groups.plan(count, { page, slot }), ids = columns.map((c) => c.id), name = `${count} ${page} ${slot}`;
-        assert.equal(columns.length, count, name);
-        assert.equal(new Set(ids).size, count, name);
-        assert.ok(ids.includes(page), name); // выбранное видно всегда
-        assert.equal(letters, page === 'letters');
-        if (count > 1) assert.equal(ids[0], 'main', name);
-        if (count > 1) assert.equal(columns.reduce((n, c) => n + c.units, 0), groups.unitsOf(count), name); // ширина не прыгает
-        if (!letters) for (const id of groups.ORDER) assert.ok(ids.includes(id) || tabs.includes(id), `${name}: до ${id} не добраться`);
-        assert.equal(tab, letters || count === 4 ? null : ids.at(-1), name);
-      }
+test('при любой ширине: клавиши не уже 44 px, выбранное видно, до остального одно нажатие', () => {
+  for (const id of [...ORDER]) assert.equal(UNITS[id], id === 'letters' ? 7 : keys.pages[id].columns, id);
+  assert.equal(UNITS.full, keys.full.columns);
+  assert.deepEqual(ORDER, keys.tabs.map((t) => t.id));
+  assert.deepEqual(EXTRAS, keys.toggles.map((t) => t.id));
+  for (let width = 280; width < 2600; width += 3) for (const state of STATES) {
+    const plan = groups.plan(width, state), ids = plan.columns.map((c) => c.id), name = `${width} ${JSON.stringify(state)}: ${ids}`;
+    assert.equal(new Set(ids).size, ids.length, name);
+    assert.equal(plan.units, plan.columns.reduce((n, c) => n + c.units, 0), name);
+    if (!plan.single) {
+      assert.ok(keyWidth(width, plan) >= NARROWEST, name);
+      assert.ok(ids[0] === 'full' || ids[0] === 'main', name); // цифры всегда под рукой
+      assert.ok(!plan.tabs.length || (plan.tabsAt > 0 && plan.tabsAt < ids.length), name);
+      assert.ok(plan.tab === null || ids[plan.tabsAt] === plan.tab, name);
+    }
+    if (state.extra) assert.ok(ids.includes(state.extra), name);
+    for (const id of ORDER) {
+      if (ids.includes(id) || (id === 'main' && ids.includes('full'))) continue;
+      const next = groups.choose(state, id, plan);
+      assert.ok(plan.tabs.includes(id) || EXTRAS.includes(id), `${name}: нет кнопки для ${id}`);
+      assert.ok(groups.plan(width, next).columns.some((c) => c.id === id), `${name}: ${id} не открылась`);
     }
   }
-  const ids = (count, page, slot) => groups.plan(count, { page, slot }).columns.map((c) => c.id).join(' ');
-  assert.equal(ids(4, 'main'), 'main functions trig calculus');
-  assert.equal(ids(4, 'letters', 'main'), 'main functions letters calculus');
-  assert.equal(ids(3, 'main'), 'main functions trig');
-  assert.equal(ids(3, 'calculus'), 'main functions calculus');
-  assert.equal(ids(3, 'letters', 'calculus'), 'main functions letters');
-  assert.equal(ids(2, 'main'), 'main functions');
-  assert.equal(ids(2, 'trig'), 'main trig');
 });
 
-test('поворот телефона туда и обратно не теряет вкладку', () => {
-  for (const page of [...groups.ORDER, 'letters']) assert.equal(groups.plan(1, { page, slot: 'trig' }).columns[0].id, page);
+test('дополнительный столбец: открыть, переключить, спрятать; остальное не меняется', () => {
+  for (const width of [684, 768, 940, 1282, 1708]) for (const slot of TABS) {
+    const press = (state, id) => groups.choose(state, id, groups.plan(width, state)), start = { ...START, slot };
+    const one = press(start, 'calculus'), two = press(one, 'letters');
+    assert.deepEqual([one.extra, two.extra], ['calculus', 'letters']);
+    assert.deepEqual(press(two, 'letters'), start);
+  }
+  const at = (width, state, id) => groups.choose({ ...START, ...state }, id, groups.plan(width, { ...START, ...state })).extra;
+  assert.equal(at(684, { extra: 'letters' }, 'trig'), null, 'столбец стоял на месте тригонометрии');
+  assert.equal(at(940, { extra: 'letters' }, 'trig'), 'letters', 'места хватает обоим');
+  assert.equal(at(360, { extra: 'letters' }, 'letters'), 'letters', 'на телефоне это вкладка, она не выключается');
+  assert.equal(at(360, { extra: 'letters' }, 'main'), null);
+});
+
+test('поворот и изменение размера не теряют вкладку и столбец', () => {
+  for (const id of ORDER) {
+    const state = groups.choose(START, id, groups.plan(360, START));
+    assert.equal(groups.plan(360, state).tab, id);
+    assert.ok(id === 'main' || shownAt(684, state).includes(id), id); // повернули: выбранное на виду
+  }
+  const wide = groups.choose(START, 'letters', groups.plan(1282, START));
+  assert.equal(groups.plan(360, wide).tab, 'letters');
 });
 
 test('буквы рядом с другими группами: четыре полных ряда', () => {

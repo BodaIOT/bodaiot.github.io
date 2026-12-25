@@ -4,8 +4,8 @@ Calc.i18n.words.en = {
   sections: { calculator: 'Calculator', prices: 'Price comparison', converter: 'Converter', currency: 'Currencies' },
 
   app: {
-    menu: 'Sections', settings: 'Settings', history: 'History', clear: 'Clear input', wipe: 'Clear', closeMenu: 'Close menu', back: 'Back',
-    placeholder: 'Type a math problem…', unfinished: 'Unfinished expression', layouts: 'Keyboard layouts', letters: 'Letters',
+    menu: 'Sections', settings: 'Settings', history: 'History', clear: 'Clear input', closeMenu: 'Close menu', back: 'Back',
+    placeholder: 'Type a math problem…', unfinished: 'Unfinished expression', layouts: 'Keyboard layouts',
   },
 
   answer: {
@@ -46,8 +46,6 @@ Calc.i18n.words.en = {
     prices: ['Price comparison', 'Shows which item is the better deal when package sizes differ.'],
     converter: ['Converter', 'Length, mass, time, temperature and more.'],
     currency: ['Currencies', 'Conversion at the Bank of Russia rates.'],
-    letters: ['Letters', 'The Latin alphabet and some Greek letters.'],
-    digits: ['Digits', 'Go back from letters to digits and functions.'],
     history: ['History', 'Solved problems: bring any of them back.'],
     left: ['Cursor left', 'Steps into fractions, powers and roots. Hold to keep moving.'],
     right: ['Cursor right', 'Steps out of a fraction, power or root. Hold to keep moving.'],
@@ -60,6 +58,7 @@ Calc.i18n.words.en = {
     functions: ['Functions', 'Absolute value, logarithms, factorial and the number e.'],
     trig: ['Trigonometry', 'Sine, cosine, inverse and hyperbolic functions, degrees.'],
     calculus: ['Calculus', 'Limits, derivatives and integrals. They aren’t ready yet.'],
+    letters: ['Letters', 'The Latin alphabet and some Greek letters.'],
   },
   keys: {
     digit: ['Digit {name}', 'You can also type it on a regular keyboard.'],

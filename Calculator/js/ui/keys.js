@@ -2,15 +2,16 @@
 // Раскладки клавиатуры: что на какой клавише. Только данные, DOM здесь нет. Состав описан в docs/UI.md.
 //
 //   keys.pages    { main, functions, trig, calculus, letters } → { columns, rows: [[клавиша, …], …] }
-//   keys.tabs     вкладки по порядку           keys.panel   панель действий
+//   keys.full     основные действия целиком, без меню: для широкого экрана
+//   keys.tabs     вкладки по порядку           keys.toggles   переключатели дополнительного столбца
+//   keys.panel    ряд действий
 //   Клавиша: { id, icon, run, word, label }    run — команда редактора (Calc.editor.commands)
 //     word, name         где лежат название и описание: 'keys.sin'; name подставляется в общее ('keys.letter', 'x')
 //     label              название на нынешнем языке; описание, пример и всё остальное — tips.js
 //     menu: [пункт, …]   долгое нажатие; пункт устроен так же, первый совпадает с коротким нажатием
-//     action             вместо run: действие экрана ('angle' переключает rad/deg, 'shift', 'letters', 'history')
+//     action             вместо run: действие экрана ('angle' переключает rad/deg, 'shift', 'history', 'clear')
 //     onClick            срабатывает по click, а не при касании: открывает панель, и отпускание не должно нажать то, что в ней
 //     off: true          серая, не нажимается        digit: true   серый фон
-//     wide: true         только когда рядом несколько групп; caption — ключ видимой подписи
 //     repeat: true       удержание повторяет         upper         команда при нажатом Shift
 //   Пустая клетка: null.
 (function () {
@@ -45,6 +46,19 @@
       [more(key('π', 'π'), key('π/2', 'pi/2'), key('π/3', 'pi/3'), key('π/4', 'pi/4'),
         key('π/6', 'pi/6'), key('2π', '2pi')),
         key('%', '%'), digit('0'), key(',', '.', { decimal: true }), key('=', '='), key('+', '+')],
+    ],
+  };
+
+  // Те же клавиши, но каждый пункт меню стоит отдельно: 24 + 19 = 43 клавиши, одна клетка пустая
+  const [[paren, compare, , , , divide], [frac, roots, , , , times], [powers, unknowns, , , , minus], [pi, percent, zero, comma, equals, plus]] = main.rows;
+  const digits = (row) => main.rows[row].filter((k) => k.digit);
+  const full = {
+    columns: 11,
+    rows: [
+      [...paren.menu, ...compare.menu, ...digits(0), divide],
+      [...powers.menu, ...roots.menu, null, ...digits(1), times],
+      [...frac.menu, ...unknowns.menu, ...digits(2), minus],
+      [...pi.menu, percent, zero, comma, equals, plus],
     ],
   };
 
@@ -93,17 +107,18 @@
     rows: [latin.slice(0, 7), latin.slice(7, 14), latin.slice(14, 21),
       [...latin.slice(21), named({ id: 'shift', icon: 'shift', action: 'shift', word: 'keys.shift' })], greek],
     span: (k) => (k.id === 'shift' ? 12 : greek.includes(k) ? 7 : 6),
-    wide: { columns: 18, span: (k) => (greek.includes(k) ? 3 : 2) }, // рядом с другими группами: 9 + 9 + 9 + 6 клавиш
+    wide: { columns: 18, span: (k) => (greek.includes(k) ? 3 : 2) }, // не на телефоне: 9 + 9 + 9 + 6 клавиш
   };
 
-  const tabs = ['main', 'functions', 'trig', 'calculus'].map((id) => named({ id, word: `tabs.${id}`, tab: id }));
+  const tab = (id) => named({ id, word: `tabs.${id}`, tab: id });
+  const tabs = ['main', 'functions', 'trig', 'calculus', 'letters'].map(tab), toggles = ['calculus', 'letters'].map(tab);
   const command = (id, more) => named({ id, icon: id, word: `chrome.${id}`, ...more });
   const panel = [
-    command('letters', { icon: 'abc', action: 'letters' }), command('history', { action: 'history', onClick: true }),
+    command('history', { action: 'history', onClick: true }),
     command('left', { run: 'left', repeat: true }), command('right', { run: 'right', repeat: true }),
     command('enter', { run: 'enter' }), command('backspace', { run: 'backspace', repeat: true }),
-    command('wipe', { icon: 'clear', action: 'clear', caption: 'app.wipe', wide: true }),
+    command('wipe', { action: 'clear' }),
   ];
 
-  Calc.ui.keys = { CALCULUS, pages: { main, functions, trig, calculus: calculusPage, letters }, tabs, panel };
+  Calc.ui.keys = { CALCULUS, pages: { main, functions, trig, calculus: calculusPage, letters }, full, tabs, toggles, panel };
 })();

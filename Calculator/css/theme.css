@@ -54,7 +54,6 @@
   --placeholder: #bdbdbd;
   --text-faint: #ababab;         /* знаки в главном ответе, подсказка */
   --operator: #8a8a8a;           /* знаки во вводе */
-  --slot: #dcdcdc;               /* рамка пустого места под курсором */
   --brace: #d7d7d7;              /* скобка системы */
   --on-accent: #ffffff;
   --swatch-edge: rgb(0 0 0 / 22%);
@@ -91,7 +90,6 @@
   --placeholder: #77777f;
   --text-faint: #85858d;
   --operator: #a0a0a7;
-  --slot: #4a4a52;
   --brace: #55555d;
   --on-accent: #121214;
   --swatch-edge: rgb(255 255 255 / 34%);
