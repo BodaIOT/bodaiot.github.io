@@ -16,13 +16,15 @@
   const { ast: A } = Calc.core;
   const LIMIT = 100, LINES = 8; // записей; решений в одной записи
   const UNSOLVED = 'unsolved'; // стёрто без ответа
-  const KINDS = [UNSOLVED, 'value', 'solutions', 'intervals', 'identity', 'none', 'undefined'];
+  const KINDS = [UNSOLVED, 'value', 'solutions', 'intervals', 'identity', 'none', 'undefined', 'cases', 'endless'];
 
   const angular = (ast) => A.some(ast, (n) => n.t === 'deg' || (n.t === 'fn' && (A.TRIG.includes(n.name) || A.ARC.includes(n.name))));
   const isList = (v) => v === undefined || Array.isArray(v);
+  // Ответ, который можно нарисовать; у разбора случаев внутри каждого случая свой ответ
+  const sound = (r, inner = false) => !!r && KINDS.includes(r.kind) && ['main', 'integer', 'conditions', 'free', 'variables', 'when', 'spread'].every((k) => isList(r[k])) && (r.when || []).every(Array.isArray)
+    && (r.kind !== 'cases' || (!inner && Array.isArray(r.cases) && r.cases.length > 0 && r.cases.every((c) => Array.isArray(c?.on) && c.on.length > 0 && sound(c.result, true))));
   const good = (e) => !!e && typeof e === 'object' && typeof e.id === 'string' && Calc.editor.formula.valid(e.rows)
-    && [undefined, 'rad', 'deg'].includes(e.angle) && KINDS.includes(e.result?.kind)
-    && ['main', 'integer', 'conditions', 'free', 'variables', 'when'].every((k) => isList(e.result[k])) && (e.result.when || []).every(Array.isArray);
+    && [undefined, 'rad', 'deg'].includes(e.angle) && sound(e.result);
   const typed = (a, b) => JSON.stringify(a.rows) === JSON.stringify(b.rows);
   const same = (a, b) => typed(a, b) && (a.angle === b.angle || [a, b].some((e) => e.result.kind === UNSOLVED)); // решили то, что стирали: запись одна
 
@@ -30,6 +32,10 @@
     const { alt, complex, sets, main: exact, ...rest } = result;
     const { main } = result.kind === 'solutions' ? Calc.ui.answer.decimalFirst(exact, alt || []) : { main: exact }; // без alt десятичную запись уже не найти
     const out = { ...rest, main: main.slice(0, LINES) };
+    if (rest.cases) {
+      out.cases = rest.cases.slice(0, LINES).map((c) => ({ on: c.on, result: short(c.result) }));
+      if (rest.cases.length > LINES) out.more = rest.cases.length - LINES;
+    }
     if (rest.when) out.when = rest.when.slice(0, LINES);
     if (complex?.length) out.real = true; // «Нет действительных решений»
     if (main.length > LINES) out.more = main.length - LINES;

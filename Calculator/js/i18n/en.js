@@ -11,9 +11,11 @@ Calc.i18n.words.en = {
   answer: {
     incomplete: 'Enter the whole math problem so that we can solve it!',
     failed: 'We couldn’t solve this problem',
-    many: 'There are a great many solutions and no general formula for them',
+    endless: 'These are the solutions closest to zero. There are infinitely many and no exact formula',
+    plenty: 'These are the solutions closest to zero. There are a great many and no exact formula',
+    oneEach: 'Exactly one solution in each interval',
     undefined: 'The expression is undefined',
-    or: 'or', for: 'for', nearest: 'Closest to zero:',
+    or: 'or', for: 'for', noneHere: 'no solutions', noRealHere: 'no real solutions',
     any: { one: '— any number', other: '— any numbers' },
     anyValid: { one: '— any number for which the answer is defined', other: '— any numbers for which the answer is defined' },
     yes: 'True', no: 'False', noReal: 'No real solutions', none: 'No solutions', alt: 'Alternative form',

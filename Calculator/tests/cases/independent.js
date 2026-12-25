@@ -97,3 +97,23 @@ module.exports.trigInequalities = [
   ['sin(x)>1/2', 'x>pi/6+2pi*k; x<5pi/6+2pi*k'], ['cos(x)<=0', 'x>=pi/2+2pi*k; x<=3pi/2+2pi*k'], ['tan(x)>1', 'x>pi/4+pi*k; x<pi/2+pi*k'], ['sin(2x)<0', 'x>-pi/2+pi*k; x<pi*k'], ['cos(x)>-2', 'identity'],
   ['sin(x)>=1', 'x=pi/2+2pi*k'], ['sin(x)>1', 'none'], ['sin(x)<1', 'identity x≠pi/2+2pi*k'], ['cos(x)>1/2', 'x>60°*(-1)+360°*k; x<60°+360°*k', deg], ['sin(x)^2>=1/4', 'x>=pi/6+pi*k; x<=5pi/6+pi*k'], ['tan(x)<=0', 'x>-pi/2+pi*k; x<=pi*k'],
 ];
+// Без общего периода (этап 16). abs(k) вместо условия k ≥ 0
+module.exports.endless = [
+  ['x*sin(x)>0', 'x>2pi*abs(k); x<pi+2pi*abs(k) | x>-pi-2pi*abs(k); x<-2pi*abs(k)'],
+  ['x*sin(x)>=0', 'x>=2pi*abs(k); x<=pi+2pi*abs(k) | x>=-pi-2pi*abs(k); x<=-2pi*abs(k)'],
+  ['sin(x)/x>0', 'x>2pi*abs(k); x<pi+2pi*abs(k) | x>-pi-2pi*abs(k); x<-2pi*abs(k)'],
+  ['x*cos(x)<0', 'x>pi/2+2pi*abs(k); x<3pi/2+2pi*abs(k) | x>-pi/2; x<0 | x>-5pi/2-2pi*abs(k); x<-3pi/2-2pi*abs(k)'],
+  ['(x-1)*sin(x)>0', 'x>1; x<pi | x>2pi+2pi*abs(k); x<3pi+2pi*abs(k) | x>-pi-2pi*abs(k); x<-2pi*abs(k)'],
+  ['x*(1-cos(x))<=0', 'x<=0 | x=2pi*abs(k)'],
+  ['x*sin(x)>0', 'x>360*abs(k); x<180+360*abs(k) | x>-180-360*abs(k); x<-360*abs(k)', deg],
+  ['sin(x^2)=1/2', 'x=sqrt(pi/6+2pi*abs(k)) | x=-sqrt(pi/6+2pi*abs(k)) | x=sqrt(5pi/6+2pi*abs(k)) | x=-sqrt(5pi/6+2pi*abs(k))'],
+  ['cos(x^2)=0', 'x=sqrt(pi/2+pi*abs(k)) | x=-sqrt(pi/2+pi*abs(k))'],
+  ['tan(x^2)=1', 'x=sqrt(pi/4+pi*abs(k)) | x=-sqrt(pi/4+pi*abs(k))'],
+  ['sin(sqrt(x))=0', 'x=(pi*k)^2'],
+  ['sin(ln(x))=1', 'x=e^(pi/2+2pi*k)'],
+  ['sin(e^x)=1', 'x=ln(pi/2+2pi*abs(k))'],
+  ['abs(sin(x))=sin(x)', 'x>=2pi*k; x<=pi+2pi*k'], ['abs(cos(x))=cos(x)', 'x>=-pi/2+2pi*k; x<=pi/2+2pi*k'], ['abs(sin(x))=-sin(x)', 'x>=pi+2pi*k; x<=2pi+2pi*k'],
+  ['sqrt(sin(x)^2)=sin(x)', 'x>=2pi*k; x<=pi+2pi*k'], ['abs(tan(x))=tan(x)', 'x>=pi*k; x<pi/2+pi*k'],
+  ['tan(x)=x', 'endless -7.725252 -4.493409 0 4.493409 7.725252'], ['x*sin(x)=1', 'endless -2.772605 -1.114157 1.114157 2.772605'],
+  ['cos(x)=x/10', '≈x=-9.678884 | ≈x=-8.966016 | ≈x=-4.271095 | ≈x=-1.746329 | ≈x=1.427552 | ≈x=5.267116 | ≈x=7.068891'],
+];

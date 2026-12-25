@@ -55,6 +55,11 @@ function compare(text, want, { deg } = {}) {
     }
     return;
   }
+  if (r.kind === 'endless') { // «endless ≈корни; по одному в lo<x<hi при k≠…» — сами корни, далёкие проверяет endless.gen
+    const need = want.replace(/^endless /, '').split(' ').map((s) => numeric.value(parse(s), {}, options)), got = r.main.map((q) => numeric.value(q.r, {}, options));
+    assert.ok(want.startsWith('endless ') && got.length === need.length && got.every((x, i) => near(x, need[i], 2e-6)), note);
+    return;
+  }
   const parts = read(want), rough = parts.some((p) => p.approx);
   assert.ok(['solutions', 'intervals'].includes(r.kind), note);
   if (!rough) assert.equal(r.exact, true, note);
@@ -65,12 +70,12 @@ function compare(text, want, { deg } = {}) {
     return;
   }
   // множества: точки сетки, сами границы и точки рядом с ними
-  const key = A.key(parts[0].rows[0].l), wide = deg ? 60 : 1;
-  const holds = (list, x) => { for (const put of integers(list)) if (list.some((p) => p.rows.every((row) => numeric.holds(row, { ...put, [key]: x }, options)))) return true; return false; };
+  const mine = plain(r), key = A.key(parts[0].rows[0].l), wide = deg ? 60 : 1;
+  const holds = (list, x) => { for (const put of integers(list)) if ((list !== mine || (r.conditions || []).every((c) => numeric.holds(c, put))) && list.some((p) => p.rows.every((row) => numeric.holds(row, { ...put, [key]: x }, options)))) return true; return false; };
   const edges = tuples(parts.flatMap((p) => p.rows.map((row) => ({ rows: [row] }))), options).flat().filter((x) => Math.abs(x) < 8 * wide);
   const points = [...edges, ...edges.flatMap((x) => [x - 1e-4, x + 1e-4])];
   for (let x = -7.03; x < 11; x += 0.173) points.push(x * wide);
-  for (const x of points) assert.equal(holds(plain(r), x), holds(parts, x), `x = ${x}, ${note}`);
+  for (const x of points) assert.equal(holds(mine, x), holds(parts, x), `x = ${x}, ${note}`);
 }
 
 for (const [name, rows] of Object.entries(groups)) {

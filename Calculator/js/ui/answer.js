@@ -6,6 +6,7 @@
 //            'warning'  задача не закончена     'busy' идёт расчёт
 //            'message'  ответа нет, в main одна строка со словами
 //            'answer'   есть ответ
+//   Разбор случаев (kind 'cases') — строка на случай: «при a > 0: x = −a/2».
 //     main, notes, alt — массивы строк. Строка — массив частей, между частями можно перенести:
 //            { row, label }  формула (элементы formula.js и layout.js) и её описание словами
 //            { text, tone }  обычный текст; tone: 'yes' «Истина», 'no' «Ложь» — цвет
@@ -15,7 +16,7 @@
   const F = Calc.editor.formula;
 
   const { t, count } = Calc.i18n;
-  const message = (kind) => t(`answer.${['incomplete', 'many', 'undefined'].includes(kind) ? kind : 'failed'}`);
+  const message = (kind) => t(`answer.${['incomplete', 'undefined'].includes(kind) ? kind : 'failed'}`);
   const SIGNS = { '<=': '≤', '>=': '≥', '*': '·', '-': '−', get '.'() { return Calc.i18n.decimal; }, get ','() { return `${Calc.i18n.semi} `; }, pi: 'π', inf: '∞' };
   // Для чтения вслух: запись print с привычными знаками
   const speak = (a) => (a.approx && a.t !== 'rel' ? '≈ ' : '') + (a.t === 'rel'
@@ -140,6 +141,13 @@
     if (loose.length) notes.push([names(loose), { text: count(partial ? 'answer.anyValid' : 'answer.any', loose.length) }]);
     if (other.length) notes.push([{ text: t('answer.for') }, between(other) || names(other)]);
 
+    // При a > 0: x = −a/2; x = a. Решения одного случая идут подряд через запятую
+    const choice = ({ on, result: own }) => {
+      const conditions = either(on).map((p) => ({ ...p, soft: true })), last = conditions.at(-1), view = answer(own);
+      const lines = own.kind === 'none' ? [words(t(own.real ? 'answer.noRealHere' : 'answer.noneHere'))] : [...view.main, ...view.notes];
+      return [{ text: t('answer.for') }, ...conditions.slice(0, -1), { ...last, row: [...last.row, { t: 'text', v: ':' }], label: `${last.label}:` }, ...flow(lines)];
+    };
+
     const roots = complex.length ? [flow(complex.map((s) => [solution(s)]))] : [];
     // Букв нет: 2 + 2 = 5, 3 > 2
     const truth = (yes) => [{ text: t(yes ? 'answer.yes' : 'answer.no'), tone: yes ? 'yes' : 'no' }];
@@ -160,9 +168,11 @@
         if (!result.variable && !result.variables) return view('answer', [truth(false)]);
         return view('answer', [words(t(complex.length || result.real ? 'answer.noReal' : 'answer.none'))], notes, roots);
       case 'undefined': return view('answer', [words(message('undefined'))], [], alt.length ? [flow(alt.map((a) => [formula(a)]))] : []);
-      case 'failed':
-        if (result.near) return view('message', [words(message('many'))], [flow([[{ text: t('answer.nearest') }, solution(result.near[0])], ...result.near.slice(1).map((s) => [solution(s)])])]);
-      // falls through
+      case 'cases': return view('answer', result.cases.map(choice));
+      case 'endless': { // tan x = x
+        const spread = result.spread?.length ? [[{ text: t('answer.oneEach') }, ...series(either(result.spread), result.spread)]] : [];
+        return view('answer', main.map(line), [words(t(result.infinite ? 'answer.endless' : 'answer.plenty')), ...spread]);
+      }
       default: return view('message', [words(message(kind))]);
     }
   }

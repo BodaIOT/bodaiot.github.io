@@ -139,7 +139,7 @@ test('ответы по-английски', () => inside('en', () => {
     ['x^2+y^2=1;x=x', '(x, y) = (−sqrt(1−y^2), y) | (x, y) = (sqrt(1−y^2), y) # y — any number for which the answer is defined'],
     ['a*x+b=0', 'x = −b/a # for a ≠ 0'], ['x^2>4', 'x < −2 or x > 2 #  # (−∞, −2) ∪ (2, +∞)'], ['x/x=1', 'x — any number | x ≠ 0'],
     ['2=2', 'True'], ['2>3', 'False'], ['x+1=x', 'No solutions'], ['sin(x)=2', 'No real solutions'], ['1/0', 'The expression is undefined'], ['x^3+a*x+b=0', 'We couldn’t solve this problem'],
-    ['tan(x)=x', 'There are a great many solutions and no general formula for them # Closest to zero: x ≈ −7.725252 x ≈ −4.493409 x = 0 x ≈ 4.493409 x ≈ 7.725252'],
+    ['tan(x)=x', 'x ≈ −7.725252 | x ≈ −4.493409 | x = 0 | x ≈ 4.493409 | x ≈ 7.725252 # These are the solutions closest to zero. There are infinitely many and no exact formula | Exactly one solution in each interval −π/2+π·k < x < π/2+π·k k ∈ ℤ'],
   ]) assert.equal(say(text), want, text);
   assert.equal(Calc.ui.answer({ kind: 'incomplete' }).main[0][0].text, en.answer.incomplete);
 }));

@@ -41,6 +41,9 @@
     // √(x + 1) = x + a: общее условие 1 ≥ √(5 − 4a) верно лишь там, где есть оба корня. Ищем своё для каждого
     const joint = r.kind === 'solutions' && r.main.length > 1 && (r.conditions || []).some((c) => c.op.endsWith('=') && c.op !== '=' && A.some(c, (n) => n.t === 'root'));
     const wrong = !joint && r.kind === 'solutions' && !fits(ast, r, options);
+    if (r.kind === 'failed' && A.freeVars(ast).length === 1 && performance.now() - start < 1200) {
+      return inequality.bands(ast, options) || equation.families(ast, options) || equation.nearest(ast, options) || r;
+    }
     return ((r.kind === 'failed' || joint || wrong) && performance.now() - start < 1000 && inequality.split(ast, options)) || (wrong ? result('failed') : r);
   }
   // Квадратный корень и один параметр: корень уравнения обязан подходить ровно тогда, когда выполнено его условие.

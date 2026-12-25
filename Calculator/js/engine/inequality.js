@@ -17,7 +17,7 @@
 // Периодические границы (sin x > 1/2): те же куски, но на окружности длиной в общий период, ответ серией с k ∈ ℤ.
 // Если другие строки держат x на отрезке (sin x > 0, 0 < x < 10), границы разворачиваются в обычный список.
 //
-// Не решаем (failed): факториал; бесконечно много границ без периода (x·sin x > 0); параметры, кроме линейного случая.
+// x·sin x > 0 — границ бесконечно много, но общего периода нет: rays.js. Буквы-параметры — cases.js.
 (function () {
   const { ast: A, numeric } = Calc.core;
   const X = Calc.engine.exact;
@@ -203,9 +203,9 @@
   // ---- Окружность: все границы повторяются с общим периодом ----
 
   const HAS = (node) => ['k', 'n'].find((k) => k !== A.key(node));
-  function circle(rows, node, options) {
+  function circle(rows, node, options, common) { // common: период, если он виден не сразу: (x² + 1)·sin x > 0
     const flat = new Set(), found = [];
-    let T = equation.period(rows, node);
+    let T = common || equation.period(rows, node);
     if (!T) throw new Hard('нет общего периода');
     eachCut(rows, node, options, flat, (t, i, kind) => { if (!t.p) throw new Hard('граница без периода'); found.push({ t, mark: i + kind }); });
     for (const { t } of found) { // период границ делит период строк; бывает и наоборот
@@ -278,6 +278,24 @@
   function region(rows, node, options) {
     const key = A.key(node), waves = rows.filter((q) => wavy(q, key));
     if (waves.length && equation.period(rows, node)) return circle(rows, node, options);
+    if (!waves.length) return answer(axis(rows, node, options), node);
+    try { return bounded(rows, node, options, waves); } catch (e) {
+      if (!soft(e)) throw e;
+      return Calc.engine.rays(rows, node, options);
+    }
+  }
+  // |sin x| = sin x: уравнение, которому подходят целые промежутки
+  function bands(ast, options = {}) {
+    options = { angle: options.angle === 'deg' ? 'deg' : 'rad' };
+    const letters = A.freeVars(ast);
+    if (letters.length !== 1 || A.some(ast, UNFIT) || !wavy(ast, letters[0])) return null;
+    const node = symbol(ast, letters[0]);
+    try {
+      equation.open(ast, options, letters);
+      return equation.period([ast], node) ? { ...circle([ast], node, options), variable: node } : null;
+    } catch (e) { if (soft(e)) return null; throw e; }
+  }
+  function bounded(rows, node, options, waves) {
     let range = null;
     if (waves.length && waves.length < rows.length) { // sin x > 0, 0 < x < 10
       const base = axis(rows.filter((q) => !waves.includes(q)), node, options);
@@ -472,5 +490,5 @@
   // x + 1/0 > 2
   const undefinedPart = (ast, options) => A.some(ast, (n) => !['rel', 'sym', 'system'].includes(n.t) && !A.freeVars(n).length && numeric.estimate(n, {}, options) === undefined);
 
-  Calc.engine.inequality = { solve, split, axis, answer, region, verdict, constant, sets, replace, wavy, symbol, undefinedPart, unfit: UNFIT, result };
+  Calc.engine.inequality = { solve, split, bands, circle, judge, holes, inside, merged, axis, answer, region, verdict, constant, sets, replace, wavy, symbol, undefinedPart, unfit: UNFIT, result };
 })();
