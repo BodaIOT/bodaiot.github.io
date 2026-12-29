@@ -1,0 +1,4 @@
+[submodule "Calculator"]
+	path = Calculator
+	url = https://github.com/diemonic1/Calculator.git
+	branch = main

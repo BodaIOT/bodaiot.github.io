@@ -1,0 +1,37 @@
+{
+    "whole_artist_names": [
+        "Tyler, The Creator",
+        "Earth, Wind & Fire",
+        "Freaks & Geeks",
+        "Kalwi & Remi",
+        "Ibrahim & Ømer",
+        "Slips & Slurs",
+        "Chase & Status",
+        "Rick & Morty",
+        "25/17"
+    ],
+    "separator_words": [
+        ",",
+        "feat",
+        "feat.",
+        "ft",
+        "ft.",
+        "featuring",
+        "remix",
+        "remix by",
+        "remixed by",
+        "prod",
+        "prod.",
+        "prod by",
+        "prod. by",
+        "produced by",
+        "instr",
+        "instr.",
+        "instr by",
+        "instr. by",
+        "cover",
+        "cover by",
+        "mashup by",
+        "mashup"
+    ]
+}

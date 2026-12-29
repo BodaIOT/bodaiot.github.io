@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Home Page</title>
+    <link rel="icon" type="image/x-icon" href="./icon.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.1/jquery.min.js"></script>
+  </head>
+  <body id="body">
+    <div id="cover"><div class="FullCenter">Загрузка</div></div>
+    <center>
+      <form
+        id="fc"
+        class="s3"
+        style="margin: 0 0 100px 0; color: red; background-color: red"
+      >
+      <br>
+      <br>
+      <br>
+      <input
+        autocomplete="on"
+        class="s1"
+        name="token"
+        id="token"
+        placeholder="ВВЕДИТЕ ТОКЕН ТЕМПЕРАТУРЫ СЮДА"
+        required="required"
+        type="text"
+      />
+      <br>
+      <input
+        autocomplete="on"
+        class="s1"
+        name="tokenTodoist"
+        id="tokenTodoist"
+        placeholder="ВВЕДИТЕ ТОКЕН ТУДУИСТА СЮДА"
+        required="required"
+        type="text"
+      />
+      <br>
+      <input
+        autocomplete="on"
+        class="s1"
+        name="tokenCoord"
+        id="tokenCoord"
+        placeholder="ВВЕДИТЕ КООРДИНАТЫ ЗАКАТА СЮДА"
+        required="required"
+        type="text"
+      />
+      <br>
+      <input
+        autocomplete="on"
+        class="s1"
+        name="apiKeyYouTube"
+        id="apiKeyYouTube"
+        placeholder="ВВЕДИТЕ АПИ КЛЮЧ ЮТУБА СЮДА"
+        required="required"
+        type="text"
+      />
+        <button class="s2" type="submit" id="submitB">
+          <img width="28px" height="auto" src="./s.png" alt="" />
+        </button>
+      </form>
+      <span id="content" class="allC">
+        <!--
+        <form
+          action="https://www.yandex.ru/search"
+          class="s3"
+          method="get"
+          name="searchform"
+          target="_blank"
+        >
+          <input
+            autocomplete="on"
+            class="s1"
+            name="text"
+            placeholder="Введите запрос..."
+            required="required"
+            type="text"
+          />
+          <button class="s2" type="submit">
+            <img width="28px" height="auto" src="./s.png" alt="" />
+          </button>
+        </form>
+        -->
+        <div class="t2-container">
+          <table class="t2">
+            <tr class="t2-tr">
+              <th style="width: 490px">
+                <div class="rad">
+                  <div
+                    class="rad bs"
+                    id="ww_9e264a3bb9c2a"
+                    v="1.3"
+                    loc="id"
+                    a='{"t":"responsive","lang":"ru","ids":["wl4007"],"font":"Arial","sl_ics":"one_a","cl_bkg":"image","cl_font":"#FFFFFF","cl_cloud":"#FFFFFF","cl_persp":"#81D4FA","cl_sun":"#FFC107","cl_moon":"#FFC107","cl_thund":"#FF5722","el_nme":3,"el_cwi":3,"el_ctm":3}'
+                  >
+                    <a
+                      href="https://weatherwidget.org/"
+                      id="ww_9e264a3bb9c2a_u"
+                      target="_blank"
+                      >Html weather widget</a
+                    >
+                  </div>
+                  <script
+                    async
+                    src="https://app2.weatherwidget.org/js/?id=ww_9e264a3bb9c2a"
+                  ></script>
+                </div>
+                <div style="display: flex; margin-top: 10px; margin-left: 90px;">
+                  <div>
+                    <!--
+                    <div class="rad tempM bs">
+                      <center>
+                        <div class="inl">
+                          <table class="t1">
+                            <tr>
+                              <th>
+                                <img src="./t.png" class="ti" />
+                              </th>
+                              <th><span id="t"></span>°C</th>
+                            </tr>
+                          </table>
+
+                          <table class="t1">
+                            <tr>
+                              <th>
+                                <img src="./h.png" class="hi" />
+                              </th>
+                              <th><span id="h"></span>%</th>
+                            </tr>
+                          </table>
+                        </div>
+                      </center>
+                    
+                    </div>
+                    -->
+                  </div>
+                  <div class="rad timeM bs">
+                    <div class="timeM4">
+                      <span class="timeM2" id="clock"></span>
+                      <span class="timeM3" id="clock2"></span>
+                    </div>
+                  </div>
+
+                  <div class="rad zakatM bs">
+                    <center>
+                      <div class="inl">
+                        <table class="t1">
+                          <tr>
+                            <th>
+                              <img src="./r.png" class="rasIcon" />
+                            </th>
+                            <th><span id="rassvet"></span></th>
+                          </tr>
+                        </table>
+
+                        <table class="t1">
+                          <tr>
+                            <th>
+                              <img src="./z.png" class="zakIcon" />
+                            </th>
+                            <th><span id="zakat"></span></th>
+                          </tr>
+                        </table>
+                      </div>
+                    </center>
+                  </div>
+                </div>
+              </th>
+
+
+              <th style="width: auto">
+                <div>
+                  <div
+                    class="rad bs"
+                    id="ww_3917d5ed2bc7e"
+                    v="1.3"
+                    loc="id"
+                    a='{"t":"horizontal","lang":"ru","ids":["wl4007"],"font":"Arial","sl_ics":"one_a","sl_sot":"celsius","cl_bkg":"image","cl_font":"#FFFFFF","cl_cloud":"#FFFFFF","cl_persp":"#81D4FA","cl_sun":"#FFC107","cl_moon":"#FFC107","cl_thund":"#FF5722"}'
+                  >
+                    <a
+                      href="https://weatherwidget.org/"
+                      id="ww_3917d5ed2bc7e_u"
+                      target="_blank"
+                      >Html weather widget</a
+                    >
+                  </div>
+                  <script
+                    async
+                    src="https://app2.weatherwidget.org/js/?id=ww_3917d5ed2bc7e"
+                  ></script>
+                </div>
+              </th>
+              <th>
+                <div class="todoist bs">
+                  <div id="tasks1" class="tasks">
+                    <span>Сегодня:</span><hr align="center" width="100%" size="1" color="#fff">
+                  </div>
+                </div>
+              </th>
+              <th>
+                <div class="todoist bs">
+                  <div id="tasks2" class="tasks">
+                    <span>Завтра:</span><hr align="center" width="100%" size="1" color="#fff">
+                  </div>
+                </div>
+              </th>
+            </tr>
+          </table>
+        </div>
+        <div class="main-container horizontal-scroll">
+          <div id="RSS1" class="cards-wrapper"></div>
+          <div id="RSS2" class="cards-wrapper"></div>
+        </div>
+      </span>
+      <span class="mobile">
+        <div>
+          <div class="rad tempM2 bs">
+            <center>
+              <div class="inl">
+                <table class="t1">
+                  <tr>
+                    <th>
+                      <img src="./t.png" class="ti" />
+                    </th>
+                    <th><span id="t2"></span>°C</th>
+                  </tr>
+                </table>
+
+                <table class="t1">
+                  <tr>
+                    <th>
+                      <img src="./h.png" class="hi" />
+                    </th>
+                    <th><span id="h2"></span>%</th>
+                  </tr>
+                </table>
+              </div>
+            </center>
+          </div>
+        </div>
+      </span>
+    </center>
+
+    <div id="my_video_button" class="MyYouTubeVideoBUTTON">
+      StopGame: утренние новости
+    </div>
+
+    <a href="https://bodaiot.github.io/Timer.html">
+      <div id="timerButton" class="timerButton">
+        <img src="timer.png" alt="" width="27px">
+        <div class="timerButtonText">Таймер</div>
+      </div>
+    </a>
+
+    <div id="settingsGear" title="Настройки" style="position:fixed;top:2px;right:2px;font-size:9px;line-height:1;opacity:0.12;cursor:pointer;z-index:9999;user-select:none;">⚙️</div>
+
+    <div id="settingsPopup" style="display:none;position:fixed;top:16px;right:2px;background:#222;color:#fff;border:1px solid #858585;border-radius:8px;padding:10px 14px;z-index:9999;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,0.5);white-space:nowrap;">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+        <input type="checkbox" id="autoVideoToggle" />
+        Автоматическое открытие видео-новостей
+      </label>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:8px;">
+        <span>с</span>
+        <input type="number" id="autoVideoFrom" min="0" max="23" style="width:45px;" />
+        <span>до</span>
+        <input type="number" id="autoVideoTo" min="0" max="23" style="width:45px;" />
+        <span>ч.</span>
+      </div>
+    </div> 
+
+    <script>
+      (function () {
+        const STORAGE_KEY = "autoVideoEnabled";
+        const FROM_KEY = "autoVideoFrom";
+        const TO_KEY = "autoVideoTo";
+        const gear = document.getElementById("settingsGear");
+        const popup = document.getElementById("settingsPopup");
+        const toggle = document.getElementById("autoVideoToggle");
+        const fromInput = document.getElementById("autoVideoFrom");
+        const toInput = document.getElementById("autoVideoTo");
+
+        toggle.checked = localStorage.getItem(STORAGE_KEY) === "true";
+        fromInput.value = localStorage.getItem(FROM_KEY) ?? "5";
+        toInput.value = localStorage.getItem(TO_KEY) ?? "10";
+
+        gear.addEventListener("click", function (e) {
+          popup.style.display = popup.style.display === "none" ? "block" : "none";
+          e.stopPropagation();
+        });
+
+        document.addEventListener("click", function (e) {
+          if (popup.style.display !== "none" && !popup.contains(e.target) && e.target !== gear) {
+            popup.style.display = "none";
+          }
+        });
+
+        toggle.addEventListener("change", function () {
+          localStorage.setItem(STORAGE_KEY, toggle.checked ? "true" : "false");
+        });
+
+        fromInput.addEventListener("change", function () {
+          localStorage.setItem(FROM_KEY, fromInput.value);
+        });
+
+        toInput.addEventListener("change", function () {
+          localStorage.setItem(TO_KEY, toInput.value);
+        });
+      })();
+    </script>
+
+    <script>
+      (function () {
+        const MAX_ATTEMPTS = 5;
+
+        const apiKeyYouTube = localStorage.getItem("apiKeyYouTube");
+        if (!apiKeyYouTube) {
+          console.warn("[Видео-новости] Апи-ключ YouTube не задан — запрос не выполняется");
+          return;
+        }
+
+        const channelID = "UC3G2Z2qfGoOzr8kSQYkFDaQ";
+        const reqURL =
+          "https://www.googleapis.com/youtube/v3/search" +
+          "?part=snippet" +
+          "&channelId=" + channelID +
+          "&order=date" +
+          "&maxResults=1" +
+          "&type=video" +
+          "&key=" + apiKeyYouTube;
+
+        let video_url = "";
+
+        document.getElementById("my_video_button")
+          ?.addEventListener("click", OpenVideo);
+
+        requestVideo(1);
+
+        function requestVideo(attempt) {
+          console.log("[Видео-новости] Запрос адреса видео, попытка " + attempt + " из " + MAX_ATTEMPTS + ": " + reqURL);
+
+          fetch(reqURL)
+            .then(r => r.json().then(data => {
+              if (!r.ok || data.error) {
+                const message = (data && data.error && data.error.message) || ("HTTP " + r.status);
+                throw new Error(message);
+              }
+              return data;
+            }))
+            .then(data => {
+              const videoId = findVideoId(data);
+              if (!videoId) {
+                console.warn("[Видео-новости] В ответе API не найден videoId — адрес видео не получен");
+                return;
+              }
+
+              video_url =
+                "https://www.youtube.com/watch?v=" +
+                videoId +
+                "?autoplay=1";
+
+              console.log("[Видео-новости] Успешно получен адрес видео: " + video_url);
+
+              maybeAutoOpenVideo();
+            })
+            .catch(err => {
+              console.error("[Видео-новости] Ошибка запроса на попытке " + attempt + " из " + MAX_ATTEMPTS + ": " + err.message);
+
+              if (attempt < MAX_ATTEMPTS) {
+                requestVideo(attempt + 1);
+              } else {
+                console.error("[Видео-новости] Все " + MAX_ATTEMPTS + " попыток запроса завершились ошибкой — прекращаю");
+              }
+            });
+        }
+
+        function maybeAutoOpenVideo() {
+          const urlParams = new URLSearchParams(window.location.search);
+          const news = urlParams.get("news") === "true";
+
+          if (news) {
+            console.log("[Видео-новости] В адресе указан параметр news=true — открываю видео независимо от настроек");
+            OpenVideo();
+            return;
+          }
+
+          if (localStorage.getItem("autoVideoEnabled") !== "true") {
+            console.log("[Видео-новости] Автоматическое открытие выключено в настройках — не открываю видео");
+            return;
+          }
+
+          const now = new Date().getHours();
+          const fromHour = Number(localStorage.getItem("autoVideoFrom") ?? 5);
+          const toHour = Number(localStorage.getItem("autoVideoTo") ?? 10);
+
+          if (now > fromHour && now < toHour) {
+            console.log("[Видео-новости] Сейчас " + now + " ч., попадает в диапазон " + fromHour + "-" + toHour + " ч. — открываю видео автоматически");
+            OpenVideo();
+          } else {
+            console.log("[Видео-новости] Сейчас " + now + " ч., вне диапазона " + fromHour + "-" + toHour + " ч. — автоматическое открытие пропущено");
+          }
+        }
+
+        function OpenVideo() {
+          if (!video_url) {
+            console.error("[Видео-новости] Не удалось открыть видео — адрес видео пока не получен");
+            return;
+          }
+          window.open(video_url, "_blank");
+        }
+
+        // 🔥 СУПЕР-НАДЁЖНЫЙ поиск videoId
+        function findVideoId(obj) {
+          if (!obj || typeof obj !== "object") return null;
+
+          // стандартный путь
+          if (obj.id?.videoId) return obj.id.videoId;
+
+          // если API вдруг поменяется — рекурсивный обход
+          for (const key in obj) {
+            if (!Object.prototype.hasOwnProperty.call(obj, key)) continue;
+
+            const value = obj[key];
+
+            if (key === "videoId" && typeof value === "string") {
+              return value;
+            }
+
+            if (typeof value === "object") {
+              const found = findVideoId(value);
+              if (found) return found;
+            }
+          }
+
+          return null;
+        }
+      })();
+      </script>
+
+    <script src="TempAndClock.js"></script>
+    <script
+      src="https://code.jquery.com/jquery-3.3.1.min.js"
+      integrity="sha256-FgpCb/KJQlLNfOu91ta32o/NMZxltwRo8QtmkMRdAu8="
+      crossorigin="anonymous"
+    ></script>
+    <script src="RSS.js"></script>
+    <script src="horizontalScrolling.js"></script>
+    <script src="Todoist.js"></script>
+    <script>
+      $(window).on('load', function() {
+        $("#cover").hide();
+      });
+    </script>
+  </body>
+</html>

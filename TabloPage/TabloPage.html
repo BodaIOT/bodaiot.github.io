@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Start Page</title>
+<link rel="icon" href="favicon.png" type="image/x-icon">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="tablo.css">
+</head>
+<body>
+
+<div id="bg"></div>
+<div id="dim"></div>
+
+<div id="page">
+  <div id="clockwrap" class="clockwrap">
+    <div class="time" id="time"><span id="timeText"></span></div>
+    <div class="date" id="date"></div>
+  </div>
+
+  <div class="search-container" id="searchContainer">
+    <input id="search" class="search-box" placeholder="Введите запрос или адрес" autocomplete="off">
+    <div id="searchButtons" class="sbtns"></div>
+    <div id="suggestions" class="suggestions"></div>
+  </div>
+
+  <div id="links" class="links"></div>
+</div>
+
+<!-- папка -->
+<div id="folderOverlay" class="fo">
+  <div class="fo-backdrop"></div>
+  <div class="fo-panel">
+    <div class="fo-head">
+      <input class="fo-title" placeholder="Название" maxlength="60">
+      <div class="fo-actions">
+        <button class="icon-btn fo-menu-btn" title="Меню">&#8942;</button>
+        <button class="icon-btn fo-close" title="Закрыть">&#10005;</button>
+      </div>
+    </div>
+    <div class="fo-grid"></div>
+  </div>
+</div>
+
+<!-- шестерёнка -->
+<button id="gear" class="gear" title="Настройки" aria-label="Настройки">
+  <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M19.14 12.94a7.07 7.07 0 0 0 .05-.94 7.07 7.07 0 0 0-.05-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58a7.07 7.07 0 0 0-.05.94c0 .32.02.63.05.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.25.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+</button>
+
+<!-- панель настроек -->
+<aside id="settings" class="settings">
+  <div class="st-head">
+    <div class="st-title">Настройки</div>
+    <button class="icon-btn st-close" title="Закрыть">&#10005;</button>
+  </div>
+  <div class="st-tabs" id="stTabs"></div>
+  <div class="st-body" id="stBody"></div>
+</aside>
+
+<!-- диалоги -->
+<div id="dialog" class="dlg">
+  <div class="dlg-backdrop"></div>
+  <div class="dlg-box"></div>
+</div>
+
+<div id="popover" class="popover"></div>
+
+<input type="file" id="fileInput" accept="image/*" hidden>
+
+<script src="tablo.js"></script>
+</body>
+</html>

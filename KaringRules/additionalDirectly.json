@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "type": "logical",
+      "mode": "and",
+      "rules": [
+        {
+          "domain_keyword": [
+            "вк",
+            "vk",
+            "yandex",
+            "yadi.sk",
+            "яндекс",
+            "freetp.ru",
+            "rotorrent",
+            "bugakos.ru",
+            "dtf.ru",
+            "playground.ru",
+            "hard-tm",
+            "geekjob",
+            "habr.com/ru",
+            "freesteam",
+            "steam",
+            "steamlink",
+            "genius",
+            "aliexpress.ru",
+            "st.aestatic.net"
+          ],
+          "domain_suffix": [
+            ".ru",
+            ".ру",
+            ".рф",
+            ".rf",
+            ".by",
+            ".bel",
+            ".бел"
+          ],
+          "protocol": [
+            "bittorrent"
+          ]
+        },
+        {
+          "invert": true,
+          "domain_keyword": [
+            "steambrew",
+            "steamgriddb",
+            "stellio.ru",
+            "google"
+          ]
+        }
+      ]
+    }
+  ]
+}
